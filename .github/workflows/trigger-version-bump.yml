@@ -112,7 +112,7 @@ jobs:
       pr_title:    "chore: bump ScalarDB docs ${{ matrix.bump.from }} → ${{ matrix.bump.to }} (safety net)"
       pr_body_style: public-safety-net
     secrets:
-      github_token: ${{ secrets.GITHUB_TOKEN }}
+      token: ${{ secrets.GITHUB_TOKEN }}
 
   manual:
     if: github.event_name == 'workflow_dispatch'
@@ -128,4 +128,4 @@ jobs:
       pr_title:    "chore: bump ScalarDB docs ${{ inputs.from }} → ${{ inputs.to }} (manual)"
       pr_body_style: public-safety-net
     secrets:
-      github_token: ${{ secrets.GITHUB_TOKEN }}
+      token: ${{ secrets.GITHUB_TOKEN }}
