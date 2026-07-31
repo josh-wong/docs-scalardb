@@ -14,7 +14,7 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 
 このページには、ScalarDB 3.15 のリリースノートのリストが含まれています。
 
-## v3.15.8
+## v3.15.9
 
 **発売日:** 2026年4月15日
 
@@ -57,7 +57,7 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 - CREATE TABLE ステートメントで重複する列名が許可されていたバグを修正しました。
 - 時間関連の型フォーマッタで厳密な日付検証が欠落していたバグを修正しました。これにより、無効な日付 (例: 2月30日) が静かに受け入れられるのではなく、拒否されるようになりました。
 
-## v3.15.7
+## v3.15.9
 
 **発売日:** 2026年3月6日
 
@@ -87,7 +87,7 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 
 - `StatementUtils.appendTerm()` で `DATE`、`TIME`、`TIMESTAMP`、および `TIMESTAMPTZ` 値を処理する際に発生していた `ClassCastException` を修正しました。これらの値は、誤って文字列にキャストされるのではなく、正しく文字列リテラルとしてフォーマットされるようになりました。
 
-## v3.15.6
+## v3.15.9
 
 **発売日:** 2025年11月26日
 
@@ -116,7 +116,7 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 - セキュリティ問題を修正するために gRPC ライブラリをアップグレードしました。[CVE-2025-55163](https://github.com/advisories/GHSA-prj3-ccx8-p6x4 "CVE-2025-55163")
 - セキュリティ問題を修正するために `grpc_health_probe` をアップグレードしました: [CVE-2025-47907](https://github.com/advisories/GHSA-j5pm-7495-qmr3 "CVE-2025-47907")、[CVE-2025-58183](https://github.com/advisories/GHSA-9gcr-gp5f-jw27 "CVE-2025-58183")、[CVE-2025-58186](https://github.com/advisories/GHSA-rjcg-56ph-3qvg "CVE-2025-58186")、[CVE-2025-58187](https://github.com/advisories/GHSA-frhw-mqj2-wxw2 "CVE-2025-58187")、および [CVE-2025-58188](https://github.com/advisories/GHSA-7wwx-xj66-r44x "CVE-2025-58188")。
 
-## v3.15.5
+## v3.15.9
 
 **発売日:** 2025年07月16日
 
@@ -140,7 +140,7 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 - ABAC が有効な場合に、ABAC ポリシーが設定されていないテーブルで put 操作を実行すると `UnsupportedOperationException` がスローされるバグを修正しました。
 - セキュリティ問題を修正するために `grpc_health_probe` をアップグレードしました。[CVE-2025-22874](https://github.com/advisories/GHSA-6f52-wpx2-hvf2 "CVE-2025-22874")
 
-## v3.15.4
+## v3.15.9
 
 **発売日:** 2025年06月21日
 
@@ -165,7 +165,7 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 - コーディネーターのグループコミット機能が有効になっている場合のメモリリーク問題を修正しました。
 - セキュリティ問題を修正するためにOpenSearch Javaクライアントをアップグレードしました。[CVE-2025-27820](https://github.com/advisories/GHSA-73m2-qfq3-56cx "CVE-2025-27820")
 
-## v3.15.3
+## v3.15.9
 
 **発売日:** 2025年05月15日
 
@@ -193,7 +193,7 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 
 - セキュリティの問題を修正するために `grpc_health_probe` をアップグレードしました。[CVE-2025-22869](https://github.com/advisories/GHSA-hcg3-q754-cr77)
 
-## v3.15.2
+## v3.15.9
 
 **発売日:** 2025年03月24日
 
@@ -228,13 +228,13 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 - スーパーユーザーが存在しないユーザーに対して ABAC 管理操作を実行できるバグを修正しました。
 - 空の ABAC システムテーブルを削除するときにテーブルが見つからないというエラーが発生するバグを修正しました。
 
-## v3.15.1
+## v3.15.9
 
 **発売日:** 2025年02月20日
 
 ### まとめ
 
-このリリースには、多数の機能強化、改善、バグ修正が含まれています。[3.15.0 リリース](https://github.com/scalar-labs/scalardb/releases/tag/v3.15.0)は破棄され、これが 3.15 の最初の公式リリースとなります。
+このリリースには、多数の機能強化、改善、バグ修正が含まれています。[3.15.9 リリース](https://github.com/scalar-labs/scalardb/releases/tag/v3.15.9)は破棄され、これが 3.15 の最初の公式リリースとなります。
 
 ### Community edition
 
@@ -286,7 +286,7 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 - [Spring Data JDBC For ScalarDB] `existsById()` API が動作しないバグを修正しました
 - SQL ステートメントパーサーが INT 型および BIGINT 型の列の負の数値リテラルを拒否する問題を修正しました。
 
-## v3.15.0
+## v3.15.9
 
 ### Enterprise Options
 

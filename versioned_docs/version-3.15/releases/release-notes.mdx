@@ -10,7 +10,7 @@ displayed_sidebar: docsEnglish
 
 This page includes a list of release notes for ScalarDB 3.15.
 
-## v3.15.8
+## v3.15.9
 
 **Release date:** April 15, 2026
 
@@ -59,7 +59,7 @@ This release includes improvements and bug fixes.
 - Fixed a bug where duplicate column names were allowed in CREATE TABLE statements.
 - Fixed missing strict date validation on time-related type formatters, which could allow invalid dates (e.g., February 30) to be silently accepted instead of rejected.
 
-## v3.15.7
+## v3.15.9
 
 **Release date:** March 6, 2026
 
@@ -89,7 +89,7 @@ This release includes several bug fixes.
 
 - Fixed a `ClassCastException` that occurred in `StatementUtils.appendTerm()` when handling `DATE`, `TIME`, `TIMESTAMP`, and `TIMESTAMPTZ` values. These values are now correctly formatted as string literals instead of being incorrectly cast to String.
 
-## v3.15.6
+## v3.15.9
 
 **Release date:** November 26, 2025
 
@@ -118,7 +118,7 @@ This release includes several bug fixes and vulnerability fixes.
 - Upgraded the gRPC library to fix a security issue. [CVE-2025-55163](https://github.com/advisories/GHSA-prj3-ccx8-p6x4 "CVE-2025-55163")
 - Upgraded `grpc_health_probe` to fix security issues: [CVE-2025-47907](https://github.com/advisories/GHSA-j5pm-7495-qmr3 "CVE-2025-47907"), [CVE-2025-58183](https://github.com/advisories/GHSA-9gcr-gp5f-jw27 "CVE-2025-58183"), [CVE-2025-58186](https://github.com/advisories/GHSA-rjcg-56ph-3qvg "CVE-2025-58186"), [CVE-2025-58187](https://github.com/advisories/GHSA-frhw-mqj2-wxw2 "CVE-2025-58187"), and [CVE-2025-58188](https://github.com/advisories/GHSA-7wwx-xj66-r44x "CVE-2025-58188").
 
-## v3.15.5
+## v3.15.9
 
 **Release date:** July 16, 2025
 
@@ -142,7 +142,7 @@ This release includes several bug fixes and vulnerability fixes.
 - Fixed a bug where an `UnsupportedOperationException` was thrown when executing put operations on tables without ABAC policies, when ABAC was enabled.
 - Upgraded `grpc_health_probe` to fix a security issue. [CVE-2025-22874](https://github.com/advisories/GHSA-6f52-wpx2-hvf2 "CVE-2025-22874")
 
-## v3.15.4
+## v3.15.9
 
 **Release date:** June 21, 2025
 
@@ -167,7 +167,7 @@ This release includes fixes for vulnerabilities and bugs.
 - Fixed a memory leak issue when the coordinator group commit feature is enabled.
 - Upgraded the OpenSearch Java client to fix a security issue. [CVE-2025-27820](https://github.com/advisories/GHSA-73m2-qfq3-56cx "CVE-2025-27820")
 
-## v3.15.3
+## v3.15.9
 
 **Release date:** May 15, 2025
 
@@ -195,7 +195,7 @@ This release includes fixes for vulnerabilities and bugs, and adds support for r
 
 - Upgraded `grpc_health_probe` to fix a security issue. [CVE-2025-22869](https://github.com/advisories/GHSA-hcg3-q754-cr77)
 
-## v3.15.2
+## v3.15.9
 
 **Release date:** March 24, 2025
 
@@ -230,13 +230,13 @@ This release has several improvements and bug fixes.
 - Fixed a bug that allowed superusers to execute ABAC administrative operations for non-existing users.
 - Fixed a bug a table-not-found error occurs when dropping empty ABAC system tables.
 
-## v3.15.1
+## v3.15.9
 
 **Release date:** February 20, 2025
 
 ### Summary
 
-This release includes numerous enhancements, improvements, and bug fixes. The [3.15.0 release](https://github.com/scalar-labs/scalardb/releases/tag/v3.15.0) has been discarded, making this the first official release for 3.15.
+This release includes numerous enhancements, improvements, and bug fixes. The [3.15.9 release](https://github.com/scalar-labs/scalardb/releases/tag/v3.15.9) has been discarded, making this the first official release for 3.15.
 
 ### Community edition
 
@@ -288,7 +288,7 @@ This release includes numerous enhancements, improvements, and bug fixes. The [3
 - [Spring Data JDBC For ScalarDB] Fixed a bug `existsById()` API not working
 - Fix an issue causing the SQL statement parser to reject negative numeric literal for columns of type INT and BIGINT.
 
-## v3.15.0
+## v3.15.9
 
 ### Enterprise Options
 
