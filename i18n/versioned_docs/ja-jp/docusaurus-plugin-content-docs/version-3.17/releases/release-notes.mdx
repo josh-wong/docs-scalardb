@@ -14,7 +14,7 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 
 このページには、ScalarDB 3.17 のリリースノートのリストが含まれています。
 
-## v3.17.3
+## v3.17.4
 
 **発売日:** 2026年4月15日
 
@@ -63,7 +63,7 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 - CREATE TABLE ステートメントで重複する列名が許可されるバグを修正しました。
 - 時間関連の型フォーマッターで厳密な日付検証が欠落していた問題を修正しました。これにより、無効な日付 (例: 2月30日) が拒否されずに静かに受け入れられる可能性がありました。
 
-## v3.17.2
+## v3.17.4
 
 **発売日:** 2026年3月6日
 
@@ -101,7 +101,7 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 - `StatementUtils.appendTerm()` で `DATE`、`TIME`、`TIMESTAMP`、および `TIMESTAMPTZ` 値を処理する際に発生していた `ClassCastException` を修正しました。これらの値は、誤って文字列にキャストされるのではなく、正しく文字列リテラルとしてフォーマットされるようになりました。
 - `SelectStatement.toSql()` を修正し、`SUM()` や `COUNT()` などの集約関数を使用した ORDER BY 句を正しく生成するようにしました。以前は、列ベースの並べ替えのみが処理されており、関数ベースの並べ替えを使用した場合に不正な SQL 出力が生成されていました。
 
-## v3.17.1
+## v3.17.4
 
 **発売日:** 2025年12月09日
 
@@ -154,7 +154,7 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 
 - Azure Synapse Analytics との互換性のためのリロケーションルールを追加しました。
 
-## v3.17.0
+## v3.17.4
 
 **発売日:** 2025年11月26日
 

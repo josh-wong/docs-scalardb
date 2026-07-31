@@ -10,7 +10,7 @@ displayed_sidebar: docsEnglish
 
 This page includes a list of release notes for ScalarDB 3.17.
 
-## v3.17.3
+## v3.17.4
 
 **Release date:** April 15, 2026
 
@@ -66,7 +66,7 @@ This release includes several improvements and bug fixes.
 - Fixed a bug where duplicate column names were allowed in CREATE TABLE statements.
 - Fixed missing strict date validation on time-related type formatters, which could allow invalid dates (e.g., February 30) to be silently accepted instead of rejected.
 
-## v3.17.2
+## v3.17.4
 
 **Release date:** March 6, 2026
 
@@ -104,7 +104,7 @@ This release includes several improvements and bug fixes.
 - Fixed a `ClassCastException` that occurred in `StatementUtils.appendTerm()` when handling `DATE`, `TIME`, `TIMESTAMP`, and `TIMESTAMPTZ` values. These values are now correctly formatted as string literals instead of being incorrectly cast to String.
 - Fixed `SelectStatement.toSql()` to correctly generate ORDER BY clauses with aggregate functions such as `SUM()` and `COUNT()`. Previously, only column-based orderings were handled, causing incorrect SQL output when function-based orderings were used.
 
-## v3.17.1
+## v3.17.4
 
 **Release date:** December 9, 2025
 
@@ -157,7 +157,7 @@ This release mainly consists of several minor bug fixes and small improvements.
 
 - Added relocation rules for Azure Synapse Analytics compatibility.
 
-## v3.17.0
+## v3.17.4
 
 **Release date:** November 26, 2025
 
@@ -167,7 +167,7 @@ This release includes many enhancements, improvements, security issue fixes, and
 
 :::warning Backward-incompatible changes
 
-- **`Get` and `Scan` operations using a secondary index under the SERIALIZABLE isolation level now throw `IllegalArgumentException`** because such operations cannot guarantee the strict consistency that SERIALIZABLE requires. To restore SERIALIZABLE support for index-based reads, upgrade to 3.17.3 or later, which adds it back via a companion before-image secondary index. Otherwise, switch to a non-SERIALIZABLE isolation level (reads become eventually consistent and may return slightly stale data) or rewrite the operation to use the primary key.
+- **`Get` and `Scan` operations using a secondary index under the SERIALIZABLE isolation level now throw `IllegalArgumentException`** because such operations cannot guarantee the strict consistency that SERIALIZABLE requires. To restore SERIALIZABLE support for index-based reads, upgrade to 3.17.4 or later, which adds it back via a companion before-image secondary index. Otherwise, switch to a non-SERIALIZABLE isolation level (reads become eventually consistent and may return slightly stale data) or rewrite the operation to use the primary key.
 
 :::
 
