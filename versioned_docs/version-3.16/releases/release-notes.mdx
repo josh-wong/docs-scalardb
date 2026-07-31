@@ -10,7 +10,7 @@ displayed_sidebar: docsEnglish
 
 This page includes a list of release notes for ScalarDB 3.16.
 
-## v3.16.5
+## v3.16.6
 
 **Release date:** April 15, 2026
 
@@ -66,7 +66,7 @@ This release includes improvements and bug fixes.
 - Fixed missing strict date validation on time-related type formatters, which could allow invalid dates (e.g., February 30) to be silently accepted instead of rejected.
 
 
-## v3.16.4
+## v3.16.6
 
 **Release date:** March 6, 2026
 
@@ -95,7 +95,7 @@ This release includes several bug fixes.
 
 - Fixed a `ClassCastException` that occurred in `StatementUtils.appendTerm()` when handling `DATE`, `TIME`, `TIMESTAMP`, and `TIMESTAMPTZ` values. These values are now correctly formatted as string literals instead of being incorrectly cast to String.
 
-## v3.16.3
+## v3.16.6
 
 **Release date:** December 9, 2025
 
@@ -122,7 +122,7 @@ This release mainly consists of several minor bug fixes and small improvements.
 - Fixed a bug where the pause functionality did not work correctly when transactions expired.
 - Fixed a bug where ScalarDB Cluster cannot be deployed in the Omnistrate environment by upgrading scalar-metering.
 
-## v3.16.2
+## v3.16.6
 
 **Release date:** November 26, 2025
 
@@ -132,7 +132,7 @@ This release includes several bug fixes and vulnerability fixes.
 
 :::warning Backward-incompatible changes
 
-- **`Get` and `Scan` operations using a secondary index under the SERIALIZABLE isolation level now throw `IllegalArgumentException`** because such operations cannot guarantee the strict consistency that SERIALIZABLE requires. To restore SERIALIZABLE support for index-based reads, upgrade to 3.16.5 or later, which adds it back via a companion before-image secondary index. Otherwise, switch to a non-SERIALIZABLE isolation level (reads become eventually consistent and may return slightly stale data) or rewrite the operation to use the primary key.
+- **`Get` and `Scan` operations using a secondary index under the SERIALIZABLE isolation level now throw `IllegalArgumentException`** because such operations cannot guarantee the strict consistency that SERIALIZABLE requires. To restore SERIALIZABLE support for index-based reads, upgrade to 3.16.6 or later, which adds it back via a companion before-image secondary index. Otherwise, switch to a non-SERIALIZABLE isolation level (reads become eventually consistent and may return slightly stale data) or rewrite the operation to use the primary key.
 
 :::
 
@@ -180,7 +180,7 @@ This release includes several bug fixes and vulnerability fixes.
 - Add missing Databricks JDBC dialect registration.
 - Add TLS support for metering collector.
 
-## v3.16.1
+## v3.16.6
 
 **Release date:** July 16, 2025
 
@@ -218,7 +218,7 @@ This release includes several bug fixes and vulnerability fixes.
 - Spark resource usage collection module for PAYG support.
 - Client fat jar support.
 
-## v3.16.0
+## v3.16.6
 
 **Release date:** June 20, 2025
 
