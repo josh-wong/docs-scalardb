@@ -83,10 +83,10 @@ ScalarDB Cluster に接続するには、`scalar.db.sql.connection_mode` プロ�
 
 ## ステップ 3. スキーマをロードする
 
-スキーマをロードするには、[SQL CLI](developer-guide-for-scalardb-cluster-with-java-api.mdx#sql-cli) を使用する必要があります。SQL CLI は [ScalarDB リリース](https://github.com/scalar-labs/scalardb/releases/tag/v3.18.0) からダウンロードできます。JAR ファイルをダウンロードしたら、次のコマンドを実行して Cluster 用の SQL CLI を使用できます。
+スキーマをロードするには、[SQL CLI](developer-guide-for-scalardb-cluster-with-java-api.mdx#scalardb-cluster-sql-cli) を使用する必要があります。SQL CLI は、使用している ScalarDB Cluster のバージョンに一致するものを [ScalarDB リリース](https://github.com/scalar-labs/scalardb/releases) からダウンロードできます。JAR ファイルをダウンロードしたら、次のコマンドを実行して Cluster 用の SQL CLI を使用できます。`<X.Y.Z>` はそのバージョンに置き換えてください。
 
 ```console
-java -jar scalardb-cluster-sql-cli-3.18.0-all.jar --config scalardb-sql.properties --file schema.sql
+java -jar scalardb-cluster-sql-cli-<X.Y.Z>-all.jar --config scalardb-sql.properties --file schema.sql
 ```
 
 ## ステップ 4. 初期データをロードする
@@ -160,8 +160,6 @@ java -jar scalardb-cluster-sql-cli-3.18.0-all.jar --config scalardb-sql.properti
 {"order": [{"order_id": "454f9c97-f456-44fd-96da-f527187fe39b","timestamp": 1685602722821,"customer_id": 1,"customer_name": "Yamada Taro","statement": [{"item_id": 1, "name": "Apple", "price": 1000, "count": 3},{"item_id": 2, "name": "Orange", "price": 2000, "count": 2}],"total": 7000},{"order_id": "3f40c718-59ec-48aa-a6fe-2fdaf12ad094","timestamp": 1685602811718,"customer_id": 1,"customer_name": "Yamada Taro","statement": [{"item_id": 5, "name": "Melon", "price": 3000, "count": 1}],"total": 3000}]}
 ...
 ```
-
-この注文履歴は、タイムスタンプの降順で表示されます。
 
 顧客の現在の `credit_total` は `10000` です。顧客は、情報を取得したときに表示された `credit_limit` に達したため、これ以上注文することはできません。
 

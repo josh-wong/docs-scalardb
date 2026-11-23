@@ -12,6 +12,12 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 
 <TranslationBanner />
 
+:::warning 非推奨のお知らせ
+
+2フェーズコミット (2PC) インターフェースは、ScalarDB 3.19 以降、非推奨となり、将来のリリースで削除される予定です。
+
+:::
+
 ScalarDB は、2フェーズコミットインターフェースを使用したトランザクションの実行をサポートしています。2フェーズコミットインターフェースを使用すると、マイクロサービスアーキテクチャのように、複数のプロセスまたはアプリケーションにまたがるトランザクションを実行できます。
 
 このページでは、2フェーズコミットインターフェースを使用したトランザクションが ScalarDB でどのように機能するか、および ScalarDB でそれらを設定して実行する方法について説明します。
@@ -540,7 +546,7 @@ public class Sample {
         // retry the transaction if it failed. How to identify a transaction status is delegated to users.
         return;
       } catch (TransactionException e) {
-        // For other exceptions, you can try retrying the transaction.
+        // For other exceptions, you can retry the transaction.
 
         // For `CrudConflictException`, `PreparationConflictException`, `ValidationConflictException`, 
         // `CommitConflictException`, and `TransactionNotFoundException`, you can basically retry the 
@@ -707,7 +713,7 @@ CRUD 操作の API (`get()`、`scan()`、`put()`、`delete()`、および `mutat
 - `CommitConflictException` をキャッチした場合、この例外は、一時的な障害 (競合エラーなど) が原因でトランザクションのコミットが失敗したことを示します。この場合、トランザクションを最初から再試行できます。
 - `UnknownTransactionStatusException` をキャッチした場合、この例外は、トランザクションのステータス (成功したかどうか) が不明であることを示します。この場合、トランザクションが正常にコミットされたかどうかを確認し、失敗した場合はトランザクションを再試行する必要があります。
 
-トランザクションステータスを識別する方法は、ユーザーに委任されています。トランザクションステータステーブルを作成し、他のアプリケーションデータを使用してトランザクション的に更新して、ステータステーブルからトランザクションのステータスを取得できるようにすることができます。
+トランザクションステータスを識別する方法は、ユーザーに委任されています。トランザクションステータステーブルを作成し、他のアプリケーションデータとアトミックに更新すると、ステータステーブルからトランザクションのステータスを取得できるようにすることができます。
 
 ### 一部の例外に関する注意
 

@@ -42,26 +42,16 @@ ScalarDB は、以下のデータベースとそのバージョン上で動作�
 #### リレーショナルデータベース
 
 <Tabs groupId="RDBs" queryString>
-<TabItem value="Oracle_Database" label="Oracle Database" default>
-
-|      バージョン      | Oracle Database 23ai | Oracle Database 21c | Oracle Database 19c |
-| :------------------ | :------------------- | :------------------ | :------------------ |
-| **ScalarDB 3.18** | ✅                    | ✅                   | ✅                   |
-| **ScalarDB 3.17** | ✅                    | ✅                   | ✅                   |
-| **ScalarDB 3.16** | ✅                    | ✅                   | ✅                   |
-| **ScalarDB 3.15** | ✅                    | ✅                   | ✅                   |
-| **ScalarDB 3.14** | ✅                    | ✅                   | ✅                   |
-
-</TabItem>
-<TabItem value="Db2" label="IBM Db2">
+<TabItem value="Db2" label="IBM Db2" default>
 
 |      バージョン      | Db2 12.1 | Db2 11.5 |
 | :------------------ | :------- | :------- |
+| **ScalarDB 3.20** | ✅        | ✅        |
+| **ScalarDB 3.19** | ✅        | ✅        |
 | **ScalarDB 3.18** | ✅        | ✅        |
 | **ScalarDB 3.17** | ✅        | ✅        |
 | **ScalarDB 3.16** | ✅        | ✅        |
 | **ScalarDB 3.15** | ❌        | ❌        |
-| **ScalarDB 3.14** | ❌        | ❌        |
 
 :::note
 
@@ -70,131 +60,159 @@ Db2 は Linux、UNIX、Windows 版のみがサポートされています。z/OS
 :::
 
 </TabItem>
+<TabItem value="MariaDB" label="MariaDB">
+
+|      バージョン      | MariaDB 11.4 | MariaDB 10.11 |
+| :------------------ | :----------- | :------------ |
+| **ScalarDB 3.20** | ✅            | ✅             |
+| **ScalarDB 3.19** | ✅            | ✅             |
+| **ScalarDB 3.18** | ✅            | ✅             |
+| **ScalarDB 3.17** | ✅            | ✅             |
+| **ScalarDB 3.16** | ✅            | ✅             |
+| **ScalarDB 3.15** | ✅            | ✅             |
+
+</TabItem>
 <TabItem value="MySQL" label="MySQL">
 
 |      バージョン      | MySQL 8.4 | MySQL 8.0 |
 | :------------------ | :-------- | :-------- |
+| **ScalarDB 3.20** | ✅         | ✅         |
+| **ScalarDB 3.19** | ✅         | ✅         |
 | **ScalarDB 3.18** | ✅         | ✅         |
 | **ScalarDB 3.17** | ✅         | ✅         |
 | **ScalarDB 3.16** | ✅         | ✅         |
 | **ScalarDB 3.15** | ✅         | ✅         |
-| **ScalarDB 3.14** | ✅         | ✅         |
+
+</TabItem>
+<TabItem value="Oracle_Database" label="Oracle Database">
+
+|      バージョン      | Oracle Database 23ai | Oracle Database 21c | Oracle Database 19c |
+| :------------------ | :------------------- | :------------------ | :------------------ |
+| **ScalarDB 3.20** | ✅                    | ✅                   | ✅                   |
+| **ScalarDB 3.19** | ✅                    | ✅                   | ✅                   |
+| **ScalarDB 3.18** | ✅                    | ✅                   | ✅                   |
+| **ScalarDB 3.17** | ✅                    | ✅                   | ✅                   |
+| **ScalarDB 3.16** | ✅                    | ✅                   | ✅                   |
+| **ScalarDB 3.15** | ✅                    | ✅                   | ✅                   |
 
 </TabItem>
 <TabItem value="PostgreSQL" label="PostgreSQL">
 
 |      バージョン      | PostgreSQL 17 | PostgreSQL 16 | PostgreSQL 15 | PostgreSQL 14 | PostgreSQL 13 |
 | :------------------ | :------------ | :------------ | :------------ | :------------ | ------------- |
+| **ScalarDB 3.20** | ✅             | ✅             | ✅             | ✅             | ✅             |
+| **ScalarDB 3.19** | ✅             | ✅             | ✅             | ✅             | ✅             |
 | **ScalarDB 3.18** | ✅             | ✅             | ✅             | ✅             | ✅             |
 | **ScalarDB 3.17** | ✅             | ✅             | ✅             | ✅             | ✅             |
 | **ScalarDB 3.16** | ✅             | ✅             | ✅             | ✅             | ✅             |
 | **ScalarDB 3.15** | ✅             | ✅             | ✅             | ✅             | ✅             |
-| **ScalarDB 3.14** | ✅             | ✅             | ✅             | ✅             | ✅             |
-
-</TabItem>
-<TabItem value="Amazon_Aurora_MySQL" label="Amazon Aurora MySQL">
-
-|      バージョン      | Aurora MySQL 3 | Aurora MySQL 2 |
-| :------------------ | :------------- | :------------- |
-| **ScalarDB 3.18** | ✅              | ✅              |
-| **ScalarDB 3.17** | ✅              | ✅              |
-| **ScalarDB 3.16** | ✅              | ✅              |
-| **ScalarDB 3.15** | ✅              | ✅              |
-| **ScalarDB 3.14** | ✅              | ✅              |
-
-</TabItem>
-<TabItem value="Amazon_Aurora_PostgreSQL" label="Amazon Aurora PostgreSQL">
-
-| バージョン          | Aurora PostgreSQL 17 | Aurora PostgreSQL 16 | Aurora PostgreSQL 15 | Aurora PostgreSQL 14 | Aurora PostgreSQL 13 |
-|:------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|
-| **ScalarDB 3.18** | ✅                    | ✅                    | ✅                    | ✅                    | ✅                    |
-| **ScalarDB 3.17** | ✅                    | ✅                    | ✅                    | ✅                    | ✅                    |
-| **ScalarDB 3.16** | ✅                    | ✅                    | ✅                    | ✅                    | ✅                    |
-| **ScalarDB 3.15** | ✅                    | ✅                    | ✅                    | ✅                    | ✅                    |
-| **ScalarDB 3.14** | ✅                    | ✅                    | ✅                    | ✅                    | ✅                    |
-
-</TabItem>
-<TabItem value="MariaDB" label="MariaDB">
-
-|      バージョン      | MariaDB 11.4 | MariaDB 10.11 |
-| :------------------ | :----------- | :------------ |
-| **ScalarDB 3.18** | ✅            | ✅             |
-| **ScalarDB 3.17** | ✅            | ✅             |
-| **ScalarDB 3.16** | ✅            | ✅             |
-| **ScalarDB 3.15** | ✅            | ✅             |
-| **ScalarDB 3.14** | ✅            | ✅             |
-
-</TabItem>
-<TabItem value="TiDB" label="TiDB">
-
-| バージョン           | TiDB 8.5 | TiDB 7.5 | TiDB 6.5 |
-|:------------------|:---------|:---------|----------|
-| **ScalarDB 3.18** | ✅        | ✅        | ✅        |
-| **ScalarDB 3.17** | ✅        | ✅        | ✅        |
-| **ScalarDB 3.16** | ❌        | ❌        | ❌        |
-| **ScalarDB 3.15** | ❌        | ❌        | ❌        |
-| **ScalarDB 3.14** | ❌        | ❌        | ❌        |
-
-</TabItem>
-<TabItem value="AlloyDB" label="AlloyDB">
-
-| バージョン           | AlloyDB 16 | AlloyDB 15 |
-|:------------------|:-----------|:-----------|
-| **ScalarDB 3.18** | ✅          | ✅          |
-| **ScalarDB 3.17** | ✅          | ✅          |
-| **ScalarDB 3.16** | ❌          | ❌          |
-| **ScalarDB 3.15** | ❌          | ❌          |
-| **ScalarDB 3.14** | ❌          | ❌          |
 
 </TabItem>
 <TabItem value="SQL_Server" label="SQL Server">
 
-|      バージョン      | SQL Server 2022 | SQL Server 2019 | SQL Server 2017 |
-| :------------------ | :-------------- | :-------------- | :-------------- |
-| **ScalarDB 3.18** | ✅               | ✅               | ✅               |
-| **ScalarDB 3.17** | ✅               | ✅               | ✅               |
-| **ScalarDB 3.16** | ✅               | ✅               | ✅               |
-| **ScalarDB 3.15** | ✅               | ✅               | ✅               |
-| **ScalarDB 3.14** | ✅               | ✅               | ✅               |
+|      バージョン      | SQL Server 2025 | SQL Server 2022 | SQL Server 2019 | SQL Server 2017 |
+| :------------------ | :-------------- | :-------------- | :-------------- | :-------------- |
+| **ScalarDB 3.20** | ✅               | ✅               | ✅               | ❌               |
+| **ScalarDB 3.19** | ✅               | ✅               | ✅               | ❌               |
+| **ScalarDB 3.18** | ✅               | ✅               | ✅               | ❌               |
+| **ScalarDB 3.17** | ✅               | ✅               | ✅               | ❌               |
+| **ScalarDB 3.16** | ✅               | ✅               | ✅               | ❌               |
+| **ScalarDB 3.15** | ❌               | ✅               | ✅               | ✅               |
 
 </TabItem>
 <TabItem value="SQLite" label="SQLite">
 
 |      バージョン      | SQLite 3 |
 | :------------------ | :------- |
+| **ScalarDB 3.20** | ✅        |
+| **ScalarDB 3.19** | ✅        |
 | **ScalarDB 3.18** | ✅        |
 | **ScalarDB 3.17** | ✅        |
 | **ScalarDB 3.16** | ✅        |
 | **ScalarDB 3.15** | ✅        |
-| **ScalarDB 3.14** | ✅        |
 
 </TabItem>
-<TabItem value="YugabyteDB" label="YugabyteDB">
+</Tabs>
 
-|      バージョン      | YugabyteDB 2 |
-| :------------------ | :----------- |
-| **ScalarDB 3.18** | ✅            |
-| **ScalarDB 3.17** | ✅            |
-| **ScalarDB 3.16** | ✅            |
-| **ScalarDB 3.15** | ✅            |
-| **ScalarDB 3.14** | ✅            |
+#### NewSQL データベース
+
+<Tabs groupId="NewSQL" queryString>
+<TabItem value="AlloyDB" label="AlloyDB" default>
+
+| バージョン           | AlloyDB 16 | AlloyDB 15 |
+|:------------------|:-----------|:-----------|
+| **ScalarDB 3.20** | ✅          | ✅          |
+| **ScalarDB 3.19** | ✅          | ✅          |
+| **ScalarDB 3.18** | ✅          | ✅          |
+| **ScalarDB 3.17** | ✅          | ✅          |
+| **ScalarDB 3.16** | ❌          | ❌          |
+| **ScalarDB 3.15** | ❌          | ❌          |
+
+</TabItem>
+<TabItem value="Amazon_Aurora_MySQL" label="Amazon Aurora MySQL" default>
+
+|      バージョン     | Aurora MySQL 3  | Aurora MySQL 2  |
+| :---------------- | :-------------- | :-------------  |
+| **ScalarDB 3.20** | ✅              | ✅              |
+| **ScalarDB 3.19** | ✅              | ✅              |
+| **ScalarDB 3.18** | ✅              | ✅              |
+| **ScalarDB 3.17** | ✅              | ✅              |
+| **ScalarDB 3.16** | ✅              | ✅              |
+| **ScalarDB 3.15** | ✅              | ✅              |
+
+</TabItem>
+<TabItem value="Amazon_Aurora_PostgreSQL" label="Amazon Aurora PostgreSQL">
+
+| バージョン          | Aurora PostgreSQL 17 | Aurora PostgreSQL 16 | Aurora PostgreSQL 15 | Aurora PostgreSQL 14 | Aurora PostgreSQL 13 |
+|:------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|
+| **ScalarDB 3.20** | ✅                    | ✅                    | ✅                    | ✅                    | ✅                    |
+| **ScalarDB 3.19** | ✅                    | ✅                    | ✅                    | ✅                    | ✅                    |
+| **ScalarDB 3.18** | ✅                    | ✅                    | ✅                    | ✅                    | ✅                    |
+| **ScalarDB 3.17** | ✅                    | ✅                    | ✅                    | ✅                    | ✅                    |
+| **ScalarDB 3.16** | ✅                    | ✅                    | ✅                    | ✅                    | ✅                    |
+| **ScalarDB 3.15** | ✅                    | ✅                    | ✅                    | ✅                    | ✅                    |
 
 </TabItem>
 <TabItem value="Spanner" label="Spanner (PostgreSQL 構文)">
 
 | バージョン           | Spanner (PostgreSQL 構文) |
 |:------------------|:--------|
+| **ScalarDB 3.20** | ✅       |
+| **ScalarDB 3.19** | ✅       |
 | **ScalarDB 3.18** | ✅       |
 | **ScalarDB 3.17** | ❌       |
 | **ScalarDB 3.16** | ❌       |
 | **ScalarDB 3.15** | ❌       |
-| **ScalarDB 3.14** | ❌       |
 
 :::note
 
 ScalarDB は [PostgreSQL 構文での Spanner データベース](https://docs.cloud.google.com/spanner/docs/create-manage-databases)でのみ動作します。
 
 :::
+
+</TabItem>
+<TabItem value="TiDB" label="TiDB">
+
+| バージョン           | TiDB 8.5 | TiDB 7.5 | TiDB 6.5 |
+|:------------------|:---------|:---------|----------|
+| **ScalarDB 3.20** | ✅        | ✅        | ✅        |
+| **ScalarDB 3.19** | ✅        | ✅        | ✅        |
+| **ScalarDB 3.18** | ✅        | ✅        | ✅        |
+| **ScalarDB 3.17** | ✅        | ✅        | ✅        |
+| **ScalarDB 3.16** | ❌        | ❌        | ❌        |
+| **ScalarDB 3.15** | ❌        | ❌        | ❌        |
+
+</TabItem>
+<TabItem value="YugabyteDB" label="YugabyteDB">
+
+|      バージョン      | YugabyteDB 2025.2 |
+| :------------------ | :---------------- |
+| **ScalarDB 3.20** | ✅                 |
+| **ScalarDB 3.19** | ✅                 |
+| **ScalarDB 3.18** | ✅                 |
+| **ScalarDB 3.17** | ✅                 |
+| **ScalarDB 3.16** | ✅                 |
+| **ScalarDB 3.15** | ✅                 |
 
 </TabItem>
 </Tabs>
@@ -206,40 +224,43 @@ ScalarDB は [PostgreSQL 構文での Spanner データベース](https://docs.c
 
 |      バージョン      | DynamoDB |
 | :------------------ | :------- |
+| **ScalarDB 3.20** | ✅        |
+| **ScalarDB 3.19** | ✅        |
 | **ScalarDB 3.18** | ✅        |
 | **ScalarDB 3.17** | ✅        |
 | **ScalarDB 3.16** | ✅        |
 | **ScalarDB 3.15** | ✅        |
-| **ScalarDB 3.14** | ✅        |
 
 </TabItem>
 <TabItem value="Apache_Cassandra" label="Apache Cassandra">
 
 |      バージョン      | Cassandra 5.0 | Cassandra 4.1 | Cassandra 3.11 | Cassandra 3.0 |
 | :------------------ |:--------------|:--------------| :------------- | :------------ |
+| **ScalarDB 3.20** | ✅             | ✅             | ✅              | ✅             |
+| **ScalarDB 3.19** | ✅             | ✅             | ✅              | ✅             |
 | **ScalarDB 3.18** | ✅             | ✅             | ✅              | ✅             |
 | **ScalarDB 3.17** | ✅             | ✅             | ✅              | ✅             |
 | **ScalarDB 3.16** | ✅             | ✅             | ✅              | ✅             |
 | **ScalarDB 3.15** | ✅             | ✅             | ✅              | ✅             |
-| **ScalarDB 3.14** | ✅             | ✅             | ✅              | ✅             |
 
 </TabItem>
 <TabItem value="Azure_Cosmos_DB_for_NoSQL" label="Azure Cosmos DB for NoSQL">
 
 |      バージョン      | Cosmos DB for NoSQL |
 | :------------------ | :------------------ |
+| **ScalarDB 3.20** | ✅                   |
+| **ScalarDB 3.19** | ✅                   |
 | **ScalarDB 3.18** | ✅                   |
 | **ScalarDB 3.17** | ✅                   |
 | **ScalarDB 3.16** | ✅                   |
 | **ScalarDB 3.15** | ✅                   |
-| **ScalarDB 3.14** | ✅                   |
 
 </TabItem>
 </Tabs>
 
 :::note
 
-各データベースの設定方法の詳細については、[ScalarDB の基盤となるデータベースの設定](./database-configurations.mdx)を参照してください。
+各データベースの設定方法の詳細については、[ScalarDB のデータベースを設定する](./database-configurations.mdx)を参照してください。
 
 :::
 
@@ -247,7 +268,7 @@ ScalarDB は [PostgreSQL 構文での Spanner データベース](https://docs.c
 
 :::note
 
-Object Storage サポートは現在プライベートプレビューです。詳細については、[お問い合わせ](https://www.scalar-labs.com/contact)いただくか、この機能が将来のバージョンで公開されるまでお待ちください。
+Object Storage サポートは現在 Private Preview です。詳細については、[お問い合わせ](https://www.scalar-labs.com/contact)いただくか、この機能が将来のバージョンで公開されるまでお待ちください。
 
 :::
 
@@ -256,33 +277,36 @@ Object Storage サポートは現在プライベートプレビューです。�
 
 |      バージョン      | S3 |
 | :------------------ | :------------------ |
+| **ScalarDB 3.20** | ✅                   |
+| **ScalarDB 3.19** | ✅                   |
 | **ScalarDB 3.18** | ✅                   |
 | **ScalarDB 3.17** | ✅                   |
 | **ScalarDB 3.16** | ❌                   |
 | **ScalarDB 3.15** | ❌                   |
-| **ScalarDB 3.14** | ❌                   |
 
 </TabItem>
 <TabItem value="Azure_Blob_Storage" label="Azure Blob Storage">
 
 |      バージョン      | Blob Storage |
 | :------------------ | :------------------ |
+| **ScalarDB 3.20** | ✅                   |
+| **ScalarDB 3.19** | ✅                   |
 | **ScalarDB 3.18** | ✅                   |
 | **ScalarDB 3.17** | ✅                   |
 | **ScalarDB 3.16** | ❌                   |
 | **ScalarDB 3.15** | ❌                   |
-| **ScalarDB 3.14** | ❌                   |
 
 </TabItem>
 <TabItem value="Google_Cloud_Storage" label="Google Cloud Storage">
 
 |      バージョン      | Cloud Storage |
 | :------------------ | :------------------ |
+| **ScalarDB 3.20** | ✅                   |
+| **ScalarDB 3.19** | ✅                   |
 | **ScalarDB 3.18** | ✅                   |
 | **ScalarDB 3.17** | ✅                   |
 | **ScalarDB 3.16** | ❌                   |
 | **ScalarDB 3.15** | ❌                   |
-| **ScalarDB 3.14** | ❌                   |
 
 </TabItem>
 </Tabs>
@@ -297,7 +321,86 @@ ScalarDB は、すべての管理操作および CRUD 操作で同じ基盤デ�
 
 :::
 
-#### Oracle Database
+#### リレーショナルデータベース
+
+このセクションでは、リレーショナルデータベースの権限要件について説明します。
+
+<Tabs groupId="relational-db-permissions" queryString>
+<TabItem value="Db2" label="IBM Db2" default>
+
+Db2 を使用している場合、以下の権限を付与する必要があります。
+
+<Tabs groupId="db2-versions" queryString>
+  <TabItem value="db2-12.1" label="Db2 12.1" default>
+    - `DBADM`
+  </TabItem>
+  <TabItem value="db2-11.5" label="Db2 11.5">
+    - `DBADM`
+  </TabItem>
+</Tabs>
+
+</TabItem>
+<TabItem value="MariaDB" label="MariaDB">
+
+MariaDB を使用している場合、以下の権限を付与する必要があります。
+
+<Tabs groupId="mariadb-versions" queryString>
+  <TabItem value="mariadb-11.4" label="MariaDB 11.4" default>
+    - `CREATE`
+    - `CREATE VIEW`
+    - `DROP`
+    - `INDEX`
+    - `ALTER`
+    - `SELECT`
+    - `INSERT`
+    - `UPDATE`
+    - `DELETE`
+  </TabItem>
+  <TabItem value="mariadb-10.11" label="MariaDB 10.11">
+    - `CREATE`
+    - `CREATE VIEW`
+    - `DROP`
+    - `INDEX`
+    - `ALTER`
+    - `SELECT`
+    - `INSERT`
+    - `UPDATE`
+    - `DELETE`
+  </TabItem>
+</Tabs>
+
+</TabItem>
+<TabItem value="MySQL" label="MySQL">
+
+MySQL を使用している場合、以下の権限を付与する必要があります。
+
+<Tabs groupId="mysql-versions" queryString>
+  <TabItem value="mysql-8.4" label="MySQL 8.4" default>
+    - `CREATE`
+    - `CREATE VIEW`
+    - `DROP`
+    - `INDEX`
+    - `ALTER`
+    - `SELECT`
+    - `INSERT`
+    - `UPDATE`
+    - `DELETE`
+  </TabItem>
+  <TabItem value="mysql-8.0" label="MySQL 8.0">
+    - `CREATE`
+    - `CREATE VIEW`
+    - `DROP`
+    - `INDEX`
+    - `ALTER`
+    - `SELECT`
+    - `INSERT`
+    - `UPDATE`
+    - `DELETE`
+  </TabItem>
+</Tabs>
+
+</TabItem>
+<TabItem value="Oracle_Database" label="Oracle Database">
 
 Oracle Database を使用している場合、以下の権限を付与する必要があります。
 
@@ -358,49 +461,8 @@ Oracle Database を使用している場合、以下の権限を付与する必�
   </TabItem>
 </Tabs>
 
-#### IBM Db2
-
-Db2 を使用している場合、以下の権限を付与する必要があります。
-
-<Tabs groupId="db2-versions" queryString>
-  <TabItem value="db2-12.1" label="Db2 12.1" default>
-    - `DBADM`
-  </TabItem>
-  <TabItem value="db2-11.5" label="Db2 11.5">
-    - `DBADM`
-  </TabItem>
-</Tabs>
-
-#### MySQL
-
-MySQL を使用している場合、以下の権限を付与する必要があります。
-
-<Tabs groupId="mysql-versions" queryString>
-  <TabItem value="mysql-8.4" label="MySQL 8.4" default>
-    - `CREATE`
-    - `CREATE VIEW`
-    - `DROP`
-    - `INDEX`
-    - `ALTER`
-    - `SELECT`
-    - `INSERT`
-    - `UPDATE`
-    - `DELETE`
-  </TabItem>
-  <TabItem value="mysql-8.0" label="MySQL 8.0">
-    - `CREATE`
-    - `CREATE VIEW`
-    - `DROP`
-    - `INDEX`
-    - `ALTER`
-    - `SELECT`
-    - `INSERT`
-    - `UPDATE`
-    - `DELETE`
-  </TabItem>
-</Tabs>
-
-#### PostgreSQL
+</TabItem>
+<TabItem value="PostgreSQL" label="PostgreSQL">
 
 PostgreSQL を使用している場合、以下のデータベース権限を付与する必要があります。
 
@@ -422,36 +484,64 @@ PostgreSQL を使用している場合、以下のデータベース権限を付
   </TabItem>
 </Tabs>
 
-#### MariaDB
+</TabItem>
+<TabItem value="SQL_Server" label="SQL Server">
 
-MariaDB を使用している場合、以下の権限を付与する必要があります。
+SQL Server を使用している場合、以下のデータベース権限を付与する必要があります。
 
-<Tabs groupId="mariadb-versions" queryString>
-  <TabItem value="mariadb-11.4" label="MariaDB 11.4" default>
-    - `CREATE`
+<Tabs groupId="sqlserver-versions" queryString>
+  <TabItem value="sqlserver-2025" label="SQL Server 2025" default>
+    - `CREATE SCHEMA`
+    - `CREATE TABLE`
     - `CREATE VIEW`
-    - `DROP`
-    - `INDEX`
-    - `ALTER`
-    - `SELECT`
-    - `INSERT`
-    - `UPDATE`
-    - `DELETE`
   </TabItem>
-  <TabItem value="mariadb-10.11" label="MariaDB 10.11">
-    - `CREATE`
+  <TabItem value="sqlserver-2022" label="SQL Server 2022">
+    - `CREATE SCHEMA`
+    - `CREATE TABLE`
     - `CREATE VIEW`
-    - `DROP`
-    - `INDEX`
-    - `ALTER`
-    - `SELECT`
-    - `INSERT`
-    - `UPDATE`
-    - `DELETE`
+  </TabItem>
+  <TabItem value="sqlserver-2019" label="SQL Server 2019">
+    - `CREATE SCHEMA`
+    - `CREATE TABLE`
+    - `CREATE VIEW`
+  </TabItem>
+  <TabItem value="sqlserver-2017" label="SQL Server 2017">
+    - `CREATE SCHEMA`
+    - `CREATE TABLE`
+    - `CREATE VIEW`
   </TabItem>
 </Tabs>
 
-#### TiDB
+</TabItem>
+</Tabs>
+
+#### NewSQL データベース
+
+このセクションでは、NewSQL データベースの権限要件について説明します。
+
+<Tabs groupId="newsql-db-permissions" queryString>
+<TabItem value="AlloyDB" label="AlloyDB" default>
+
+AlloyDB を使用している場合、以下のデータベース権限を付与する必要があります。
+
+<Tabs groupId="alloydb-versions" queryString>
+  <TabItem value="alloydb-16" label="AlloyDB 16" default>
+    - `CREATE`
+  </TabItem>
+  <TabItem value="alloydb-15" label="AlloyDB 15">
+    - `CREATE`
+  </TabItem>
+</Tabs>
+
+</TabItem>
+<TabItem value="Spanner" label="Spanner">
+
+Spanner を使用している場合、以下のロールを付与する必要があります：
+
+- `roles/spanner.databaseUser`
+
+</TabItem>
+<TabItem value="TiDB" label="TiDB">
 
 TiDB を使用している場合、以下の権限を付与する必要があります。
 
@@ -491,54 +581,22 @@ TiDB を使用している場合、以下の権限を付与する必要があり
   </TabItem>
 </Tabs>
 
-#### AlloyDB
-
-AlloyDB を使用している場合、以下のデータベース権限を付与する必要があります。
-
-<Tabs groupId="alloydb-versions" queryString>
-  <TabItem value="alloydb-16" label="AlloyDB 16" default>
-    - `CREATE`
-  </TabItem>
-  <TabItem value="alloydb-15" label="AlloyDB 15">
-    - `CREATE`
-  </TabItem>
-</Tabs>
-
-#### SQL Server
-
-SQL Server を使用している場合、以下のデータベース権限を付与する必要があります。
-
-<Tabs groupId="sqlserver-versions" queryString>
-  <TabItem value="sqlserver-2022" label="SQL Server 2022" default>
-    - `CREATE SCHEMA`
-    - `CREATE TABLE`
-    - `CREATE VIEW`
-  </TabItem>
-  <TabItem value="sqlserver-2019" label="SQL Server 2019">
-    - `CREATE SCHEMA`
-    - `CREATE TABLE`
-    - `CREATE VIEW`
-  </TabItem>
-  <TabItem value="sqlserver-2017" label="SQL Server 2017">
-    - `CREATE SCHEMA`
-    - `CREATE TABLE`
-    - `CREATE VIEW`
-  </TabItem>
-</Tabs>
-
-#### YugabyteDB
+</TabItem>
+<TabItem value="YugabyteDB" label="YugabyteDB">
 
 YugabyteDB を使用している場合、以下のデータベース権限を付与する必要があります。
 
 - `CREATE`
 
-#### Spanner
+</TabItem>
+</Tabs>
 
-Spanner を使用している場合、以下のロールを付与する必要があります：
+#### NoSQL データベース
 
-- `roles/spanner.databaseUser`
+このセクションでは、NoSQL データベースの権限要件について説明します。
 
-#### Amazon DynamoDB
+<Tabs groupId="nosql-db-permissions" queryString>
+<TabItem value="Amazon_DynamoDB" label="Amazon DynamoDB" default>
 
 Amazon DynamoDB を使用している場合、以下のアクションを付与する必要があります。
 
@@ -562,11 +620,8 @@ Amazon DynamoDB を使用している場合、以下のアクションを付与�
 - `application-autoscaling:DeregisterScalableTarget`
 - `application-autoscaling:TagResource`
 
-#### Azure Cosmos DB for NoSQL
-
-ScalarDB は、Azure Cosmos DB for NoSQL への完全なアクセス権を持つ Azure Cosmos DB キーを認証に必要とします。
-
-#### Apache Cassandra
+</TabItem>
+<TabItem value="Apache_Cassandra" label="Apache Cassandra">
 
 Apache Cassandra を使用している場合、以下の権限を付与する必要があります。
 
@@ -601,7 +656,20 @@ Apache Cassandra を使用している場合、以下の権限を付与する必
   </TabItem>
 </Tabs>
 
-#### Amazon S3
+</TabItem>
+<TabItem value="Azure_Cosmos_DB_for_NoSQL" label="Azure Cosmos DB for NoSQL">
+
+ScalarDB は、Azure Cosmos DB for NoSQL への完全なアクセス権を持つ Azure Cosmos DB キーを認証に必要とします。
+
+</TabItem>
+</Tabs>
+
+#### Object Storage
+
+このセクションでは、オブジェクトストレージの権限要件について説明します。
+
+<Tabs groupId="object-storage-permissions" queryString>
+<TabItem value="Amazon_S3" label="Amazon S3" default>
 
 オブジェクトストレージとして Amazon S3 を使用している場合、以下のアクションを付与する必要があります:
 
@@ -610,15 +678,20 @@ Apache Cassandra を使用している場合、以下の権限を付与する必
 - `s3:DeleteObject`
 - `s3:ListBucket`
 
-#### Azure Blob Storage
+</TabItem>
+<TabItem value="Azure_Blob_Storage" label="Azure Blob Storage">
 
 ScalarDB は、Azure Blob Storage への完全なアクセス権を持つアクセスキーを認証に必要とします。
 
-#### Google Cloud Storage
+</TabItem>
+<TabItem value="Google_Cloud_Storage" label="Google Cloud Storage">
 
 オブジェクトストレージとして Google Cloud Storage を使用している場合、以下のロールを付与する必要があります:
 
 - `Storage Object Admin (roles/storage.objectAdmin)`
+
+</TabItem>
+</Tabs>
 
 ## Cluster
 
@@ -659,20 +732,9 @@ ScalarDB Cluster は gRPC を使用するため、proto ファイルから生成
 
 ScalarDB Cluster は Core を使用してデータベースと対話するため、データベースの要件は Core と同じです。詳細については、[データベース](#データベース)を参照してください。
 
-### 必要なポート
+### ネットワーク
 
-ScalarDB Cluster では、以下のポートにアクセスできる必要があります。これらは、必要に応じて設定可能なデフォルトのポート番号です:
-
-- 60053 (Administrative API / Transactional API / SQL API / 管理者サービス; `scalar.db.cluster.node.port` で設定可能)
-- 60054 (クラスターノード間の内部 gRPC 通信; `scalar.db.cluster.internal.node.port` で設定可能。このポートは、クラスターノード間でのみ到達可能である必要があり、通常はクライアントおよびパブリックネットワークからは制限されるべきです)
-- 8080 (GraphQL; `scalar.db.graphql.port` で設定可能)
-- 9080 (メトリクス; `scalar.db.cluster.node.prometheus_exporter_port` で設定可能)
-
-:::note
-
-`scalar.db.cluster.node.admin.port` を設定して管理者サービス (`pause`、`unpause`、`checkPaused`) を専用ポートで実行する場合、その専用ポートにもアクセスできる必要があります。この場合、管理者サービスのみがその専用ポートで実行され、`scalar.db.cluster.node.port` で指定されたポートでは実行されません。`scalar.db.cluster.node.port` で指定されたポートは、Administrative API、Transactional API、SQL API などの他の gRPC API にアクセスできるように引き続き維持される必要があります。
-
-:::
+ScalarDB Cluster でアクセス可能にする必要があるポートがあります。許可が必要な接続とポートの一覧については、[ScalarDB Cluster のネットワーク要件](./network-requirements.mdx#scalardb-cluster-に関連する接続)を参照してください。
 
 ### Kubernetes
 
@@ -680,10 +742,10 @@ ScalarDB Cluster は、本番環境では Kubernetes プラットフォーム上
 
 #### プラットフォーム
 
-- **[Kubernetes](https://kubernetes.io/):** 1.32 - 1.35
+- **[Kubernetes](https://kubernetes.io/):** 1.33 - 1.36
   - **[Amazon Elastic Kubernetes Service (EKS)](https://aws.amazon.com/jp/eks)**
   - **[Azure Kubernetes Service (AKS)](https://azure.microsoft.com/ja-jp/products/kubernetes-service)**
-- **[Red Hat OpenShift](https://www.redhat.com/ja/technologies/cloud-computing/openshift):** 4.18 - 4.21
+- **[Red Hat OpenShift](https://www.redhat.com/ja/technologies/cloud-computing/openshift):** 4.18 - 4.22
 
   :::note
 
@@ -707,11 +769,12 @@ ScalarDB Analytics は、クエリエンジンに [Apache Spark](https://spark.a
 
 | ScalarDB Analytics バージョン | Spark バージョン | Scala バージョン |
 | :---------------------------- | :-------------- | :-------------- |
+| 3.20                          | 3.5、3.4        | 2.13、2.12      |
+| 3.19                          | 3.5、3.4        | 2.13、2.12      |
 | 3.18                          | 3.5、3.4        | 2.13、2.12      |
 | 3.17                          | 3.5、3.4        | 2.13、2.12      |
 | 3.16                          | 3.5、3.4        | 2.13、2.12      |
 | 3.15                          | 3.5、3.4        | 2.13、2.12      |
-| 3.14                          | 3.5、3.4        | 2.13、2.12      |
 
 ### 言語とランタイム
 
@@ -757,11 +820,12 @@ ScalarDB Analytics は、ScalarDB Core および Cluster によって管理さ�
 
 | ScalarDB Analytics バージョン | ScalarDB Core バージョン |
 | :---------------------------- | :----------------------- |
+| 3.20                          | 3.20                     |
+| 3.19                          | 3.19                     |
 | 3.18                          | 3.18                     |
 | 3.17                          | 3.17                     |
 | 3.16                          | 3.16                     |
 | 3.15                          | 3.15                     |
-| 3.14                          | 3.14                     |
 
 サポートされているデータベースとそのバージョンについては、[データベース](#データベース)を参照してください。
 
@@ -770,48 +834,52 @@ ScalarDB Analytics は、ScalarDB Core および Cluster によって管理さ�
 ScalarDB Analytics は、ScalarDB Core および Cluster によって**管理されていない**以下のリレーショナルデータベース上で分析クエリを実行できます。
 
 <Tabs groupId="RDBs" queryString>
-<TabItem value="Oracle_Database" label="Oracle Database" default>
-
-|      バージョン                | Oracle Database 23ai | Oracle Database 21c | Oracle Database 19c |
-| :----------------------------- | :------------------- | :------------------ | :------------------ |
-| **ScalarDB Analytics 3.18** | ✅                   | ✅                  | ✅                  |
-| **ScalarDB Analytics 3.17** | ✅                   | ✅                  | ✅                  |
-| **ScalarDB Analytics 3.16** | ✅                   | ❌                  | ❌                  |
-| **ScalarDB Analytics 3.15** | ✅                   | ❌                  | ❌                  |
-| **ScalarDB Analytics 3.14** | ✅                   | ❌                  | ❌                  |
-
-</TabItem>
-<TabItem value="MySQL" label="MySQL">
+<TabItem value="MySQL" label="MySQL" default>
 
 |           バージョン           | MySQL 8.4 | MySQL 8.0 |
 | :----------------------------- | :-------- | :-------- |
+| **ScalarDB Analytics 3.20** | ✅        | ✅        |
+| **ScalarDB Analytics 3.19** | ✅        | ✅        |
 | **ScalarDB Analytics 3.18** | ✅        | ✅        |
 | **ScalarDB Analytics 3.17** | ✅        | ✅        |
 | **ScalarDB Analytics 3.16** | ❌        | ✅        |
 | **ScalarDB Analytics 3.15** | ❌        | ✅        |
-| **ScalarDB Analytics 3.14** | ❌        | ✅        |
+
+</TabItem>
+<TabItem value="Oracle_Database" label="Oracle Database">
+
+|      バージョン                | Oracle Database 23ai | Oracle Database 21c | Oracle Database 19c |
+| :----------------------------- | :------------------- | :------------------ | :------------------ |
+| **ScalarDB Analytics 3.20** | ✅                   | ✅                  | ✅                  |
+| **ScalarDB Analytics 3.19** | ✅                   | ✅                  | ✅                  |
+| **ScalarDB Analytics 3.18** | ✅                   | ✅                  | ✅                  |
+| **ScalarDB Analytics 3.17** | ✅                   | ✅                  | ✅                  |
+| **ScalarDB Analytics 3.16** | ✅                   | ❌                  | ❌                  |
+| **ScalarDB Analytics 3.15** | ✅                   | ❌                  | ❌                  |
 
 </TabItem>
 <TabItem value="PostgreSQL" label="PostgreSQL">
 
 |           バージョン           | PostgreSQL 18 | PostgreSQL 17 | PostgreSQL 16 |
 | :----------------------------- | :------------ | :------------ | :------------ |
+| **ScalarDB Analytics 3.20** | ✅            | ✅            | ✅            |
+| **ScalarDB Analytics 3.19** | ✅            | ✅            | ✅            |
 | **ScalarDB Analytics 3.18** | ✅            | ✅            | ✅            |
 | **ScalarDB Analytics 3.17** | ✅            | ✅            | ✅            |
 | **ScalarDB Analytics 3.16** | ❌            | ❌            | ✅            |
 | **ScalarDB Analytics 3.15** | ❌            | ❌            | ✅            |
-| **ScalarDB Analytics 3.14** | ❌            | ❌            | ✅            |
 
 </TabItem>
 <TabItem value="SQL_Server" label="SQL Server">
 
 |           バージョン           | SQL Server 2022 | SQL Server 2019 | SQL Server 2017 |
 | :----------------------------- | :-------------- | :-------------- | :-------------- |
+| **ScalarDB Analytics 3.20** | ✅              | ✅              | ✅              |
+| **ScalarDB Analytics 3.19** | ✅              | ✅              | ✅              |
 | **ScalarDB Analytics 3.18** | ✅              | ✅              | ✅              |
 | **ScalarDB Analytics 3.17** | ✅              | ✅              | ✅              |
 | **ScalarDB Analytics 3.16** | ❌              | ✅              | ❌              |
 | **ScalarDB Analytics 3.15** | ❌              | ✅              | ❌              |
-| **ScalarDB Analytics 3.14** | ❌              | ✅              | ❌              |
 
 </TabItem>
 </Tabs>
@@ -825,11 +893,12 @@ ScalarDB Analytics は、ScalarDB Core および Cluster によって**管理さ
 
 |           バージョン           | DynamoDB |
 | :----------------------------- | :------- |
+| **ScalarDB Analytics 3.20** | ✅        |
+| **ScalarDB Analytics 3.19** | ✅        |
 | **ScalarDB Analytics 3.18** | ✅        |
 | **ScalarDB Analytics 3.17** | ✅        |
 | **ScalarDB Analytics 3.16** | ✅        |
 | **ScalarDB Analytics 3.15** | ✅        |
-| **ScalarDB Analytics 3.14** | ✅        |
 
 </TabItem>
 </Tabs>
@@ -843,11 +912,12 @@ ScalarDB Analytics は、ScalarDB Core および Cluster によって**管理さ
 
 |           バージョン          | Databricks |
 | :-------------------------- | :--------- |
+| **ScalarDB Analytics 3.20** | ✅         |
+| **ScalarDB Analytics 3.19** | ✅         |
 | **ScalarDB Analytics 3.18** | ✅         |
 | **ScalarDB Analytics 3.17** | ✅         |
 | **ScalarDB Analytics 3.16** | ✅         |
 | **ScalarDB Analytics 3.15** | ❌         |
-| **ScalarDB Analytics 3.14** | ❌         |
 
 :::note
 
@@ -860,11 +930,12 @@ ScalarDB Analytics は、SQL warehouses と compute の両方を使用して Dat
 
 |           バージョン          | Snowflake |
 | :-------------------------- | :-------- |
+| **ScalarDB Analytics 3.20** | ✅        |
+| **ScalarDB Analytics 3.19** | ✅        |
 | **ScalarDB Analytics 3.18** | ✅        |
 | **ScalarDB Analytics 3.17** | ✅        |
 | **ScalarDB Analytics 3.16** | ✅        |
 | **ScalarDB Analytics 3.15** | ❌        |
-| **ScalarDB Analytics 3.14** | ❌        |
 
 </TabItem>
 </Tabs>
@@ -883,13 +954,9 @@ ScalarDB Core および Cluster で**管理されていない**データベー�
 
 ScalarDB Analytics サーバーは ScalarDB Core を使用してカタログ情報を管理するため、ScalarDB Core の[データベース権限要件](#データベース権限要件)に従ってデータベースユーザーを ScalarDB Analytics サーバー用に設定する必要があります。
 
-### 必要なポート
+### ネットワーク
 
-ScalarDB Analytics では、以下のポートにアクセスできる必要があります。これらは、必要に応じて設定可能なデフォルトのポート番号です:
-
-- 11051 (カタログサービス)
-- 11052 (メータリングサービス)
-- Apache Spark が使用するポート番号は、Spark クラスターのデプロイ方法によって異なります。アクセス可能にする必要があるポートの詳細については、Spark サービスプロバイダーのドキュメントを参照してください。
+ScalarDB Analytics でアクセス可能にする必要があるポートがあります。許可が必要な接続とポートの一覧については、[ScalarDB Analytics のネットワーク要件](./network-requirements.mdx#scalardb-analytics-に関連する接続)を参照してください。
 
 ### Kubernetes
 
@@ -897,7 +964,7 @@ ScalarDB Analytics のサーバーコンポーネント (ScalarDB Analytics サ�
 
 #### プラットフォーム
 
-- **[Kubernetes](https://kubernetes.io/):** 1.32 - 1.35
+- **[Kubernetes](https://kubernetes.io/):** 1.33 - 1.36
   - **[Amazon Elastic Kubernetes Service (EKS)](https://aws.amazon.com/jp/eks)**
   - **[Azure Kubernetes Service (AKS)](https://azure.microsoft.com/ja-jp/products/kubernetes-service)**
 - **[Red Hat OpenShift](https://www.redhat.com/ja/technologies/cloud-computing/openshift):** TBD

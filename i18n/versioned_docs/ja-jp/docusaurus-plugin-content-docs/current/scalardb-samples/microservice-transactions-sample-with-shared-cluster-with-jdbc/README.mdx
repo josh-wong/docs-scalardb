@@ -8,8 +8,15 @@ displayed_sidebar: docsJapanese
 
 import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 import JDKVersions from '../../components/_prerequisites-jdk-versions.mdx';
+import WarningLicenseKeyContact from '../../components/_warning-license-key-contact.mdx';
 
 <TranslationBanner />
+
+:::warning 非推奨の通知
+
+このサンプルが依存している `JOIN` ステートメントは ScalarDB 3.19 以降非推奨となり、将来のリリースで削除される予定です。
+
+:::
 
 このチュートリアルでは、マイクロサービストランザクションをサポートし、ScalarDB JDBC を使用して ScalarDB Cluster の共有クラスタパターンに従うサンプル電子商取引アプリケーションの作成方法について説明します。
 
@@ -79,15 +86,7 @@ import JDKVersions from '../../components/_prerequisites-jdk-versions.mdx';
   <JDKVersions versionNumbers="8、11、17、または 21" />
 - [Docker](https://www.docker.com/get-started/) 20.10 以降と [Docker Compose](https://docs.docker.com/compose/install/) V2 以降
 
-:::note
-
-上記の LTS バージョンの使用をお勧めしますが、他の非 LTS バージョンでも機能する可能性があります。
-
-また、他の JDK も ScalarDB で動作するはずですが、テストしていません。
-
-:::
-
-また、ScalarDB Cluster のライセンスキー (試用版ライセンスまたは商用ライセンス) が必要です。ライセンスキーをお持ちでない場合は、[お問い合わせ](https://www.scalar-labs.com/contact)ください。
+<WarningLicenseKeyContact product="ScalarDB Cluster" />
 
 ## ScalarDB Cluster のセットアップ
 
@@ -143,12 +142,12 @@ docker compose up -d mysql cassandra scalardb-cluster-node
 
 サンプルアプリケーションのデータベーススキーマ (データがどのように整理されるかの方法) は、すでに [`schema.sql`](https://github.com/scalar-labs/scalardb-samples/tree/main/microservice-transaction-sample-with-shared-cluster-with-jdbc/schema.sql) で定義されています。
 
-スキーマを適用するには、ScalarDB の[リリース](https://github.com/scalar-labs/scalardb/releases)に移動し、使用する ScalarDB Cluster のバージョンの SQL CLI ツール (`scalardb-cluster-sql-cli-<VERSION>-all.jar`) をダウンロードします。
+スキーマを適用するには、ScalarDB の[リリース](https://github.com/scalar-labs/scalardb/releases)に移動し、使用する ScalarDB Cluster のバージョンの SQL CLI ツール (`scalardb-cluster-sql-cli-<X.Y.Z>-all.jar`) をダウンロードします。
 
-次に、ダウンロードした SQL CLI ツールのバージョンと `<VERSION>` を置き換えて、次のコマンドを実行します。
+次に、ダウンロードした SQL CLI ツールのバージョンと `<X.Y.Z>` を置き換えて、次のコマンドを実行します。
 
 ```console
-java -jar scalardb-cluster-sql-cli-<VERSION>-all.jar --config scalardb-cluster-sql-cli.properties --file schema.sql
+java -jar scalardb-cluster-sql-cli-<X.Y.Z>-all.jar --config scalardb-cluster-sql-cli.properties --file schema.sql
 ```
 
 #### スキーマの詳細
@@ -173,10 +172,10 @@ java -jar scalardb-cluster-sql-cli-<VERSION>-all.jar --config scalardb-cluster-s
 
 各マイクロサービスのアクセス制御を実装するには、サービスのユーザーを作成し、権限を付与する必要があります。
 
-ダウンロードした SQL CLI ツールのバージョンと `<VERSION>` を置き換えて、次のコマンドを実行します。
+ダウンロードした SQL CLI ツールのバージョンと `<X.Y.Z>` を置き換えて、次のコマンドを実行します。
 
 ```console
-java -jar scalardb-cluster-sql-cli-<VERSION>-all.jar --config scalardb-cluster-sql-cli.properties --file user-privileges.sql
+java -jar scalardb-cluster-sql-cli-<X.Y.Z>-all.jar --config scalardb-cluster-sql-cli.properties --file user-privileges.sql
 ```
 
 [`user-privileges.sql`](https://github.com/scalar-labs/scalardb-samples/tree/main/microservice-transaction-sample-with-shared-cluster-with-jdbc/user-privileges.sql) に示されているように、Customer Service と Order Service のユーザーを作成し、権限を付与します。
@@ -237,7 +236,7 @@ docker compose up -d customer-service order-service
 }
 ```
 
-この時点では、`credit_total` は表示されません。これは、`credit_total` の現在の値が `0` であることを意味します。
+この時点では、`creditTotal` は表示されません。これは、`creditTotal` の現在の値が `0` であることを意味します。
 
 ### 注文の配置
 
@@ -253,7 +252,7 @@ docker compose up -d customer-service order-service
 ./gradlew :client:run --args="PlaceOrder 1 1:3,2:2" -q
 ```
 
-注文が成功したことを確認する `order_id` の UUID が異なる、以下のような出力が表示されます。
+注文が成功したことを確認する `orderId` の UUID が異なる、以下のような出力が表示されます。
 
 ```console
 {
@@ -263,13 +262,13 @@ docker compose up -d customer-service order-service
 
 ### 注文詳細の確認
 
-前のコマンドを実行した後に表示された `order_id` の UUID と `<ORDER_ID_UUID>` を置き換えて、次のコマンドを実行して注文の詳細を確認します。
+前のコマンドを実行した後に表示された `orderId` の UUID と `<ORDER_ID_UUID>` を置き換えて、次のコマンドを実行して注文の詳細を確認します。
 
 ```console
 ./gradlew :client:run --args="GetOrder <ORDER_ID_UUID>" -q
 ```
 
-`order_id` と `timestamp` の UUID が異なる、以下のような出力が表示されます。
+`orderId` の UUID と `timestamp` の値が異なる、以下のような出力が表示されます。
 
 ```console
 {
@@ -298,13 +297,13 @@ docker compose up -d customer-service order-service
 
 ### 別の注文の配置
 
-次のコマンドを実行して、顧客 ID `1` の `credit_total` の残り金額を使用してメロン1個の注文をします。
+次のコマンドを実行して、顧客 ID `1` の `creditTotal` の残り金額を使用してメロン1個の注文をします。
 
 ```console
 ./gradlew :client:run --args="PlaceOrder 1 5:1" -q
 ```
 
-注文が成功したことを確認する `order_id` の UUID が異なる、以下のような出力が表示されます。
+注文が成功したことを確認する `orderId` の UUID が異なる、以下のような出力が表示されます。
 
 ```console
 {
@@ -320,7 +319,7 @@ docker compose up -d customer-service order-service
 ./gradlew :client:run --args="GetOrders 1" -q
 ```
 
-タイムスタンプの降順で顧客 ID `1` のすべての注文の履歴を示す、`order_id` と `timestamp` の UUID が異なる以下のような出力が表示されます。
+顧客 ID `1` のすべての注文の履歴を示す、`orderId` の UUID と `timestamp` の値が異なる以下のような出力が表示されます。
 
 ```console
 {
@@ -368,7 +367,7 @@ docker compose up -d customer-service order-service
 ./gradlew :client:run --args="GetCustomerInfo 1" -q
 ```
 
-顧客 ID `1` が `credit_total` で `credit_limit` に達し、これ以上注文できないことを示す次の出力が表示されます。
+顧客 ID `1` が `creditTotal` で `creditLimit` に達し、これ以上注文できないことを示す次の出力が表示されます。
 
 ```console
 {
@@ -385,7 +384,7 @@ docker compose up -d customer-service order-service
 ./gradlew :client:run --args="PlaceOrder 1 3:1,4:1" -q
 ```
 
-`credit_total` 金額が `credit_limit` 金額を超えるため注文が失敗したことを示す次の出力が表示されます。
+`creditTotal` 金額が `creditLimit` 金額を超えるため注文が失敗したことを示す次の出力が表示されます。
 
 ```console
 io.grpc.StatusRuntimeException: FAILED_PRECONDITION: Credit limit exceeded
@@ -408,7 +407,7 @@ io.grpc.StatusRuntimeException: FAILED_PRECONDITION: Credit limit exceeded
 
 ### 支払いの実行
 
-注文を続けるには、顧客 ID `1` が支払いを行って `credit_total` 金額を減らす必要があります。
+注文を続けるには、顧客 ID `1` が支払いを行って `creditTotal` 金額を減らす必要があります。
 
 次のコマンドを実行して支払いを行います。
 
@@ -416,13 +415,13 @@ io.grpc.StatusRuntimeException: FAILED_PRECONDITION: Credit limit exceeded
 ./gradlew :client:run --args="Repayment 1 8000" -q
 ```
 
-次に、以下のコマンドを実行して顧客 ID `1` の `credit_total` 金額を確認します。
+次に、以下のコマンドを実行して顧客 ID `1` の `creditTotal` 金額を確認します。
 
 ```console
 ./gradlew :client:run --args="GetCustomerInfo 1" -q
 ```
 
-顧客 ID `1` に支払いが適用され、`credit_total` 金額が減ったことを示す次の出力が表示されます。
+顧客 ID `1` に支払いが適用され、`creditTotal` 金額が減ったことを示す次の出力が表示されます。
 
 ```console
 {
@@ -439,7 +438,7 @@ io.grpc.StatusRuntimeException: FAILED_PRECONDITION: Credit limit exceeded
 ./gradlew :client:run --args="PlaceOrder 1 3:1,4:1" -q
 ```
 
-注文が成功したことを確認する `order_id` の UUID が異なる、以下のような出力が表示されます。
+注文が成功したことを確認する `orderId` の UUID が異なる、以下のような出力が表示されます。
 
 ```console
 {

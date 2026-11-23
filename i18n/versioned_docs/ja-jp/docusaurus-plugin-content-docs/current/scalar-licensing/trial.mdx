@@ -14,7 +14,7 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 
 ScalarDB Enterprise Standard/Premium および ScalarDB Analytics 用の以下の試用ライセンスキーを使用できます。商用ライセンスキーをお持ちの場合は、[商用ライセンスキーの設定方法](./commercial.mdx)を参照してライセンスキーを設定してください。
 
-ScalarDB Enterprise Standard/Premium または ScalarDB Analytics を実行するには、`.properties` ファイルを作成し、試用ライセンスキーと証明書をファイルに追加する必要があります。`.properties` ファイルには、使用している製品に基づいて以下の設定をコピーし、ファイルに貼り付けてください。
+ScalarDB Enterprise Standard/Premium または ScalarDB Analytics を実行するには、設定ファイルを作成し、試用ライセンスキーと証明書をファイルに追加する必要があります。設定ファイルには、使用している製品に基づいて以下の設定をコピーし、ファイルに貼り付けてください。
 
 :::warning
 
@@ -35,13 +35,25 @@ ScalarDB Core は、[GitHub](https://github.com/scalar-labs/scalardb) で Apache
 ## ScalarDB Enterprise Standard/Premium
 
 ```properties
-scalar.db.cluster.node.licensing.license_key={"organization_name":"Trial","product_name":"ScalarDB Cluster","product_version":3,"license_type":"trial","signature":"MEUCIQDzRbDIaQR2yOBpl6GkB3AJWu9jHyUeGmGfOV6xxr2VlAIgJoDcCTN80m52m8JRbQcaJ+hgw7Os76lMHnn/wVdC/Oo=","expiration_date_time":"2026-08-30T10:44:23.496+09:00[Asia/Tokyo]"}
+scalar.db.cluster.node.licensing.license_key={"organization_name":"Trial","product_name":"ScalarDB Cluster","product_version":3,"license_type":"trial","signature":"MEYCIQCtaAx3bP46XI2DXZHCck2zlKwL93JrW/J+QZY51EgaCgIhAKxEOtEgmWezRKLfSFFCJ/wVFsnpqY82Y+scumkhDoyn","expiration_date_time":"2026-11-30T10:32:32.556+09:00[Asia/Tokyo]"}
 scalar.db.cluster.node.licensing.license_check_cert_pem=-----BEGIN CERTIFICATE-----\nMIICIzCCAcigAwIBAgIIKT9LIGX1TJQwCgYIKoZIzj0EAwIwZzELMAkGA1UEBhMC\nSlAxDjAMBgNVBAgTBVRva3lvMREwDwYDVQQHEwhTaGluanVrdTEVMBMGA1UEChMM\nU2NhbGFyLCBJbmMuMR4wHAYDVQQDExV0cmlhbC5zY2FsYXItbGFicy5jb20wHhcN\nMjMxMTE2MDcxMDM5WhcNMjQwMjE1MTMxNTM5WjBnMQswCQYDVQQGEwJKUDEOMAwG\nA1UECBMFVG9reW8xETAPBgNVBAcTCFNoaW5qdWt1MRUwEwYDVQQKEwxTY2FsYXIs\nIEluYy4xHjAcBgNVBAMTFXRyaWFsLnNjYWxhci1sYWJzLmNvbTBZMBMGByqGSM49\nAgEGCCqGSM49AwEHA0IABBSkIYAk7r5FRDf5qRQ7dbD3ib5g3fb643h4hqCtK+lC\nwM4AUr+PPRoquAy+Ey2sWEvYrWtl2ZjiYyyiZw8slGCjXjBcMA4GA1UdDwEB/wQE\nAwIFoDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwDAYDVR0TAQH/BAIw\nADAdBgNVHQ4EFgQUbFyOWFrsjkkOvjw6vK3gGUADGOcwCgYIKoZIzj0EAwIDSQAw\nRgIhAKwigOb74z9BdX1+dUpeVG8WrzLTIqdIU0w+9jhAueXoAiEA6cniJ3qsP4j7\nsck62kHnFpH1fCUOc/b/B8ZtfeXI2Iw=\n-----END CERTIFICATE-----
 ```
 
-## ScalarDB Analytics
+:::note
 
-```apacheconf
-spark.sql.catalog.scalardb_catalog.license.key {"organization_name":"Trial","product_name":"ScalarDB Analytics","product_version":3,"license_type":"trial","signature":"MEUCIFG1ecsXAbKafnfE2FSMjYDB8w15/HntGrC8RHXAUtc7AiEAr39FEbDIEr39kB+w7+rJETH25k3Ex/TnWNM9Wm1zYSc=","expiration_date_time":"2026-08-30T10:44:25.095+09:00[Asia/Tokyo]"}
-spark.sql.catalog.scalardb_catalog.license.cert_pem -----BEGIN CERTIFICATE-----\nMIICIzCCAcigAwIBAgIIKT9LIGX1TJQwCgYIKoZIzj0EAwIwZzELMAkGA1UEBhMC\nSlAxDjAMBgNVBAgTBVRva3lvMREwDwYDVQQHEwhTaGluanVrdTEVMBMGA1UEChMM\nU2NhbGFyLCBJbmMuMR4wHAYDVQQDExV0cmlhbC5zY2FsYXItbGFicy5jb20wHhcN\nMjMxMTE2MDcxMDM5WhcNMjQwMjE1MTMxNTM5WjBnMQswCQYDVQQGEwJKUDEOMAwG\nA1UECBMFVG9reW8xETAPBgNVBAcTCFNoaW5qdWt1MRUwEwYDVQQKEwxTY2FsYXIs\nIEluYy4xHjAcBgNVBAMTFXRyaWFsLnNjYWxhci1sYWJzLmNvbTBZMBMGByqGSM49\nAgEGCCqGSM49AwEHA0IABBSkIYAk7r5FRDf5qRQ7dbD3ib5g3fb643h4hqCtK+lC\nwM4AUr+PPRoquAy+Ey2sWEvYrWtl2ZjiYyyiZw8slGCjXjBcMA4GA1UdDwEB/wQE\nAwIFoDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwDAYDVR0TAQH/BAIw\nADAdBgNVHQ4EFgQUbFyOWFrsjkkOvjw6vK3gGUADGOcwCgYIKoZIzj0EAwIDSQAw\nRgIhAKwigOb74z9BdX1+dUpeVG8WrzLTIqdIU0w+9jhAueXoAiEA6cniJ3qsP4j7\nsck62kHnFpH1fCUOc/b/B8ZtfeXI2Iw=\n-----END CERTIFICATE-----
+Helm Chart を使用してデプロイする場合、カスタム values ファイル内に配置する必要があります。詳細については、[Helm Chart を使用して Kubernetes クラスターに ScalarDB Cluster をデプロイする](../scalardb-cluster/setup-scalardb-cluster-on-kubernetes-by-using-helm-chart.mdx#ステップ-2-helm-chart-を使用して-kubernetes-クラスターに-scalardb-cluster-をデプロイする)を参照してください。
+
+:::
+
+## ScalarDB Analytics サーバー
+
+```properties
+scalar.db.analytics.server.licensing.license_key={"organization_name":"Trial","product_name":"ScalarDB Analytics","product_version":3,"license_type":"trial","signature":"MEQCIGZl8RS+esJubmBa4qYppq7Pd2TgZsWPmpQhfCI06gcYAiBfry/McvINwWtGxi1lz4hyNTk+P4L63LwL16DpckrPUA==","expiration_date_time":"2026-11-30T10:32:34.278+09:00[Asia/Tokyo]"}
+scalar.db.analytics.server.licensing.license_check_cert_pem=-----BEGIN CERTIFICATE-----\nMIICIzCCAcigAwIBAgIIKT9LIGX1TJQwCgYIKoZIzj0EAwIwZzELMAkGA1UEBhMC\nSlAxDjAMBgNVBAgTBVRva3lvMREwDwYDVQQHEwhTaGluanVrdTEVMBMGA1UEChMM\nU2NhbGFyLCBJbmMuMR4wHAYDVQQDExV0cmlhbC5zY2FsYXItbGFicy5jb20wHhcN\nMjMxMTE2MDcxMDM5WhcNMjQwMjE1MTMxNTM5WjBnMQswCQYDVQQGEwJKUDEOMAwG\nA1UECBMFVG9reW8xETAPBgNVBAcTCFNoaW5qdWt1MRUwEwYDVQQKEwxTY2FsYXIs\nIEluYy4xHjAcBgNVBAMTFXRyaWFsLnNjYWxhci1sYWJzLmNvbTBZMBMGByqGSM49\nAgEGCCqGSM49AwEHA0IABBSkIYAk7r5FRDf5qRQ7dbD3ib5g3fb643h4hqCtK+lC\nwM4AUr+PPRoquAy+Ey2sWEvYrWtl2ZjiYyyiZw8slGCjXjBcMA4GA1UdDwEB/wQE\nAwIFoDAdBgNVHSUEFjAUBggrBgEFBQcDAQYIKwYBBQUHAwIwDAYDVR0TAQH/BAIw\nADAdBgNVHQ4EFgQUbFyOWFrsjkkOvjw6vK3gGUADGOcwCgYIKoZIzj0EAwIDSQAw\nRgIhAKwigOb74z9BdX1+dUpeVG8WrzLTIqdIU0w+9jhAueXoAiEA6cniJ3qsP4j7\nsck62kHnFpH1fCUOc/b/B8ZtfeXI2Iw=\n-----END CERTIFICATE-----
 ```
+
+:::note
+
+Helm Chart を使用してデプロイする場合、カスタム values ファイル内に配置する必要があります。詳細については、[ScalarDB Analytics サーバーをデプロイする](../scalardb-analytics/deploy-scalardb-analytics-server.mdx?billing-plan=byol-container-offer#ステップ-5-カスタム値ファイルを作成する)を参照してください。
+
+:::

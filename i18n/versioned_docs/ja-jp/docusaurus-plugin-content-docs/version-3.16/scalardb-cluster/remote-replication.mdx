@@ -154,11 +154,17 @@ flowchart LR
 
 ### アーキテクチャ上の制限事項
 
+:::warning 非推奨のお知らせ
+
+2フェーズコミット (2PC) インターフェースは、ScalarDB 3.19 以降、非推奨となり、将来のリリースで削除される予定です。
+
+:::
+
 リモートレプリケーションには以下のアーキテクチャ上の制限があり、アーキテクチャの特性上、緩和することが本質的に困難です:
 
 - フェイルオーバーまでは、バックアップサイトでは [read-committed 分離レベル](../consensus-commit.mdx#分離レベル)での[読み取り専用トランザクション](../api-guide.mdx#読み取り専用モードでトランザクションを開始またはスタートする)のみが許可されます。
 - DDL 操作はレプリケートされません。スキーマ変更はプライマリサイトとバックアップサイトの両方に手動で適用する必要があります。
-- この機能が有効な場合、ツーフェーズコミットインターフェースは使用できません。
+- この機能が有効な場合、2フェーズコミットインターフェースは使用できません。
 - レプリケーションデータベースの仕様や設定によっては、プライマリサイトのパフォーマンスにわずかな影響がある可能性があります。
 
 ## 障害処理
@@ -349,7 +355,7 @@ Coordinator データベースとレプリケーションデータベース (共
 
 #### 高レイテンシデータベース環境
 
-マルチリージョンデータベースは、より高いレイテンシを持つ可能性があります。高レイテンシの Coordinator データベースでスループットを向上させるために、[グループコミット設定](../api-guide.mdx#coordinator-テーブルのグループコミット)の使用を検討してください。Coordinator グループコミット機能は複数のトランザクションを一緒にバッチ処理し、ネットワークレイテンシが全体のスループットに与える影響を減らします。レプリケーションデータベースのチューニングについては、上記の [LogWriter パフォーマンスチューニング](#logwriter-パフォーマンスチューニング)セクションを参照してください。
+マルチリージョンデータベースは、より高いレイテンシを持つ可能性があります。高レイテンシの Coordinator データベースでスループットを向上させるために、[グループコミット](../consensus-commit.mdx#グループコミット)の使用を検討してください。Coordinator グループコミット機能は複数のトランザクションを一緒にバッチ処理し、ネットワークレイテンシが全体のスループットに与える影響を減らします。レプリケーションデータベースのチューニングについては、上記の [LogWriter パフォーマンスチューニング](#logwriter-パフォーマンスチューニング)セクションを参照してください。
 
 ## チュートリアル
 
@@ -475,7 +481,7 @@ kubectl logs <PRIMARY_POD_NAME> -n <NAMESPACE>
 
 #### 2.3 プライマリサイトテーブルの作成
 
-プライマリサイト用の Schema Loader を実行する Kubernetes Job を作成します:
+プライマリサイト用の Schema Loader を実行する Kubernetes Job を作成します。`<X.Y.Z>` は使用している ScalarDB Cluster のバージョンに置き換えてください:
 
 ```yaml
 # schema-loader-primary.yaml
@@ -518,7 +524,7 @@ spec:
       restartPolicy: Never
       containers:
       - name: schema-loader
-        image: ghcr.io/scalar-labs/scalardb-cluster-schema-loader:<VERSION>
+        image: ghcr.io/scalar-labs/scalardb-cluster-schema-loader:<X.Y.Z>
         args:
           - "--config"
           - "/config/primary-schema-loader.properties"
@@ -539,7 +545,7 @@ spec:
           name: schema-config-primary
 ```
 
-`<PRIMARY_CLUSTER_CONTACT_POINTS>` をプライマリサイトクラスター接続ポイント ([ScalarDB Cluster の Java Client SDK 設定](scalardb-cluster-configurations.mdx#java-client-sdk-設定)と同じ形式の設定) に、`<VERSION>` を使用している ScalarDB Cluster のバージョンに置き換えてください。
+`<PRIMARY_CLUSTER_CONTACT_POINTS>` をプライマリサイトクラスター接続ポイント ([ScalarDB Cluster の Java Client SDK 設定](scalardb-cluster-configurations.mdx#java-client-sdk-設定)と同じ形式の設定) に、`<X.Y.Z>` を使用している ScalarDB Cluster のバージョンに置き換えてください。
 
 Schema Loader ジョブを適用して実行します:
 
@@ -615,7 +621,7 @@ helm install <HELM_RELEASE_NAME> scalar-labs/scalardb-cluster \
 
 #### 3.3 バックアップサイトテーブルの作成
 
-バックアップサイト用の Schema Loader を実行する Kubernetes Job を作成します:
+バックアップサイト用の Schema Loader を実行する Kubernetes Job を作成します。`<X.Y.Z>` は使用している ScalarDB Cluster のバージョンに置き換えてください:
 
 ```yaml
 # schema-loader-backup.yaml
@@ -658,7 +664,7 @@ spec:
       restartPolicy: Never
       containers:
       - name: schema-loader
-        image: ghcr.io/scalar-labs/scalardb-cluster-schema-loader:<VERSION>
+        image: ghcr.io/scalar-labs/scalardb-cluster-schema-loader:<X.Y.Z>
         args:
           - "--config"
           - "/config/backup-schema-loader.properties"
@@ -679,7 +685,7 @@ spec:
           name: schema-config-backup
 ```
 
-`<BACKUP_CLUSTER_CONTACT_POINTS>` をバックアップサイトクラスター接続ポイント ([ScalarDB Cluster の Java Client SDK 設定](scalardb-cluster-configurations.mdx#java-client-sdk-設定)と同じ形式の設定) に、`<VERSION>` を使用している ScalarDB Cluster のバージョンに置き換えてください。
+`<BACKUP_CLUSTER_CONTACT_POINTS>` をバックアップサイトクラスター接続ポイント ([ScalarDB Cluster の Java Client SDK 設定](scalardb-cluster-configurations.mdx#java-client-sdk-設定)と同じ形式の設定) に、`<X.Y.Z>` を使用している ScalarDB Cluster のバージョンに置き換えてください。
 
 Schema Loader ジョブを適用して実行します:
 
@@ -766,7 +772,7 @@ kubectl logs <BACKUP_POD_NAME> -n <NAMESPACE>
 
 #### 4.1 プライマリサイト用の SQL CLI をセットアップしてレプリケーションをテスト
 
-サイト間のレプリケーションをテストするには、ScalarDB SQL CLI を使用します。プライマリサイト用の SQL CLI を実行する Kubernetes Pod を作成します:
+サイト間のレプリケーションをテストするには、ScalarDB SQL CLI を使用します。プライマリサイト用の SQL CLI を実行する Kubernetes Pod を作成します。`<X.Y.Z>` は使用している ScalarDB Cluster のバージョンに置き換えてください:
 
 ```yaml
 # sql-cli-primary.yaml
@@ -787,7 +793,7 @@ spec:
   restartPolicy: Never
   containers:
   - name: sql-cli
-    image: ghcr.io/scalar-labs/scalardb-cluster-sql-cli:<VERSION>
+    image: ghcr.io/scalar-labs/scalardb-cluster-sql-cli:<X.Y.Z>
     args:
       - "--config"
       - "/config/primary-sql-cli.properties"
@@ -802,7 +808,7 @@ spec:
       name: sql-cli-config-primary
 ```
 
-`<PRIMARY_CLUSTER_CONTACT_POINTS>` をプライマリサイトクラスター接続ポイントに、`<VERSION>` を使用している ScalarDB Cluster のバージョンに置き換えてください。
+`<PRIMARY_CLUSTER_CONTACT_POINTS>` をプライマリサイトクラスター接続ポイントに、`<X.Y.Z>` を使用している ScalarDB Cluster のバージョンに置き換えてください。
 
 以下のコマンドを実行して SQL CLI 用 Pod を作成し、接続します:
 
@@ -823,7 +829,7 @@ INSERT INTO test_namespace.test_table (id, name, value) VALUES (1, 'test_record'
 SELECT * FROM test_namespace.test_table WHERE id = 1;
 ```
 
-`Ctrl + P`、続いて `Ctrl + Q` を押してセッションからデタッチします。次に、バックアップサイト用に同様の Pod を作成します:
+`Ctrl + P`、続いて `Ctrl + Q` を押してセッションからデタッチします。次に、バックアップサイト用に同様の Pod を作成します。`<X.Y.Z>` は使用している ScalarDB Cluster のバージョンに置き換えてください:
 
 ```yaml
 # sql-cli-backup.yaml
@@ -844,7 +850,7 @@ spec:
   restartPolicy: Never
   containers:
   - name: sql-cli
-    image: ghcr.io/scalar-labs/scalardb-cluster-sql-cli:<VERSION>
+    image: ghcr.io/scalar-labs/scalardb-cluster-sql-cli:<X.Y.Z>
     args:
       - "--config"
       - "/config/backup-sql-cli.properties"
@@ -859,7 +865,7 @@ spec:
       name: sql-cli-config-backup
 ```
 
-`<BACKUP_CLUSTER_CONTACT_POINTS>` をバックアップサイトクラスター接続ポイントに、`<VERSION>` を使用している ScalarDB Cluster のバージョンに置き換えてください。
+`<BACKUP_CLUSTER_CONTACT_POINTS>` をバックアップサイトクラスター接続ポイントに、`<X.Y.Z>` を使用している ScalarDB Cluster のバージョンに置き換えてください。
 
 以下のコマンドを実行して SQL CLI 用 Pod を作成し、接続します:
 
@@ -894,7 +900,7 @@ kubectl delete -f sql-cli-backup.yaml -n <NAMESPACE>
 
 Replication CLI は LogApplier の状態を取得できます。これには、レプリケーションデータベース内の残りの未適用の書き込み操作を含むパーティション数が含まれます。この情報は重要です。なぜなら、パーティション数がゼロの場合、すべての書き込み操作が正常にレプリケートされ、バックアップサイトデータベースに適用されたことを意味するからです。この場合、同期されたバックアップサイトデータベースを新しいプライマリサイトデータベースとして使用できます。
 
-バックアップサイト用に Replication CLI を実行する Kubernetes Pod を作成します:
+バックアップサイト用に Replication CLI を実行する Kubernetes Pod を作成します。`<X.Y.Z>` は使用している ScalarDB Cluster のバージョンに置き換えてください:
 
 ```yaml
 # repl-cli-backup.yaml
@@ -906,14 +912,14 @@ spec:
   restartPolicy: Never
   containers:
   - name: repl-cli-backup
-    image: ghcr.io/scalar-labs/scalardb-cluster-replication-cli:<VERSION>
+    image: ghcr.io/scalar-labs/scalardb-cluster-replication-cli:<X.Y.Z>
     args:
       - "--contact-points"
       - "<BACKUP_CLUSTER_CONTACT_POINTS>"
       - "status"
 ```
 
-`<BACKUP_CLUSTER_CONTACT_POINTS>` をバックアップサイトクラスター接続ポイント ([ScalarDB Cluster の Java Client SDK 設定](scalardb-cluster-configurations.mdx#java-client-sdk-設定)と同じ形式)に、`<VERSION>` を使用している ScalarDB Cluster のバージョンに置き換えてください。
+`<BACKUP_CLUSTER_CONTACT_POINTS>` をバックアップサイトクラスター接続ポイント ([ScalarDB Cluster の Java Client SDK 設定](scalardb-cluster-configurations.mdx#java-client-sdk-設定)と同じ形式)に、`<X.Y.Z>` を使用している ScalarDB Cluster のバージョンに置き換えてください。
 
 正確な同期ポイントを取得するために、プライマリサイトデータベースに新しい書き込みが行われていないことを確認してください。その後、Replication CLI を適用して実行し、出力を確認します:
 

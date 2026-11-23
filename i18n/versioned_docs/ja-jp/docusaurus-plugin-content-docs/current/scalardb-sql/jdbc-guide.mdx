@@ -15,28 +15,28 @@ ScalarDB JDBC の使用方法は、基本的に [Java JDBC API](https://docs.ora
 
 ## プロジェクトに ScalarDB JDBC ドライバーを追加する
 
-Gradle を使用して ScalarDB JDBC ドライバーの依存関係を追加するには、次を使用します。`<VERSION>` は、使用している ScalarDB JDBC ドライバーと関連ライブラリのバージョンに置き換えます。
+Gradle を使用して ScalarDB JDBC ドライバーの依存関係を追加するには、次を使用します。`<X.Y.Z>` は、使用している ScalarDB JDBC ドライバーと関連ライブラリのバージョンに置き換えます。
 
 ```gradle
 dependencies {
-    implementation 'com.scalar-labs:scalardb-sql-jdbc:<VERSION>'
-    implementation 'com.scalar-labs:scalardb-cluster-java-client-sdk:<VERSION>'
+    implementation 'com.scalar-labs:scalardb-sql-jdbc:<X.Y.Z>'
+    implementation 'com.scalar-labs:scalardb-cluster-java-client-sdk:<X.Y.Z>'
 }
 ```
 
-Maven を使用して依存関係を追加するには、次のコマンドを使用します。`...` は、使用している ScalarDB JDBC ドライバーのバージョンに置き換えます。
+Maven を使用して依存関係を追加するには、次のコマンドを使用します。`<X.Y.Z>` は、使用している ScalarDB JDBC ドライバーのバージョンに置き換えます。
 
 ```xml
 <dependencies>
     <dependency>
         <groupId>com.scalar-labs</groupId>
         <artifactId>scalardb-sql-jdbc</artifactId>
-        <version>...</version>
+        <version><X.Y.Z></version>
     </dependency>
     <dependency>
         <groupId>com.scalar-labs</groupId>
         <artifactId>scalardb-cluster-java-client-sdk</artifactId>
-        <version>...</version>
+        <version><X.Y.Z></version>
     </dependency>
 </dependencies>
 ```
@@ -89,19 +89,19 @@ ScalarDB と JDBC 間のデータ型マッピングは次のとおりです。
 
 | ScalarDB タイプ | JDBC (Java) タイプ         |
 |--------------|-------------------------|
-| BOOLEAN      | boolean または Boolean     |
-| INT          | int または Integer         |
-| BIGINT       | long または Long           |
-| FLOAT        | float または Float         |
-| DOUBLE       | double または Double       |
-| TEXT         | String                  |
-| BLOB         | byte[] または java.sql.Blob |
-| DATE         | java.time.LocalDate     |
-| TIME         | java.time.LocalTime     |
-| TIMESTAMP    | java.time.LocalDateTime |
-| TIMESTAMPTZ  | java.time.Instant       |
+| `BOOLEAN`    | `boolean` または `Boolean`     |
+| `INT`        | `int` または `Integer`         |
+| `BIGINT`     | `long` または `Long`           |
+| `FLOAT`      | `float` または `Float`         |
+| `DOUBLE`     | `double` または `Double`       |
+| `TEXT`       | `String`                    |
+| `BLOB`       | `byte[]` または `java.sql.Blob` |
+| `DATE`       | `java.time.LocalDate`       |
+| `TIME`       | `java.time.LocalTime`       |
+| `TIMESTAMP`  | `java.time.LocalDateTime`   |
+| `TIMESTAMPTZ`| `java.time.Instant`         |
 
-BLOB 列の場合、書き込み時には `java.io.InputStream` も受け入れられます。以下の `PreparedStatement` の例を参照してください。
+`BLOB` 列の場合、書き込み時には `java.io.InputStream` も受け入れられます。以下の `PreparedStatement` の例を参照してください。
 
 各データ型の `java.sql.ResultSet` オブジェクトからデータを取得する方法は次のとおりです。
 
@@ -195,7 +195,7 @@ try (PreparedStatement preparedStatement = ...) {
 }
 ```
 
-BLOB 列の場合、ドライバーはストリームから直接書き込みをサポートしています。`setBytes(int, byte[])` と `setBlob(int, java.sql.Blob)` に加えて、以下のオーバーロードを使用できます：
+`BLOB` 列の場合、ドライバーはストリームから直接書き込みをサポートしています。`setBytes(int, byte[])` と `setBlob(int, java.sql.Blob)` に加えて、以下のオーバーロードを使用できます：
 
 - `setBlob(int, java.io.InputStream)` と `setBlob(int, java.io.InputStream, long)`：ストリームからバイトを読み取ります（長さ付きのオーバーロードは指定されたバイト数を正確に読み取ります）。
 - `setBinaryStream(int, java.io.InputStream)`、`setBinaryStream(int, java.io.InputStream, int)`、および `setBinaryStream(int, java.io.InputStream, long)`：同じパターンに従います。
@@ -259,7 +259,7 @@ try {
     // if the transaction is committed successfully or not and retry it if it failed. How to 
     // identify a transaction status is delegated to users
   } else {
-    // For other cases, you can try retrying the transaction
+    // For other cases, you can retry the transaction
 
     // Rollback the transaction
     connection.rollback();
@@ -279,4 +279,4 @@ try {
 
 - [Java JDBC API](https://docs.oracle.com/javase/8/docs/technotes/guides/jdbc/)
 - [ScalarDB SQL API ガイド](sql-api-guide.mdx)
-- [Javadoc for ScalarDB JDBC](https://javadoc.io/doc/com.scalar-labs/scalardb-sql-jdbc/3.18.0/index.html)
+- [Javadoc for ScalarDB JDBC](https://javadoc.io/doc/com.scalar-labs/scalardb-sql-jdbc/3.20.1/index.html)

@@ -88,10 +88,10 @@ docker-compose up -d
 
 スキーマを適用するには、[ScalarDB リリース](https://github.com/scalar-labs/scalardb/releases)ページに移動し、使用する ScalarDB のバージョンに一致する ScalarDB Schema Loader を `scalardb-samples/multi-storage-transaction-sample` フォルダーにダウンロードします。
 
-次に、次のコマンドを実行します。`<VERSION>` は、ダウンロードした ScalarDB Schema Loader のバージョンに置き換えます。
+次に、次のコマンドを実行します。`<X.Y.Z>` は、ダウンロードした ScalarDB Schema Loader のバージョンに置き換えます。
 
 ```console
-java -jar scalardb-schema-loader-<VERSION>.jar --config database.properties --schema-file schema.json --coordinator
+java -jar scalardb-schema-loader-<X.Y.Z>.jar --config database.properties --schema-file schema.json --coordinator
 ```
 
 #### スキーマの詳細
@@ -187,7 +187,7 @@ Docker コンテナが起動したら、次のコマンドを実行して初期�
 ./gradlew run --args="GetOrder <ORDER_ID_UUID>"
 ```
 
-`order_id` と `timestamp` の UUID が異なる、以下のような出力が表示されます。
+`order_id` の UUID と `timestamp` の値が異なる、以下のような出力が表示されます。
 
 ```console
 ...
@@ -219,7 +219,7 @@ Docker コンテナが起動したら、次のコマンドを実行して初期�
 ./gradlew run --args="GetOrders 1"
 ```
 
-`order_id` と `timestamp` の UUID が異なる以下のような出力が表示されます。これは、顧客 ID `1` のすべての注文履歴をタイムスタンプの降順で表示します。
+`order_id` の UUID と `timestamp` の値が異なる以下のような出力が表示されます。これは、顧客 ID `1` のすべての注文履歴を表示します。
 
 ```console
 ...

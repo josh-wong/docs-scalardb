@@ -11,28 +11,28 @@ This guide describes several important topics that are specific to ScalarDB JDBC
 
 ## Add ScalarDB JDBC driver to your project
 
-To add the dependencies for the ScalarDB JDBC driver by using Gradle, use the following, replacing `<VERSION>` with the versions of the ScalarDB JDBC driver and the related library, respectively, that you are using:
+To add the dependencies for the ScalarDB JDBC driver by using Gradle, use the following, replacing `<X.Y.Z>` with the versions of the ScalarDB JDBC driver and the related library, respectively, that you are using:
 
 ```gradle
 dependencies {
-    implementation 'com.scalar-labs:scalardb-sql-jdbc:<VERSION>'
-    implementation 'com.scalar-labs:scalardb-cluster-java-client-sdk:<VERSION>'
+    implementation 'com.scalar-labs:scalardb-sql-jdbc:<X.Y.Z>'
+    implementation 'com.scalar-labs:scalardb-cluster-java-client-sdk:<X.Y.Z>'
 }
 ```
 
-To add the dependencies by using Maven, use the following, replacing `...` with the version of the ScalarDB JDBC driver that you are using:
+To add the dependencies by using Maven, use the following, replacing `<X.Y.Z>` with the version of the ScalarDB JDBC driver that you are using:
 
 ```xml
 <dependencies>
     <dependency>
         <groupId>com.scalar-labs</groupId>
         <artifactId>scalardb-sql-jdbc</artifactId>
-        <version>...</version>
+        <version><X.Y.Z></version>
     </dependency>
     <dependency>
         <groupId>com.scalar-labs</groupId>
         <artifactId>scalardb-cluster-java-client-sdk</artifactId>
-        <version>...</version>
+        <version><X.Y.Z></version>
     </dependency>
 </dependencies>
 ```
@@ -85,17 +85,17 @@ The data type mapping between ScalarDB and JDBC is as follows:
 
 | ScalarDB Type | JDBC (Java) Type        |
 |---------------|-------------------------|
-| BOOLEAN       | boolean or Boolean      |
-| INT           | int or Integer          |
-| BIGINT        | long or Long            |
-| FLOAT         | float or Float          |
-| DOUBLE        | double or Double        |
-| TEXT          | String                  |
-| BLOB          | byte[]                  |
-| DATE          | java.time.LocalDate     |
-| TIME          | java.time.LocalTime     |
-| TIMESTAMP     | java.time.LocalDateTime |
-| TIMESTAMPTZ   | java.time.Instant       |
+| `BOOLEAN`     | `boolean` or `Boolean`    |
+| `INT`         | `int` or `Integer`        |
+| `BIGINT`      | `long` or `Long`          |
+| `FLOAT`       | `float` or `Float`        |
+| `DOUBLE`      | `double` or `Double`      |
+| `TEXT`        | `String`                  |
+| `BLOB`        | `byte[]`                  |
+| `DATE`        | `java.time.LocalDate`     |
+| `TIME`        | `java.time.LocalTime`     |
+| `TIMESTAMP`   | `java.time.LocalDateTime` |
+| `TIMESTAMPTZ` | `java.time.Instant`       |
 
 How to get the data from a `java.sql.ResultSet` object for each data type is as follows:
 
@@ -201,7 +201,7 @@ try {
     // if the transaction is committed successfully or not and retry it if it failed. How to 
     // identify a transaction status is delegated to users
   } else {
-    // For other cases, you can try retrying the transaction
+    // For other cases, you can retry the transaction
 
     // Rollback the transaction
     connection.rollback();
@@ -221,4 +221,4 @@ Please see also [ScalarDB SQL API Guide](sql-api-guide.mdx) for more details on 
 
 - [Java JDBC API](https://docs.oracle.com/javase/8/docs/technotes/guides/jdbc/)
 - [ScalarDB SQL API Guide](sql-api-guide.mdx)
-- [Javadoc for ScalarDB JDBC](https://javadoc.io/doc/com.scalar-labs/scalardb-sql-jdbc/3.16.4/index.html)
+- [Javadoc for ScalarDB JDBC](https://javadoc.io/doc/com.scalar-labs/scalardb-sql-jdbc/3.16.6/index.html)

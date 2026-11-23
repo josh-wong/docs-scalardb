@@ -97,7 +97,7 @@ You can deploy PostgreSQL on the Kubernetes cluster as follows.
    helm repo add scalar-labs https://scalar-labs.github.io/helm-charts
    ```
 
-2. Set your license key and certificate as environment variables. If you don't have a license key, please [contact us](https://www.scalar-labs.com/contact). For details about the value for `<CERT_PEM_FOR_YOUR_LICENSE_KEY>`, see [How to Configure a Product License Key](../scalar-licensing/index.mdx).
+2. Set your license key and certificate as environment variables. For details about the value for `<CERT_PEM_FOR_YOUR_LICENSE_KEY>`, see [How to Configure a Product License Key](../scalar-licensing/index.mdx).
 
    ```console
    SCALAR_DB_CLUSTER_LICENSE_KEY='<YOUR_LICENSE_KEY>'
@@ -167,10 +167,10 @@ You can deploy PostgreSQL on the Kubernetes cluster as follows.
    -n default
    ```
 
-5. Set the chart version of ScalarDB Cluster.
+5. Set the chart version of ScalarDB Cluster, replacing `<X.Y.Z>` with the version of ScalarDB Cluster that you want to use.
 
    ```console
-   SCALAR_DB_CLUSTER_VERSION=3.18.0
+   SCALAR_DB_CLUSTER_VERSION=<X.Y.Z>
    SCALAR_DB_CLUSTER_CHART_VERSION=$(helm search repo scalar-labs/scalardb-cluster -l | grep -F "${SCALAR_DB_CLUSTER_VERSION}" | awk '{print $2}' | sort --version-sort -r | head -n 1)
    ```
 

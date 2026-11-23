@@ -15,18 +15,18 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 
 <TranslationBanner />
 
-ScalarDB Java API は、主に管理 API とトランザクション API で設定されています。このガイドでは、どのような種類の API が存在するのか、それらの使用方法、例外の処理方法などの関連トピックについて簡単に説明します。
+ScalarDB Java API は、主に Administrative API と Transaction API で設定されています。このガイドでは、どのような種類の API が存在するのか、それらの使用方法、例外の処理方法などの関連トピックについて簡単に説明します。
 
 ## Administrative API
 
-このセクションでは、ScalarDB の管理 API を使用してプログラムで管理操作を実行する方法について説明します。
+このセクションでは、ScalarDB の Administrative API を使用してプログラムで管理操作を実行する方法について説明します。
 
 :::warning
 
-管理 API 呼び出しが基盤となるデータベースに書き込みを行う場合、複数の書き込み操作がトリガーされます。ただし、これらの操作はアトミックに実行されないため、呼び出しが途中で失敗した場合、一貫性のない状態が発生する可能性があります。この非一貫性の問題を解決するには、名前空間またはテーブルを修復してください。詳細については、以下のページを参照してください:
+Administrative API の呼び出しが基盤となるデータベースに書き込みを行う場合、複数の書き込み操作がトリガーされます。ただし、これらの操作はアトミックに実行されないため、呼び出しが途中で失敗した場合、一貫性のない状態が発生する可能性があります。この非一貫性の問題を解決するには、テーブルを修復してください。詳細については、以下のページを参照してください:
 
 - Java API を使用した[テーブルの修復](#テーブルを修復する)
-- ScalarDB Schema Loader を使用した[テーブルの修復](schema-loader.mdx#名前空間とテーブルを修復する)
+- ScalarDB Schema Loader を使用した[テーブルの修復](schema-loader.mdx#テーブルを修復する)
 
 :::
 
@@ -126,7 +126,7 @@ TableMetadata tableMetadata =
         .build();
 ```
 
-ScalarDB のデータモデルの詳細については、[データモデル](design.mdx#データモデル)を参照してください。
+ScalarDB のデータモデルの詳細については、[データをモデル化する](./data-modeling.mdx)を参照してください。
 
 次に、次のようにテーブルを作成します。
 
@@ -328,9 +328,9 @@ admin.alterColumnDataType("ns", "tbl", "c6", DataType.BIGINT);
 
 - 列がパーティションキー、クラスタリングキー、またはセカンダリインデックスキーの一部である場合。
 - テーブルが非 JDBC データベース上または SQLite 上にある場合。
-- INT から BIGINT、FLOAT から DOUBLE、および任意のデータから TEXT への変換以外の変換が指定されている場合。
-- Oracle の場合、INT から BIGINT 以外の変換が指定されている場合。
-- Db2 および TiDB の場合、BLOB から TEXT への変換が指定されている場合。
+- `INT` から `BIGINT`、`FLOAT` から `DOUBLE`、および任意のデータから `TEXT` への変換以外の変換が指定されている場合。
+- Oracle の場合、`INT` から `BIGINT` 以外の変換が指定されている場合。
+- Db2 および TiDB の場合、`BLOB` から `TEXT` への変換が指定されている場合。
 
 :::
 
@@ -422,18 +422,6 @@ Set<String> tables = admin.getNamespaceTableNames("ns");
 TableMetadata tableMetadata = admin.getTableMetadata("ns", "tbl");
 ```
 
-### 名前空間を修復する
-
-名前空間が不明な状態の場合 (たとえば、名前空間が基盤となるストレージに存在するが ScalarDB メタデータが存在しない、またはその逆)、このメソッドは必要に応じて名前空間とそのメタデータを再作成します。
-
-名前空間は次のように修復できます。
-
-```java
-// Repair the namespace "ns" with options.
-Map<String, String> options = ...;
-admin.repairNamespace("ns", options);
-```
-
 ### テーブルを修復する
 
 テーブルが不明な状態の場合 (テーブルは基盤となるストレージに存在するが ScalarDB メタデータは存在しない、またはその逆)、このメソッドは必要に応じてテーブル、そのセカンダリインデックス、およびそのメタデータを再作成します。
@@ -456,19 +444,9 @@ Consensus Commit を使用している場合、以前のバージョンから Sc
 
 :::
 
-### 最新の ScalarDB API をサポートするように環境をアップグレードする
-
-ScalarDB API の最新バージョンをサポートするように ScalarDB 環境をアップグレードできます。通常、リリースノートに記載されているように、アプリケーション環境が使用する ScalarDB バージョンを更新した後、このメソッドを実行する必要があります。
-
-```java
-// Upgrade the ScalarDB environment.
-Map<String, String> options = ...;
-admin.upgrade(options);
-```
-
 ### Coordinator テーブルの操作を指定する
 
-Coordinator テーブルは、[Transactional API](#transactional-api) によってトランザクションのステータスを追跡するために使用されます。
+Coordinator テーブルは、[Transaction API](#transaction-api) によってトランザクションのステータスを追跡するために使用されます。
 
 トランザクションマネージャーを使用する場合は、トランザクションを実行するために Coordinator テーブルを作成する必要があります。テーブルの作成に加えて、Coordinator テーブルを切り捨てたり削除したりすることもできます。
 
@@ -529,9 +507,9 @@ Consensus Commitを使用している場合に、運用環境で ScalarDB にテ
 
 :::
 
-## Transactional API
+## Transaction API
 
-このセクションでは、ScalarDB の Transactional API を使用してトランザクション操作を実行する方法について説明します。
+このセクションでは、ScalarDB の Transaction API を使用してトランザクション操作を実行する方法について説明します。
 
 ### `DistributedTransactionManager` インスタンスを取得する
 
@@ -761,7 +739,7 @@ Optional<Result> result = transaction.get(get);
 
 ###### `WHERE` 句を使用する
 
-`where()` メソッドを使用して任意の条件を指定することもできます。取得したレコードが `where()` メソッドで指定された条件と一致しない場合は、`Option.empty()` が返されます。`where()` メソッドの引数として、条件、AND 条件セット、または OR 条件セットを指定できます。`where()` メソッドを呼び出した後、次のように `and()` メソッドまたは `or()` メソッドを使用して、さらに条件または条件セットを追加できます。
+`where()` メソッドを使用して任意の条件を指定することもできます。取得したレコードが `where()` メソッドで指定された条件と一致しない場合は、`Optional.empty()` が返されます。`where()` メソッドの引数として、条件、AND 条件セット、または OR 条件セットを指定できます。`where()` メソッドを呼び出した後、次のように `and()` メソッドまたは `or()` メソッドを使用して、さらに条件または条件セットを追加できます。
 
 ```java
 // Create a `Get` operation with condition sets.
@@ -1037,7 +1015,7 @@ scalar.db.cross_partition_scan.ordering.enabled=true
 
 :::
 
-次のように、`all()` メソッドを呼び出した後に `where()` メソッドと `ordering()` メソッドを呼び出して、任意の条件と順序を指定できます。
+次のように、`all()` メソッドを呼び出した後に `where()` メソッドと `orderings()` メソッドを呼び出して、任意の条件と順序を指定できます。
 
 ```java
 // Create a `Scan` operation with arbitrary conditions and orderings.
@@ -1734,7 +1712,7 @@ Upsert upsert =
 transactionManager.upsert(upsert);
 ```
 
-`Insert` 操作の詳細については、[`Upsert` 操作](#upsert-操作)を参照してください。
+`Upsert` 操作の詳細については、[`Upsert` 操作](#upsert-操作)を参照してください。
 
 #### `Update` 操作の実行
 
@@ -1767,7 +1745,7 @@ transactionManager.update(update);
 
 `Delete` は、主キーで指定されたレコードを削除する操作です。
 
-まず `Delete` オブジェクトを作成し、次に以下のように `transaction.delete()` メソッドを使用してオブジェクトを実行する必要があります。
+まず `Delete` オブジェクトを作成し、次に以下のように `transactionManager.delete()` メソッドを使用してオブジェクトを実行する必要があります。
 
 ```java
 // Create a `Delete` operation.
@@ -1953,7 +1931,7 @@ public class Sample {
         // retry the transaction if it failed. How to identify a transaction status is delegated to users.
         return;
       } catch (TransactionException e) {
-        // For other exceptions, you can try retrying the transaction.
+        // For other exceptions, you can retry the transaction.
 
         // For `CrudConflictException`, `CommitConflictException`, and `TransactionNotFoundException`,
         // you can basically retry the transaction. However, for the other exceptions, the transaction
@@ -2006,7 +1984,7 @@ CRUD 操作の API (`get()`、`scan()`、`put()`、`delete()`、および `mutat
 - `CommitConflictException` をキャッチした場合、この例外は、一時的な障害 (競合エラーなど) が原因でトランザクションのコミットが失敗したことを示します。この場合、トランザクションを最初から再試行できます。
 - `UnknownTransactionStatusException` をキャッチした場合、この例外は、トランザクションのステータス (成功したかどうか) が不明であることを示します。この場合、トランザクションが正常にコミットされたかどうかを確認し、失敗した場合はトランザクションを再試行する必要があります。
 
-トランザクションステータスを識別する方法は、ユーザーに委任されています。トランザクションステータステーブルを作成し、他のアプリケーションデータを使用してトランザクション的に更新して、ステータステーブルからトランザクションのステータスを取得できるようにすることができます。
+トランザクションステータスを識別する方法は、ユーザーに委任されています。トランザクションステータステーブルを作成し、他のアプリケーションデータとアトミックに更新すると、ステータステーブルからトランザクションのステータスを取得できるようにすることができます。
 
 ### 一部の例外に関する注意
 
@@ -2019,63 +1997,3 @@ CRUD 操作の API (`get()`、`scan()`、`put()`、`delete()`、および `mutat
 サンプルコードでは、トランザクションは最大3回再試行され、再試行される前に100ミリ秒間スリープします。ただし、アプリケーションの要件に応じて、指数バックオフなどの再試行ポリシーを選択できます。
 
 :::
-
-## Coordinator テーブルのグループコミット
-
-Consensus Commit トランザクションに使用される Coordinator テーブルは重要なデータストアであり、堅牢なストレージを使用することをお勧めします。ただし、内部でマルチ AZ またはマルチリージョンレプリケーションを活用するなど、より堅牢なストレージオプションを使用すると、ストレージにレコードを書き込むときにレイテンシが増加し、スループットパフォーマンスが低下する可能性があります。
-
-ScalarDB は、Coordinator テーブルにグループコミット機能を提供します。この機能は、複数のレコードの書き込みを1つの書き込み操作にグループ化し、書き込みスループットを向上させます。この場合、基盤となるデータベースとワークロードに応じて、レイテンシが増加または減少する可能性があります。
-
-グループコミット機能を有効にするには、次の設定を追加します。
-
-```properties
-# By default, this configuration is set to `false`.
-scalar.db.consensus_commit.coordinator.group_commit.enabled=true
-
-# These properties are for tuning the performance of the group commit feature.
-# scalar.db.consensus_commit.coordinator.group_commit.group_size_fix_timeout_millis=40
-# scalar.db.consensus_commit.coordinator.group_commit.delayed_slot_move_timeout_millis=800
-# scalar.db.consensus_commit.coordinator.group_commit.old_group_abort_timeout_millis=30000
-# scalar.db.consensus_commit.coordinator.group_commit.timeout_check_interval_millis=10
-# scalar.db.consensus_commit.coordinator.group_commit.metrics_monitor_log_enabled=true
-```
-
-### 制限事項
-
-このセクションでは、グループコミット機能の制限事項について説明します。
-
-#### ユーザーが渡したカスタムトランザクション ID
-
-グループコミット機能は、内部値を暗黙的に生成し、それをトランザクション ID の一部として使用します。したがって、ユーザーが `com.scalar.db.transaction.consensuscommit.ConsensusCommitManager.begin(String txId)` または `com.scalar.db.transaction.consensuscommit.TwoPhaseConsensusCommitManager.begin(String txId)` を介して手動で渡したカスタムトランザクション ID は、その後の API 呼び出しでそのまま使用することはできません。代わりに、`com.scalar.db.transaction.consensuscommit.ConsensusCommit.getId()` または `com.scalar.db.transaction.consensuscommit.TwoPhaseConsensusCommit.getId()` から返されたトランザクション ID を使用する必要があります。
-
-```java
-   // This custom transaction ID needs to be used for ScalarDB transactions.
-   String myTxId = UUID.randomUUID().toString();
-
-   ...
-
-   DistributedTransaction transaction = manager.begin(myTxId);
-
-   ...
-
-   // When the group commit feature is enabled, a custom transaction ID passed by users can't be used as is.
-   // logger.info("The transaction state: {}", manager.getState(myTxId));
-   logger.info("The transaction state: {}", manager.getState(transaction.getId()));
-```
-
-#### 2フェーズコミットインターフェースでの使用の禁止
-
-グループコミット機能は、進行中のすべてのトランザクションをメモリ内で管理します。この機能が2フェーズコミットインターフェースで有効になっている場合、Coordinator テーブルへの参加者サービスの一貫性のない書き込みによって生じる競合 (グループ間で異なるトランザクション分散が含まれる場合があります) を防ぐために、情報は Coordinator サービスによってのみ維持される必要があります。
-
-この制限により、アプリケーション開発に関連する複雑さと柔軟性が損なわれます。したがって、グループコミット機能と2フェーズコミットインターフェースを組み合わせて使用​​することは現在禁止されています。
-
-## Consensus Commit トランザクションマネージャーエラーの調査
-
-Consensus Commit トランザクションマネージャーの使用時にエラーを調査するには、トランザクションメタデータ列が追加されたテーブルメタデータを返す設定を有効にできます。これは、トランザクション関連の問題を調査するときに役立ちます。この設定は、Consensus Commit トランザクションマネージャーのトラブルシューティング時にのみ使用可能で、`DistributedTransactionAdmin.getTableMetadata()` メソッドを使用して、特定のテーブルのトランザクションメタデータ列の詳細を表示できます。
-
-次の設定を追加すると、`Get` および `Scan` 操作の結果に [トランザクションメタデータ](schema-loader.mdx#consensus-commit-の内部メタデータ)が含まれます。
-
-```properties
-# By default, this configuration is set to `false`.
-scalar.db.consensus_commit.include_metadata.enabled=true
-```

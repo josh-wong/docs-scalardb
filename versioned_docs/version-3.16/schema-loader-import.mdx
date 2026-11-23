@@ -48,17 +48,17 @@ To set up Schema Loader for importing existing tables, see [Set up Schema Loader
 You can import an existing table in JDBC databases to ScalarDB by using the `--import` option and an import-specific schema file. To import tables, run the following command, replacing the contents in the angle brackets as described:
 
 ```console
-java -jar scalardb-schema-loader-<VERSION>.jar --config <PATH_TO_SCALARDB_PROPERTIES_FILE> -f <PATH_TO_SCHEMA_FILE> --import
+java -jar scalardb-schema-loader-<X.Y.Z>.jar --config <PATH_TO_SCALARDB_PROPERTIES_FILE> -f <PATH_TO_SCHEMA_FILE> --import
 ```
 
-- `<VERSION>`: Version of ScalarDB Schema Loader that you set up.
+- `<X.Y.Z>`: Version of ScalarDB Schema Loader that you set up.
 - `<PATH_TO_SCALARDB_PROPERTIES_FILE>`: Path to a properties file for ScalarDB. For a sample properties file, see [`database.properties`](https://github.com/scalar-labs/scalardb/blob/master/conf/database.properties).
 - `<PATH_TO_SCHEMA_FILE>`: Path to an import schema file. For a sample, see [Sample import schema file](#sample-import-schema-file).
 
 If you use the Consensus Commit transaction manager after importing existing tables, run the following command separately, replacing the contents in the angle brackets as described:
 
 ```console
-java -jar scalardb-schema-loader-<VERSION>.jar --config <PATH_TO_SCALARDB_PROPERTIES_FILE> --coordinator
+java -jar scalardb-schema-loader-<X.Y.Z>.jar --config <PATH_TO_SCALARDB_PROPERTIES_FILE> --coordinator
 ```
 
 ## Sample import schema file
@@ -95,200 +95,200 @@ The following table shows the supported data types in each JDBC database and the
   <TabItem value="MySQL_MariaDB" label="MySQL and MariaDB" default>
     | MySQL        | ScalarDB                            | Notes                                                                                                               |
     |--------------|-------------------------------------|---------------------------------------------------------------------------------------------------------------------|
-    | bigint       | BIGINT                              | See warning [1](#1) below.                                                                                          |
-    | binary       | BLOB                                |                                                                                                                     |
-    | bit          | BOOLEAN                             |                                                                                                                     |
-    | blob         | BLOB                                | See warning [2](#2) below.                                                                                          |
-    | char         | TEXT                                | See warning [2](#2) below.                                                                                          |
-    | date         | DATE                                |                                                                                                                     |
-    | datetime     | TIMESTAMP (default) and TIMESTAMPTZ | When importing as TIMESTAMPTZ, ScalarDB will assume the data to be on the UTC time zone. See warning [6](#6) below. |
-    | double       | DOUBLE                              |                                                                                                                     |
-    | float        | FLOAT                               |                                                                                                                     |
-    | int          | INT                                 |                                                                                                                     |
-    | int unsigned | BIGINT                              | See warning [2](#2) below.                                                                                          |
-    | integer      | INT                                 |                                                                                                                     |
-    | longblob     | BLOB                                |                                                                                                                     |
-    | longtext     | TEXT                                |                                                                                                                     |
-    | mediumblob   | BLOB                                | See warning [2](#2) below.                                                                                          |
-    | mediumint    | INT                                 | See warning [2](#2) below.                                                                                          |
-    | mediumtext   | TEXT                                | See warning [2](#2) below.                                                                                          |
-    | smallint     | INT                                 | See warning [2](#2) below.                                                                                          |
-    | text         | TEXT                                | See warning [2](#2) below.                                                                                          |
-    | time         | TIME                                |                                                                                                                     |
-    | timestamp    | TIMESTAMPTZ                         |                                                                                                                     |
-    | tinyblob     | BLOB                                | See warning [2](#2) below.                                                                                          |
-    | tinyint      | INT                                 | See warning [2](#2) below.                                                                                          |
-    | tinyint(1)   | BOOLEAN                             |                                                                                                                     |
-    | tinytext     | TEXT                                | See warning [2](#2) below.                                                                                          |
-    | varbinary    | BLOB                                | See warning [2](#2) below.                                                                                          |
-    | varchar      | TEXT                                | See warning [2](#2) below.                                                                                          |
+    | `BIGINT`       | `BIGINT`                              |                                                                                                                     |
+    | `BINARY`       | `BLOB`                                |                                                                                                                     |
+    | `BIT`          | `BOOLEAN`                             |                                                                                                                     |
+    | `BLOB`         | `BLOB`                                | See warning [1](#1) below.                                                                                          |
+    | `CHAR`         | `TEXT`                                | See warning [1](#1) below.                                                                                          |
+    | `DATE`         | `DATE`                                |                                                                                                                     |
+    | `DATETIME`     | `TIMESTAMP` (default) and `TIMESTAMPTZ` | When importing as `TIMESTAMPTZ`, ScalarDB will assume the data to be on the UTC time zone. See warning [5](#5) below. |
+    | `DOUBLE`       | `DOUBLE`                              |                                                                                                                     |
+    | `FLOAT`        | `FLOAT`                               |                                                                                                                     |
+    | `INT`          | `INT`                                 |                                                                                                                     |
+    | `INT UNSIGNED` | `BIGINT`                              | See warning [1](#1) below.                                                                                          |
+    | `INTEGER`      | `INT`                                 |                                                                                                                     |
+    | `LONGBLOB`     | `BLOB`                                |                                                                                                                     |
+    | `LONGTEXT`     | `TEXT`                                |                                                                                                                     |
+    | `MEDIUMBLOB`   | `BLOB`                                | See warning [1](#1) below.                                                                                          |
+    | `MEDIUMINT`    | `INT`                                 | See warning [1](#1) below.                                                                                          |
+    | `MEDIUMTEXT`   | `TEXT`                                | See warning [1](#1) below.                                                                                          |
+    | `SMALLINT`     | `INT`                                 | See warning [1](#1) below.                                                                                          |
+    | `TEXT`         | `TEXT`                                | See warning [1](#1) below.                                                                                          |
+    | `TIME`         | `TIME`                                |                                                                                                                     |
+    | `TIMESTAMP`    | `TIMESTAMPTZ`                         |                                                                                                                     |
+    | `TINYBLOB`     | `BLOB`                                | See warning [1](#1) below.                                                                                          |
+    | `TINYINT`      | `INT`                                 | See warning [1](#1) below.                                                                                          |
+    | `TINYINT(1)`   | `BOOLEAN`                             |                                                                                                                     |
+    | `TINYTEXT`     | `TEXT`                                | See warning [1](#1) below.                                                                                          |
+    | `VARBINARY`    | `BLOB`                                | See warning [1](#1) below.                                                                                          |
+    | `VARCHAR`      | `TEXT`                                | See warning [1](#1) below.                                                                                          |
 
     Data types not listed above are not supported. The following are some common data types that are not supported:
 
-    - bigint unsigned
-    - bit(n) (n > 1)
-    - decimal
-    - enum
-    - geometry
-    - json
-    - numeric
-    - set
-    - year
+    - `BIGINT UNSIGNED`
+    - `BIT(n)` (n > 1)
+    - `DECIMAL`
+    - `ENUM`
+    - `GEOMETRY`
+    - `JSON`
+    - `NUMERIC`
+    - `SET`
+    - `YEAR`
   </TabItem>
   <TabItem value="PostgreSQL_YugabyteDB" label="PostgreSQL and YugabyteDB">
     | PostgreSQL/YugabyteDB    | ScalarDB    | Notes                      |
     |--------------------------|-------------|----------------------------|
-    | bigint                   | BIGINT      | See warning [1](#1) below. |
-    | boolean                  | BOOLEAN     |                            |
-    | bytea                    | BLOB        |                            |
-    | character                | TEXT        | See warning [2](#2) below. |
-    | character varying        | TEXT        | See warning [2](#2) below. |
-    | date                     | DATE        |                            |
-    | double precision         | DOUBLE      |                            |
-    | integer                  | INT         |                            |
-    | real                     | FLOAT       |                            |
-    | smallint                 | INT         | See warning [2](#2) below. |
-    | text                     | TEXT        |                            |
-    | time                     | TIME        |                            |
-    | timestamp                | TIMESTAMP   |                            |
-    | timestamp with time zone | TIMESTAMPTZ |                            |
+    | `bigint`                   | `BIGINT`      |                            |
+    | `boolean`                  | `BOOLEAN`     |                            |
+    | `bytea`                    | `BLOB`        |                            |
+    | `character`                | `TEXT`        | See warning [1](#1) below. |
+    | `character varying`        | `TEXT`        | See warning [1](#1) below. |
+    | `date`                     | `DATE`        |                            |
+    | `double precision`         | `DOUBLE`      |                            |
+    | `integer`                  | `INT`         |                            |
+    | `real`                     | `FLOAT`       |                            |
+    | `smallint`                 | `INT`         | See warning [1](#1) below. |
+    | `text`                     | `TEXT`        |                            |
+    | `time`                     | `TIME`        |                            |
+    | `timestamp`                | `TIMESTAMP`   |                            |
+    | `timestamp with time zone` | `TIMESTAMPTZ` |                            |
 
     Data types not listed above are not supported. The following are some common data types that are not supported:
 
-    - bigserial
-    - bit
-    - box
-    - cidr
-    - circle
-    - inet
-    - interval
-    - json
-    - jsonb
-    - line
-    - lseg
-    - macaddr
-    - macaddr8
-    - money
-    - numeric
-    - path
-    - pg_lsn
-    - pg_snapshot
-    - point
-    - polygon
-    - serial  
-    - smallserial
-    - time with time zone
-    - tsquery
-    - tsvector
-    - txid_snapshot
-    - uuid
-    - xml
+    - `bigserial`
+    - `bit`
+    - `box`
+    - `cidr`
+    - `circle`
+    - `inet`
+    - `interval`
+    - `json`
+    - `jsonb`
+    - `line`
+    - `lseg`
+    - `macaddr`
+    - `macaddr8`
+    - `money`
+    - `numeric`
+    - `path`
+    - `pg_lsn`
+    - `pg_snapshot`
+    - `point`
+    - `polygon`
+    - `serial`
+    - `smallserial`
+    - `time with time zone`
+    - `tsquery`
+    - `tsvector`
+    - `txid_snapshot`
+    - `uuid`
+    - `xml`
   </TabItem>
   <TabItem value="Oracle" label="Oracle">
     | Oracle                         | ScalarDB                            | Notes                      |
     |--------------------------------|-------------------------------------|----------------------------|
-    | binary_double                  | DOUBLE                              |                            |
-    | binary_float                   | FLOAT                               |                            |
-    | blob                           | BLOB                                | See warning [3](#3) below. |
-    | char                           | TEXT                                | See warning [2](#2) below. |
-    | clob                           | TEXT                                |                            |
-    | date                           | DATE (default), TIME, and TIMESTAMP | See warning [6](#6) below. |
-    | float                          | DOUBLE                              | See warning [4](#4) below. |
-    | long                           | TEXT                                |                            |
-    | long raw                       | BLOB                                |                            |
-    | nchar                          | TEXT                                | See warning [2](#2) below. |
-    | nclob                          | TEXT                                |                            |
-    | number(p,s), with p ≠ 1        | BIGINT / DOUBLE                     | See warning [5](#5) below. |
-    | number(1,0)                    | BIGINT (default), BOOLEAN           | See warning [6](#6) below. |
-    | nvarchar2                      | TEXT                                | See warning [2](#2) below. |
-    | raw                            | BLOB                                | See warning [2](#2) below. |
-    | timestamp                      | TIMESTAMP (default) and TIME        | See warning [6](#6) below. |
-    | timestamp with time zone       | TIMESTAMPTZ                         |                            |
-    | timestamp with local time zone | TIMESTAMPTZ                         |                            |
-    | varchar2                       | TEXT                                | See warning [2](#2) below. |
+    | `BINARY_DOUBLE`                  | `DOUBLE`                              |                            |
+    | `BINARY_FLOAT`                   | `FLOAT`                               |                            |
+    | `BLOB`                           | `BLOB`                                | See warning [2](#2) below. |
+    | `CHAR`                           | `TEXT`                                | See warning [1](#1) below. |
+    | `CLOB`                           | `TEXT`                                |                            |
+    | `DATE`                           | `DATE` (default), `TIME`, and `TIMESTAMP` | See warning [5](#5) below. |
+    | `FLOAT`                          | `DOUBLE`                              | See warning [3](#3) below. |
+    | `LONG`                           | `TEXT`                                |                            |
+    | `LONG RAW`                       | `BLOB`                                |                            |
+    | `NCHAR`                          | `TEXT`                                | See warning [1](#1) below. |
+    | `NCLOB`                          | `TEXT`                                |                            |
+    | `NUMBER(p,s)`, with p ≠ 1        | `BIGINT` / `DOUBLE`                     | See warning [4](#4) below. |
+    | `NUMBER(1,0)`                    | `BIGINT` (default), `BOOLEAN`           | See warning [5](#5) below. |
+    | `NVARCHAR2`                      | `TEXT`                                | See warning [1](#1) below. |
+    | `RAW`                            | `BLOB`                                | See warning [1](#1) below. |
+    | `TIMESTAMP`                      | `TIMESTAMP` (default) and `TIME`        | See warning [5](#5) below. |
+    | `TIMESTAMP WITH TIME ZONE`       | `TIMESTAMPTZ`                         |                            |
+    | `TIMESTAMP WITH LOCAL TIME ZONE` | `TIMESTAMPTZ`                         |                            |
+    | `VARCHAR2`                       | `TEXT`                                | See warning [1](#1) below. |
 
     Data types not listed above are not supported. The following are some common data types that are not supported:
 
-    - interval
-    - rowid
-    - urowid
-    - bfile
-    - json
+    - `INTERVAL`
+    - `ROWID`
+    - `UROWID`
+    - `BFILE`
+    - `JSON`
   </TabItem>
   <TabItem value="SQLServer" label="SQL Server">
     | SQL Server     | ScalarDB    | Notes                      |
     |----------------|-------------|----------------------------|
-    | bigint         | BIGINT      | See warning [1](#1) below. |
-    | binary         | BLOB        | See warning [2](#2) below. |
-    | bit            | BOOLEAN     |                            |
-    | char           | TEXT        | See warning [2](#2) below. |
-    | date           | DATE        |                            |
-    | datetime       | TIMESTAMP   |
-    | datetime2      | TIMESTAMP   |                            |
-    | float          | DOUBLE      |                            |
-    | image          | BLOB        |                            |
-    | int            | INT         |                            |
-    | nchar          | TEXT        | See warning [2](#2) below. |
-    | ntext          | TEXT        |                            |
-    | nvarchar       | TEXT        | See warning [2](#2) below. |
-    | offsetdatetime | TIMESTAMPTZ |                            |
-    | real           | FLOAT       |                            |
-    | smalldatetime  | TIMESTAMP   |                            |
-    | smallint       | INT         | See warning [2](#2) below. |
-    | text           | TEXT        |                            |
-    | time           | TIME        |                            |
-    | tinyint        | INT         | See warning [2](#2) below. |
-    | varbinary      | BLOB        | See warning [2](#2) below. |
-    | varchar        | TEXT        | See warning [2](#2) below. |
+    | `bigint`         | `BIGINT`      |                            |
+    | `binary`         | `BLOB`        | See warning [1](#1) below. |
+    | `bit`            | `BOOLEAN`     |                            |
+    | `char`           | `TEXT`        | See warning [1](#1) below. |
+    | `date`           | `DATE`        |                            |
+    | `datetime`       | `TIMESTAMP`   |                            |
+    | `datetime2`      | `TIMESTAMP`   |                            |
+    | `datetimeoffset` | `TIMESTAMPTZ` |                            |
+    | `float`          | `DOUBLE`      |                            |
+    | `image`          | `BLOB`        | See warning [6](#6) below. |
+    | `int`            | `INT`         |                            |
+    | `nchar`          | `TEXT`        | See warning [1](#1) below. |
+    | `ntext`          | `TEXT`        |                            |
+    | `nvarchar`       | `TEXT`        | See warning [1](#1) below. |
+    | `real`           | `FLOAT`       |                            |
+    | `smalldatetime`  | `TIMESTAMP`   |                            |
+    | `smallint`       | `INT`         | See warning [1](#1) below. |
+    | `text`           | `TEXT`        |                            |
+    | `time`           | `TIME`        |                            |
+    | `tinyint`        | `INT`         | See warning [1](#1) below. |
+    | `varbinary`      | `BLOB`        | See warning [1](#1) below. |
+    | `varchar`        | `TEXT`        | See warning [1](#1) below. |
 
     Data types not listed above are not supported. The following are some common data types that are not supported:
 
-    - cursor
-    - decimal
-    - geography
-    - geometry
-    - hierarchyid
-    - money
-    - numeric
-    - rowversion
-    - smallmoney
-    - sql_variant
-    - uniqueidentifier
-    - xml
+    - `cursor`
+    - `decimal`
+    - `geography`
+    - `geometry`
+    - `hierarchyid`
+    - `money`
+    - `numeric`
+    - `rowversion`
+    - `smallmoney`
+    - `sql_variant`
+    - `uniqueidentifier`
+    - `xml`
   </TabItem>
   <TabItem value="Db2" label="Db2">
     | Db2                   | ScalarDB                               | Notes                      |
     |-----------------------|----------------------------------------|----------------------------|
-    | BIGINT                | BIGINT                                 | See warning [1](#1) below. |
-    | BINARY                | BLOB                                   |                            |
-    | BLOB                  | BLOB                                   |                            |
-    | BOOLEAN               | BOOLEAN                                |                            |
-    | CHAR                  | TEXT                                   |                            |
-    | CHAR FOR BIT DATA     | BLOB                                   |                            |
-    | CLOB                  | TEXT                                   |                            |
-    | DATE                  | DATE                                   |                            |
-    | DOUBLE                | DOUBLE                                 | See warning [2](#2) below. |
-    | FLOAT(p), with p ≤ 24 | FLOAT                                  | See warning [2](#2) below. |
-    | FLOAT(p), with p ≥ 25 | DOUBLE                                 | See warning [2](#2) below. |
-    | GRAPHIC               | TEXT                                   |                            |
-    | INT                   | INT                                    |                            |
-    | NCHAR                 | TEXT                                   |                            |
-    | NCLOB                 | TEXT                                   |                            |
-    | NVARCHAR              | TEXT                                   |                            |
-    | REAL                  | FLOAT                                  | See warning [2](#2) below. |
-    | SMALLINT              | INT                                    |                            |
-    | TIME                  | TIME                                   |                            |
-    | TIMESTAMP             | TIMESTAMP (default), TIME, TIMESTAMPTZ | See warning [6](#6) below. |
-    | VARBINARY             | BLOB                                   |                            |
-    | VARCHAR               | TEXT                                   |                            |
-    | VARCHAR FOR BIT DATA  | BLOB                                   |                            |
-    | VARGRAPHIC            | TEXT                                   |                            |
+    | `BIGINT`                | `BIGINT`                                 |                            |
+    | `BINARY`                | `BLOB`                                   |                            |
+    | `BLOB`                  | `BLOB`                                   |                            |
+    | `BOOLEAN`               | `BOOLEAN`                                |                            |
+    | `CHAR`                  | `TEXT`                                   |                            |
+    | `CHAR FOR BIT DATA`     | `BLOB`                                   |                            |
+    | `CLOB`                  | `TEXT`                                   |                            |
+    | `DATE`                  | `DATE`                                   |                            |
+    | `DOUBLE`                | `DOUBLE`                                 | See warning [1](#1) below. |
+    | `FLOAT(p)`, with p ≤ 24 | `FLOAT`                                  | See warning [1](#1) below. |
+    | `FLOAT(p)`, with p ≥ 25 | `DOUBLE`                                 | See warning [1](#1) below. |
+    | `GRAPHIC`               | `TEXT`                                   |                            |
+    | `INT`                   | `INT`                                    |                            |
+    | `NCHAR`                 | `TEXT`                                   |                            |
+    | `NCLOB`                 | `TEXT`                                   |                            |
+    | `NVARCHAR`              | `TEXT`                                   |                            |
+    | `REAL`                  | `FLOAT`                                  | See warning [1](#1) below. |
+    | `SMALLINT`              | `INT`                                    |                            |
+    | `TIME`                  | `TIME`                                   |                            |
+    | `TIMESTAMP`             | `TIMESTAMP` (default), `TIME`, `TIMESTAMPTZ` | See warning [5](#5) below. |
+    | `VARBINARY`             | `BLOB`                                   |                            |
+    | `VARCHAR`               | `TEXT`                                   |                            |
+    | `VARCHAR FOR BIT DATA`  | `BLOB`                                   |                            |
+    | `VARGRAPHIC`            | `TEXT`                                   |                            |
 
     Data types not listed above are not supported. The following are some common data types that are not supported:
 
-    - decimal
-    - decfloat
-    - xml
+    - `DECIMAL`
+    - `DECFLOAT`
+    - `XML`
   </TabItem>
 </Tabs>
 
@@ -296,22 +296,19 @@ The following table shows the supported data types in each JDBC database and the
 
 <ol>
   <li>
-    <a name="1"></a>The value range of `BIGINT` in ScalarDB is from -2^53 to 2^53, regardless of the size of `bigint` in the underlying database. Thus, if the data out of this range exists in the imported table, ScalarDB cannot read it.
+    <a name="1"></a>For certain data types noted above, ScalarDB may map a data type larger than that of the underlying database. In that case, you will see errors when inserting a value larger than the underlying column's limit.
   </li>
   <li>
-    <a name="2"></a>For certain data types noted above, ScalarDB may map a data type larger than that of the underlying database. In that case, You will see errors when putting a value with a size larger than the size specified in the underlying database.
+    <a name="2"></a>The maximum size of `BLOB` in ScalarDB is about 2GB (precisely 2^31-1 bytes). In contrast, Oracle `BLOB` can have (4GB-1)*(number of blocks). Thus, if data larger than 2GB exists in the imported table, ScalarDB cannot read it.
   </li>
   <li>
-    <a name="3"></a>The maximum size of `BLOB` in ScalarDB is about 2GB (precisely 2^31-1 bytes). In contrast, Oracle `blob` can have (4GB-1)*(number of blocks). Thus, if data larger than 2GB exists in the imported table, ScalarDB cannot read it.
+    <a name="3"></a>ScalarDB does not support Oracle `FLOAT` columns that have a higher precision than `DOUBLE` in ScalarDB.
   </li>
   <li>
-    <a name="4"></a>ScalarDB does not support Oracle `float` columns that have a higher precision than `DOUBLE` in ScalarDB.
+    <a name="4"></a>ScalarDB does not support Oracle `NUMBER(p, s)` columns (`p` is precision and `s` is scale) when `p` is larger than 18 due to the maximum size of the data type in ScalarDB. Note that ScalarDB maps the column to `BIGINT` if `s` is zero; otherwise ScalarDB will map the column to `DOUBLE`. For the latter case, be aware that round-up or round-off can happen in the underlying database since the floating-point value will be cast to a fixed-point value.
   </li>
   <li>
-    <a name="5"></a>ScalarDB does not support Oracle `numeric(p, s)` columns (`p` is precision and `s` is scale) when `p` is larger than 15 due to the maximum size of the data type in ScalarDB. Note that ScalarDB maps the column to `BIGINT` if `s` is zero; otherwise ScalarDB will map the column to `DOUBLE`. For the latter case, be aware that round-up or round-off can happen in the underlying database since the floating-point value will be cast to a fixed-point value.
-  </li>
-  <li>
-    <a name="6"></a>The underlying storage type can be mapped to several ScalarDB data types. To override the default mapping, use the `override-columns-type` field in the import schema file. For an example, see [Sample import schema file](#sample-import-schema-file).
+    <a name="5"></a>The underlying storage type can be mapped to several ScalarDB data types. To override the default mapping, use the `override-columns-type` field in the import schema file. For an example, see [Sample import schema file](#sample-import-schema-file).
   </li>
 </ol>
 

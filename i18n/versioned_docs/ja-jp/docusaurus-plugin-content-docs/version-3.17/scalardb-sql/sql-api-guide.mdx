@@ -15,28 +15,28 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 
 ## プロジェクトに ScalarDB SQL API を追加する
 
-Gradle を使用して ScalarDB SQL API への依存関係を追加するには、次のコードを使用します。`<VERSION>` は、使用している ScalarDB SQL API と関連ライブラリのバージョンに置き換えてください。
+Gradle を使用して ScalarDB SQL API への依存関係を追加するには、次のコードを使用します。`<X.Y.Z>` は、使用している ScalarDB SQL API と関連ライブラリのバージョンに置き換えてください。
 
 ```gradle
 dependencies {
-    implementation 'com.scalar-labs:scalardb-sql:<VERSION>'
-    implementation 'com.scalar-labs:scalardb-cluster-java-client-sdk:<VERSION>'
+    implementation 'com.scalar-labs:scalardb-sql:<X.Y.Z>'
+    implementation 'com.scalar-labs:scalardb-cluster-java-client-sdk:<X.Y.Z>'
 }
 ```
 
-Maven を使用して依存関係を追加するには、以下を使用します (`...` を使用している ScalarDB SQL API のバージョンに置き換えます)。
+Maven を使用して依存関係を追加するには、以下を使用します (`<X.Y.Z>` を使用している ScalarDB SQL API のバージョンに置き換えます)。
 
 ```xml
 <dependencies>
     <dependency>
         <groupId>com.scalar-labs</groupId>
         <artifactId>scalardb-sql</artifactId>
-        <version>...</version>
+        <version><X.Y.Z></version>
     </dependency>
     <dependency>
         <groupId>com.scalar-labs</groupId>
         <artifactId>scalardb-cluster-java-client-sdk</artifactId>
-        <version>...</version>
+        <version><X.Y.Z></version>
     </dependency>
 </dependencies>
 ```
@@ -294,7 +294,7 @@ try {
   // the transaction is committed successfully or not and retry it if it failed. How to identify a
   // transaction status is delegated to users
 } catch (SqlException e) {
-  // For other exceptions, you can try retrying the transaction
+  // For other exceptions, you can retry the transaction
 
   // Rollback the transaction
   sqlSession.rollback();
@@ -308,7 +308,7 @@ try {
 `UnknownTransactionStatusException` をキャッチした場合、トランザクションのステータス (成功したかどうか) が不明であることを示します。
 このような場合、トランザクションが正常にコミットされたかどうかを確認し、失敗した場合は再試行する必要があります。
 トランザクションステータスを識別する方法はユーザーに委任されています。
-トランザクションステータステーブルを作成し、他のアプリケーションデータを使用してトランザクション的に更新して、ステータステーブルからトランザクションのステータスを取得できるようにすることをお勧めします。
+トランザクションステータステーブルを作成し、他のアプリケーションデータとアトミックに更新すると、ステータステーブルからトランザクションのステータスを取得できるようにすることをお勧めします。
 
 別の例外をキャッチした場合は、トランザクションを再試行することができます。
 `TransactionRetryableException` の場合、基本的にトランザクションを再試行することができます。
@@ -316,6 +316,12 @@ try {
 このような場合は、再試行回数を制限し、再試行をあきらめる必要があります。
 
 ### 2フェーズコミットトランザクションモード
+
+:::warning 非推奨のお知らせ
+
+2フェーズコミット (2PC) インターフェースは、ScalarDB 3.19 以降、非推奨となり、将来のリリースで削除される予定です。
+
+:::
 
 これを読む前に、[このドキュメント](../two-phase-commit-transactions.mdx) を読んで、2フェーズコミットトランザクションの概念を学んでください。
 
@@ -355,7 +361,7 @@ try {
   // In such a case, you need to check if the transaction is committed successfully or not and
   // retry it if it failed. How to identify a transaction status is delegated to users
 } catch (SqlException e) {
-  // For other exceptions, you can try retrying the transaction
+  // For other exceptions, you can retry the transaction
 
   // Rollback the transaction
   sqlSession.rollback();
@@ -382,4 +388,4 @@ Metadata metadata = sqlSession.getMetadata();
 
 - [ScalarDB SQL 文法](grammar.mdx)
 - [2フェーズコミットトランザクション](../two-phase-commit-transactions.mdx)
-- [Javadoc for ScalarDB SQL](https://javadoc.io/doc/com.scalar-labs/scalardb-sql/3.17.2/index.html)
+- [Javadoc for ScalarDB SQL](https://javadoc.io/doc/com.scalar-labs/scalardb-sql/3.17.4/index.html)

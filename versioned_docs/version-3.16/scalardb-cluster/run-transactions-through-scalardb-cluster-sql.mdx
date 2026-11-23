@@ -9,14 +9,11 @@ displayed_sidebar: docsEnglish
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import StorageSetupTabs from '../components/_getting-started-setup-storage.mdx';
+import WarningLicenseKeyContact from '../components/_warning-license-key-contact.mdx';
 
 This guide explains how to configure your ScalarDB properties file and creating schemas to run transactions through a one-phase or a two-phase commit interface by using ScalarDB Cluster SQL.
 
-:::warning
-
-You need to have a license key (trial license or commercial license) for ScalarDB Cluster. If you don't have a license key, please [contact us](https://www.scalar-labs.com/contact).
-
-:::
+<WarningLicenseKeyContact product="ScalarDB Cluster" />
 
 ## Preparation
 
@@ -78,7 +75,7 @@ docker compose up -d scalardb-cluster-node
 
 ScalarDB has its own data model and schema that maps to the implementation-specific data model and schema.
 
-- **Need to create a database schema?** See [SQL CLI](developer-guide-for-scalardb-cluster-with-java-api.mdx#sql-cli).
+- **Need to create a database schema?** See [SQL CLI](developer-guide-for-scalardb-cluster-with-java-api.mdx#scalardb-cluster-sql-cli).
 - **Need to import an existing database?** See [Importing Existing Tables to ScalarDB by Using ScalarDB Schema Loader](../schema-loader-import.mdx).
 
 ## Load initial data as necessary
@@ -106,7 +103,7 @@ You can run transactions by using a one-phase or a two-phase commit interface. S
 
 :::note
 
-Documentation for how to run transactions in a two-phase commit interface is coming soon.
+Support for the 2PC interface in JDBC is deprecated as of ScalarDB 3.19 and will be removed in a future release. Therefore, no additional documentation is planned for it.
 
 :::
   </TabItem>
@@ -117,7 +114,7 @@ Documentation for how to run transactions in a two-phase commit interface is com
 
 :::note
 
-Documentation for how to run transactions in a two-phase commit interface is coming soon.
+Support for the 2PC interface in Java is deprecated as of ScalarDB 3.19 and will be removed in a future release. Therefore, no additional documentation is planned for it.
 
 :::
 
@@ -130,6 +127,12 @@ Documentation for how to run transactions in a two-phase commit interface is com
   <TabItem value="NET_LINQ" label=".NET (LINQ)">
     <h3>One-phase or two-phase commit interface</h3>
 
+:::warning Deprecation notice
+
+The two-phase commit (2PC) interface is deprecated as of ScalarDB 3.19 and will be removed in a future release.
+
+:::
+
     For details about how to run transactions by using a one-phase or a two-phase commit interface, see the [Getting Started with LINQ in the ScalarDB Cluster .NET Client SDK](../scalardb-cluster-dotnet-client-sdk/getting-started-with-linq.mdx#manage-transactions).
   </TabItem>
   <TabItem value="NET_SQL" label=".NET (SQL)">
@@ -139,7 +142,7 @@ Documentation for how to run transactions in a two-phase commit interface is com
 
 :::note
 
-Documentation for how to run transactions in a two-phase commit interface is coming soon. For now, please refer to [Getting Started with Distributed Transactions with a Two-Phase Commit Interface in the ScalarDB Cluster .NET Client SDK](../scalardb-cluster-dotnet-client-sdk/getting-started-with-two-phase-commit-transactions.mdx).
+Support for the 2PC interface in .NET (SQL) is deprecated as of ScalarDB 3.19 and will be removed in a future release. Therefore, no additional documentation is planned for it.
 
 :::
   </TabItem>

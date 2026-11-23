@@ -11,16 +11,13 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import StorageSetupTabs from '../components/_getting-started-setup-storage.mdx';
+import WarningLicenseKeyContact from '../components/_warning-license-key-contact.mdx';
 
 <TranslationBanner />
 
 このガイドでは、ScalarDB Cluster を介して非トランザクションストレージ操作を実行する方法について説明します。
 
-:::warning
-
-ScalarDB Cluster のライセンスキー (試用ライセンスまたは商用ライセンス) が必要です。ライセンスキーをお持ちでない場合は、[お問い合わせ](https://www.scalar-labs.com/contact)ください。
-
-:::
+<WarningLicenseKeyContact product="ScalarDB Cluster" />
 
 ## 準備
 
@@ -90,7 +87,7 @@ docker compose up -d scalardb-cluster-node
 
 ScalarDB には、実装固有のデータモデルとスキーマにマップされる独自のデータモデルとスキーマがあります。
 
-- **データベーススキーマを作成する必要がありますか?** [クラスター用 Schema Loader](developer-guide-for-scalardb-cluster-with-java-api.mdx#クラスター用-schema-loader) を参照してください。
+- **データベーススキーマを作成する必要がありますか?** [クラスター用 Schema Loader](developer-guide-for-scalardb-cluster-with-java-api.mdx#scalardb-cluster-schema-loader) を参照してください。
 - **既存のデータベースをインポートする必要がありますか?** [ScalarDB Schema Loader を使用して既存のテーブルを ScalarDB にインポートする](../schema-loader-import.mdx)を参照してください。
 
 ## 必要に応じて初期データをロードする
@@ -112,22 +109,22 @@ ScalarDB Cluster Java Client SDK は、[Maven Central Repository](https://mvnrep
 
 <Tabs groupId="build_tools" queryString>
   <TabItem value="Gradle" label="Gradle" default>
-    Gradle を使用して ScalarDB Cluster Java Client SDK のビルド依存関係を追加するには、アプリケーションの `build.gradle` に以下を追加します。
+    Gradle を使用して ScalarDB Cluster Java Client SDK のビルド依存関係を追加するには、アプリケーションの `build.gradle` に以下を追加します。`<X.Y.Z>` は使用したい ScalarDB Cluster Java Client SDK のバージョンに置き換えてください。
 
     ```gradle
     dependencies {
-      implementation 'com.scalar-labs:scalardb-cluster-java-client-sdk:3.17.2'
+      implementation 'com.scalar-labs:scalardb-cluster-java-client-sdk:<X.Y.Z>'
     }
     ```
   </TabItem>
   <TabItem value="Maven" label="Maven">
-    Maven を使用して ScalarDB Cluster Java Client SDK のビルド依存関係を追加するには、アプリケーションの `pom.xml` に以下を追加します。
+    Maven を使用して ScalarDB Cluster Java Client SDK のビルド依存関係を追加するには、アプリケーションの `pom.xml` に以下を追加します。`<X.Y.Z>` は使用したい ScalarDB Cluster Java Client SDK のバージョンに置き換えてください。
 
     ```xml
     <dependency>
       <groupId>com.scalar-labs</groupId>
       <artifactId>scalardb-cluster-java-client-sdk</artifactId>
-      <version>3.17.2</version>
+      <version><X.Y.Z></version>
     </dependency>
     ```
   </TabItem>
@@ -152,5 +149,5 @@ Java API の詳細については、[ScalarDB Java API ガイド](../api-guide.m
 
 ### 詳細
 
-- [Javadoc](https://javadoc.io/doc/com.scalar-labs/scalardb/3.17.2/index.html)
+- [Javadoc](https://javadoc.io/doc/com.scalar-labs/scalardb/3.17.4/index.html)
 - [Java API を使用した ScalarDB Cluster の開発者ガイド](developer-guide-for-scalardb-cluster-with-java-api.mdx)

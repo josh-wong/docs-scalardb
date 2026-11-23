@@ -38,12 +38,12 @@ Select your preferred method to set up Schema Loader, and follow the instruction
     You can pull the Docker image from the [Scalar container registry](https://github.com/orgs/scalar-labs/packages/container/package/scalardb-schema-loader) by running the following command, replacing the contents in the angle brackets as described:
 
     ```console
-    docker run --rm -v <PATH_TO_YOUR_LOCAL_SCALARDB_PROPERTIES_FILE>:/scalardb.properties -v <PATH_TO_YOUR_LOCAL_SCHEMA_FILE>:/schema.json ghcr.io/scalar-labs/scalardb-schema-loader:<VERSION> --config /scalardb.properties --schema-file /schema.json <OTHER_COMMAND_ARGUMENTS>
+    docker run --rm -v <PATH_TO_YOUR_LOCAL_SCALARDB_PROPERTIES_FILE>:/scalardb.properties -v <PATH_TO_YOUR_LOCAL_SCHEMA_FILE>:/schema.json ghcr.io/scalar-labs/scalardb-schema-loader:<X.Y.Z> --config /scalardb.properties --schema-file /schema.json <OTHER_COMMAND_ARGUMENTS>
     ```
 
 :::note
 
-You can specify the same command arguments even if you use the fat JAR or the container. In the [Available commands](#available-commands) section, the JAR is used, but you can run the commands by using the container in the same way by replacing `java -jar scalardb-schema-loader-<VERSION>.jar` with `docker run --rm -v <PATH_TO_YOUR_LOCAL_SCHEMA_FILE>:<PATH_TO_SCHEMA_FILE_DOCKER> [-v <PATH_TO_LOCAL_SCALARDB_PROPERTIES_FILE>:<PATH_TO_SCALARDB_PROPERTIES_FILE_IN_DOCKER>] ghcr.io/scalar-labs/scalardb-schema-loader:<VERSION>`.
+You can specify the same command arguments even if you use the fat JAR or the container. In the [Available commands](#available-commands) section, the JAR is used, but you can run the commands by using the container in the same way by replacing `java -jar scalardb-schema-loader-<X.Y.Z>.jar` with `docker run --rm -v <PATH_TO_YOUR_LOCAL_SCHEMA_FILE>:<PATH_TO_SCHEMA_FILE_DOCKER> [-v <PATH_TO_LOCAL_SCALARDB_PROPERTIES_FILE>:<PATH_TO_SCALARDB_PROPERTIES_FILE_IN_DOCKER>] ghcr.io/scalar-labs/scalardb-schema-loader:<X.Y.Z>`.
 
 :::
   </TabItem>
@@ -60,7 +60,7 @@ Select how you would like to configure Schema Loader for your database. The pref
 The following commands are available when using the properties file:
 
 ```console
-Usage: java -jar scalardb-schema-loader-<VERSION>.jar [-D] [--coordinator]
+Usage: java -jar scalardb-schema-loader-<X.Y.Z>.jar [-D] [--coordinator]
        [--no-backup] [--no-scaling] -c=<configPath>
        [--compaction-strategy=<compactionStrategy>] [-f=<schemaFile>]
        [--replication-factor=<replicaFactor>]
@@ -105,7 +105,7 @@ The following database-specific methods have been deprecated. Please use the [co
 <Tabs groupId="databases" queryString>
   <TabItem value="JDBC_databases" label="JDBC databases" default>
     ```console
-    Usage: java -jar scalardb-schema-loader-<VERSION>.jar --jdbc [-D]
+    Usage: java -jar scalardb-schema-loader-<X.Y.Z>.jar --jdbc [-D]
           -f=<schemaFile> -j=<url> -p=<password> -u=<user>
     Create/Delete JDBC schemas
       -A, --alter         Alter tables : it will add new columns and create/delete
@@ -126,7 +126,7 @@ The following database-specific methods have been deprecated. Please use the [co
   </TabItem>
   <TabItem value="DynamoDB" label="DynamoDB">
     ```console
-    Usage: java -jar scalardb-schema-loader-<VERSION>.jar --dynamo [-D]
+    Usage: java -jar scalardb-schema-loader-<X.Y.Z>.jar --dynamo [-D]
           [--no-backup] [--no-scaling] [--endpoint-override=<endpointOverride>]
           -f=<schemaFile> -p=<awsSecKey> [-r=<ru>] --region=<awsRegion>
           -u=<awsKeyId>
@@ -154,7 +154,7 @@ The following database-specific methods have been deprecated. Please use the [co
   </TabItem>
   <TabItem value="Cosmos_DB_for_NoSQL" label="Cosmos DB for NoSQL">
     ```console
-    Usage: java -jar scalardb-schema-loader-<VERSION>.jar --cosmos [-D]
+    Usage: java -jar scalardb-schema-loader-<X.Y.Z>.jar --cosmos [-D]
           [--no-scaling] -f=<schemaFile> -h=<uri> -p=<key> [-r=<ru>]
     Create/Delete Cosmos DB schemas
       -A, --alter         Alter tables : it will add new columns and create/delete
@@ -176,7 +176,7 @@ The following database-specific methods have been deprecated. Please use the [co
   </TabItem>
   <TabItem value="Cassandra" label="Cassandra">
     ```console
-    Usage: java -jar scalardb-schema-loader-<VERSION>.jar --cassandra [-D]
+    Usage: java -jar scalardb-schema-loader-<X.Y.Z>.jar --cassandra [-D]
           [-c=<compactionStrategy>] -f=<schemaFile> -h=<hostIp>
           [-n=<replicationStrategy>] [-p=<password>] [-P=<port>]
           [-R=<replicationFactor>] [-u=<user>]
@@ -214,10 +214,10 @@ The following database-specific methods have been deprecated. Please use the [co
 To create namespaces and tables by using a properties file, run the following command, replacing the contents in the angle brackets as described:
 
 ```console
-java -jar scalardb-schema-loader-<VERSION>.jar --config <PATH_TO_SCALARDB_PROPERTIES_FILE> -f <PATH_TO_SCHEMA_FILE> [--coordinator]
+java -jar scalardb-schema-loader-<X.Y.Z>.jar --config <PATH_TO_SCALARDB_PROPERTIES_FILE> -f <PATH_TO_SCHEMA_FILE> [--coordinator]
 ```
 
-If `--coordinator` is specified, a [Coordinator table](api-guide.mdx#specify-operations-for-the-coordinator-table) will be created. When the [group commit feature for the Coordinator table](api-guide.mdx#group-commit-for-coordinator-table) is enabled, this command creates a Coordinator table with additional columns for the group commit feature.
+If `--coordinator` is specified, a [Coordinator table](api-guide.mdx#specify-operations-for-the-coordinator-table) will be created. When [group commit](consensus-commit.mdx#group-commit) is enabled, this command creates a Coordinator table with the additional column that group commit requires.
 
 :::note
 
@@ -226,12 +226,12 @@ The following database-specific CLI arguments have been deprecated. Please use t
 <Tabs groupId="databases" queryString>
   <TabItem value="JDBC_databases" label="JDBC databases" default>
     ```console
-    java -jar scalardb-schema-loader-<VERSION>.jar --jdbc -j <JDBC_URL> -u <USER> -p <PASSWORD> -f <PATH_TO_SCHEMA_FILE>
+    java -jar scalardb-schema-loader-<X.Y.Z>.jar --jdbc -j <JDBC_URL> -u <USER> -p <PASSWORD> -f <PATH_TO_SCHEMA_FILE>
     ```
   </TabItem>
   <TabItem value="DynamoDB" label="DynamoDB">
     ```console
-    java -jar scalardb-schema-loader-<VERSION>.jar --dynamo -u <AWS_ACCESS_KEY_ID> -p <AWS_ACCESS_SECRET_KEY> --region <REGION> -f <PATH_TO_SCHEMA_FILE> [-r BASE_RESOURCE_UNIT]
+    java -jar scalardb-schema-loader-<X.Y.Z>.jar --dynamo -u <AWS_ACCESS_KEY_ID> -p <AWS_ACCESS_SECRET_KEY> --region <REGION> -f <PATH_TO_SCHEMA_FILE> [-r BASE_RESOURCE_UNIT]
     ```
 
     - `<REGION>` should be a string to specify an AWS region like `ap-northeast-1`.
@@ -239,7 +239,7 @@ The following database-specific CLI arguments have been deprecated. Please use t
   </TabItem>
   <TabItem value="Cosmos_DB_for_NoSQL" label="Cosmos DB for NoSQL">
     ```console
-    java -jar scalardb-schema-loader-<VERSION>.jar --cosmos -h <COSMOS_DB_FOR_NOSQL_ACCOUNT_URI> -p <COSMOS_DB_FOR_NOSQL_KEY> -f <PATH_TO_SCHEMA_FILE> [-r BASE_RESOURCE_UNIT]
+    java -jar scalardb-schema-loader-<X.Y.Z>.jar --cosmos -h <COSMOS_DB_FOR_NOSQL_ACCOUNT_URI> -p <COSMOS_DB_FOR_NOSQL_KEY> -f <PATH_TO_SCHEMA_FILE> [-r BASE_RESOURCE_UNIT]
     ```
 
     - `<COSMOS_DB_FOR_NOSQL_KEY>` you can use a primary key or a secondary key.
@@ -247,7 +247,7 @@ The following database-specific CLI arguments have been deprecated. Please use t
   </TabItem>
   <TabItem value="Cassandra" label="Cassandra">
     ```console
-    java -jar scalardb-schema-loader-<VERSION>.jar --cassandra -h <CASSANDRA_IP> [-P <CASSANDRA_PORT>] [-u <CASSANDRA_USER>] [-p <CASSANDRA_PASSWORD>] -f <PATH_TO_SCHEMA_FILE> [-n <NETWORK_STRATEGY>] [-R <REPLICATION_FACTOR>]
+    java -jar scalardb-schema-loader-<X.Y.Z>.jar --cassandra -h <CASSANDRA_IP> [-P <CASSANDRA_PORT>] [-u <CASSANDRA_USER>] [-p <CASSANDRA_PASSWORD>] -f <PATH_TO_SCHEMA_FILE> [-n <NETWORK_STRATEGY>] [-R <REPLICATION_FACTOR>]
     ```
 
     - If `-P <CASSANDRA_PORT>` is not supplied, it defaults to `9042`.
@@ -266,7 +266,7 @@ You can use a command to add new columns to and create or delete a secondary ind
 To add new columns to and create or delete a secondary index for existing tables, run the following command, replacing the contents in the angle brackets as described:
 
 ```console
-java -jar scalardb-schema-loader-<VERSION>.jar --config <PATH_TO_SCALARDB_PROPERTIES_FILE> -f <PATH_TO_SCHEMA_FILE> --alter
+java -jar scalardb-schema-loader-<X.Y.Z>.jar --config <PATH_TO_SCALARDB_PROPERTIES_FILE> -f <PATH_TO_SCHEMA_FILE> --alter
 ```
 
 :::note
@@ -276,22 +276,22 @@ The following database-specific CLI arguments have been deprecated. Please use t
 <Tabs groupId="databases" queryString>
   <TabItem value="JDBC_databases" label="JDBC databases" default>
     ```console
-    java -jar scalardb-schema-loader-<VERSION>.jar --jdbc -j <JDBC_URL> -u <USER> -p <PASSWORD> -f <PATH_TO_SCHEMA_FILE> --alter
+    java -jar scalardb-schema-loader-<X.Y.Z>.jar --jdbc -j <JDBC_URL> -u <USER> -p <PASSWORD> -f <PATH_TO_SCHEMA_FILE> --alter
     ```
   </TabItem>
   <TabItem value="DynamoDB" label="DynamoDB">
     ```console
-    java -jar scalardb-schema-loader-<VERSION>.jar --dynamo -u <AWS_ACCESS_KEY_ID> -p <AWS_ACCESS_SECRET_KEY> --region <REGION> -f <PATH_TO_SCHEMA_FILE> --alter
+    java -jar scalardb-schema-loader-<X.Y.Z>.jar --dynamo -u <AWS_ACCESS_KEY_ID> -p <AWS_ACCESS_SECRET_KEY> --region <REGION> -f <PATH_TO_SCHEMA_FILE> --alter
     ```
   </TabItem>
   <TabItem value="Cosmos_DB_for_NoSQL" label="Cosmos DB for NoSQL">
     ```console
-    java -jar scalardb-schema-loader-<VERSION>.jar --cosmos -h <COSMOS_DB_FOR_NOSQL_ACCOUNT_URI> -p <COSMOS_DB_FOR_NOSQL_KEY> -f <PATH_TO_SCHEMA_FILE> --alter
+    java -jar scalardb-schema-loader-<X.Y.Z>.jar --cosmos -h <COSMOS_DB_FOR_NOSQL_ACCOUNT_URI> -p <COSMOS_DB_FOR_NOSQL_KEY> -f <PATH_TO_SCHEMA_FILE> --alter
     ```
   </TabItem>
   <TabItem value="Cassandra" label="Cassandra">
     ```console
-    java -jar scalardb-schema-loader-<VERSION>.jar --cassandra -h <CASSANDRA_IP> [-P <CASSANDRA_PORT>] [-u <CASSANDRA_USER>] [-p <CASSANDRA_PASSWORD>] -f <PATH_TO_SCHEMA_FILE> --alter
+    java -jar scalardb-schema-loader-<X.Y.Z>.jar --cassandra -h <CASSANDRA_IP> [-P <CASSANDRA_PORT>] [-u <CASSANDRA_USER>] [-p <CASSANDRA_PASSWORD>] -f <PATH_TO_SCHEMA_FILE> --alter
     ```
   </TabItem>
 </Tabs>
@@ -303,7 +303,7 @@ The following database-specific CLI arguments have been deprecated. Please use t
 You can delete tables by using the properties file. To delete tables, run the following command, replacing the contents in the angle brackets as described:
 
 ```console
-java -jar scalardb-schema-loader-<VERSION>.jar --config <PATH_TO_SCALARDB_PROPERTIES_FILE> -f <PATH_TO_SCHEMA_FILE> [--coordinator] -D 
+java -jar scalardb-schema-loader-<X.Y.Z>.jar --config <PATH_TO_SCALARDB_PROPERTIES_FILE> -f <PATH_TO_SCHEMA_FILE> [--coordinator] -D 
 ```
 
 If `--coordinator` is specified, the Coordinator table will be deleted as well.
@@ -315,22 +315,22 @@ The following database-specific CLI arguments have been deprecated. Please use t
 <Tabs groupId="databases" queryString>
   <TabItem value="JDBC_databases" label="JDBC databases" default>
     ```console
-    java -jar scalardb-schema-loader-<VERSION>.jar --jdbc -j <JDBC_URL> -u <USER> -p <PASSWORD> -f <PATH_TO_SCHEMA_FILE> -D
+    java -jar scalardb-schema-loader-<X.Y.Z>.jar --jdbc -j <JDBC_URL> -u <USER> -p <PASSWORD> -f <PATH_TO_SCHEMA_FILE> -D
     ```
   </TabItem>
   <TabItem value="DynamoDB" label="DynamoDB">
     ```console
-    java -jar scalardb-schema-loader-<VERSION>.jar --dynamo -u <AWS_ACCESS_KEY_ID> -p <AWS_ACCESS_SECRET_KEY> --region <REGION> -f <PATH_TO_SCHEMA_FILE> -D
+    java -jar scalardb-schema-loader-<X.Y.Z>.jar --dynamo -u <AWS_ACCESS_KEY_ID> -p <AWS_ACCESS_SECRET_KEY> --region <REGION> -f <PATH_TO_SCHEMA_FILE> -D
     ```
   </TabItem>
   <TabItem value="Cosmos_DB_for_NoSQL" label="Cosmos DB for NoSQL">
     ```console
-    java -jar scalardb-schema-loader-<VERSION>.jar --cosmos -h <COSMOS_DB_FOR_NOSQL_ACCOUNT_URI> -p <COSMOS_DB_FOR_NOSQL_KEY> -f <PATH_TO_SCHEMA_FILE> -D
+    java -jar scalardb-schema-loader-<X.Y.Z>.jar --cosmos -h <COSMOS_DB_FOR_NOSQL_ACCOUNT_URI> -p <COSMOS_DB_FOR_NOSQL_KEY> -f <PATH_TO_SCHEMA_FILE> -D
     ```
   </TabItem>
   <TabItem value="Cassandra" label="Cassandra">
     ```console
-    java -jar scalardb-schema-loader-<VERSION>.jar --cassandra -h <CASSANDRA_IP> [-P <CASSANDRA_PORT>] [-u <CASSANDRA_USER>] [-p <CASSANDRA_PASSWORD>] -f <PATH_TO_SCHEMA_FILE> -D
+    java -jar scalardb-schema-loader-<X.Y.Z>.jar --cassandra -h <CASSANDRA_IP> [-P <CASSANDRA_PORT>] [-u <CASSANDRA_USER>] [-p <CASSANDRA_PASSWORD>] -f <PATH_TO_SCHEMA_FILE> -D
     ```
   </TabItem>
 </Tabs>
@@ -339,22 +339,21 @@ The following database-specific CLI arguments have been deprecated. Please use t
 
 ### Repair tables
 
-You can repair the table metadata of existing tables by using the properties file. To repair table metadata of existing tables, run the following command, replacing the contents in the angle brackets as described:
+You can repair tables by using the properties file. The reason for repairing tables is because they can be in an unknown state, such as a table exists in the underlying storage but not its ScalarDB metadata or vice versa. Repairing the tables, the secondary indexes, and their metadata requires re-creating them if necessary. To repair them, run the following command, replacing the contents in the angle brackets as described:
 
 ```console
-java -jar scalardb-schema-loader-<VERSION>.jar --config <PATH_TO_SCALARDB_PROPERTIES_FILE> -f <PATH_TO_SCHEMA_FILE> [--coordinator] --repair-all
+java -jar scalardb-schema-loader-<X.Y.Z>.jar --config <PATH_TO_SCALARDB_PROPERTIES_FILE> -f <PATH_TO_SCHEMA_FILE> [--coordinator] --repair-all
 ```
 
 :::warning
 
-Before executing this command, you should confirm the following configurations are the same as those that were last applied:
-
-- The schema configuration
-- Whether the [group commit feature for the Coordinator table](api-guide.mdx#group-commit-for-coordinator-table) is enabled or not, if the `--coordinator` option described below is specified
+Before executing this command, you should confirm the schema configuration is the same as the one that was last applied.
 
 :::
 
-If `--coordinator` is specified, the Coordinator table will be repaired as well. In addition, if you're using Cosmos DB for NoSQL, running this command will also repair stored procedures attached to each table.
+If `--coordinator` is specified, the Coordinator table will be repaired as well. If the Coordinator namespace or table doesn't exist, it will be re-created. In addition, if you're using Cosmos DB for NoSQL, running this command will also repair stored procedures attached to each table.
+
+If you enable [group commit](consensus-commit.mdx#group-commit) after creating the Coordinator table, running this command with `--coordinator` also adds the additional column that group commit requires.
 
 :::note
 
@@ -363,22 +362,22 @@ The following database-specific CLI arguments have been deprecated. Please use t
 <Tabs groupId="databases" queryString>
   <TabItem value="JDBC_databases" label="JDBC databases" default>
     ```console
-    java -jar scalardb-schema-loader-<VERSION>.jar --jdbc -j <JDBC_URL> -u <USER> -p <PASSWORD> -f <PATH_TO_SCHEMA_FILE> --repair-all
+    java -jar scalardb-schema-loader-<X.Y.Z>.jar --jdbc -j <JDBC_URL> -u <USER> -p <PASSWORD> -f <PATH_TO_SCHEMA_FILE> --repair-all
     ```
   </TabItem>
   <TabItem value="DynamoDB" label="DynamoDB">
     ```console
-    java -jar scalardb-schema-loader-<VERSION>.jar --dynamo -u <AWS_ACCESS_KEY_ID> -p <AWS_ACCESS_SECRET_KEY> --region <REGION> [--no-backup] -f <PATH_TO_SCHEMA_FILE> --repair-all
+    java -jar scalardb-schema-loader-<X.Y.Z>.jar --dynamo -u <AWS_ACCESS_KEY_ID> -p <AWS_ACCESS_SECRET_KEY> --region <REGION> [--no-backup] -f <PATH_TO_SCHEMA_FILE> --repair-all
     ```
   </TabItem>
   <TabItem value="Cosmos_DB_for_NoSQL" label="Cosmos DB for NoSQL">
     ```console
-    java -jar scalardb-schema-loader-<VERSION>.jar --cosmos -h <COSMOS_DB_FOR_NOSQL_ACCOUNT_URI> -p <COSMOS_DB_FOR_NOSQL_KEY> -f <PATH_TO_SCHEMA_FILE> --repair-all
+    java -jar scalardb-schema-loader-<X.Y.Z>.jar --cosmos -h <COSMOS_DB_FOR_NOSQL_ACCOUNT_URI> -p <COSMOS_DB_FOR_NOSQL_KEY> -f <PATH_TO_SCHEMA_FILE> --repair-all
     ```
   </TabItem>
   <TabItem value="Cassandra" label="Cassandra">
     ```console
-    java -jar scalardb-schema-loader-<VERSION>.jar --cassandra -h <CASSANDRA_IP> [-P <CASSANDRA_PORT>] [-u <CASSANDRA_USER>] [-p <CASSANDRA_PASSWORD>] -f <PATH_TO_SCHEMA_FILE> --repair-all
+    java -jar scalardb-schema-loader-<X.Y.Z>.jar --cassandra -h <CASSANDRA_IP> [-P <CASSANDRA_PORT>] [-u <CASSANDRA_USER>] [-p <CASSANDRA_PASSWORD>] -f <PATH_TO_SCHEMA_FILE> --repair-all
     ```
   </TabItem>
 </Tabs>
@@ -607,11 +606,11 @@ Currently, when using transaction metadata decoupling, the following operations 
 
 ## Use Schema Loader in your application
 
-You can check the version of Schema Loader from the [Maven Central Repository](https://mvnrepository.com/artifact/com.scalar-labs/scalardb-schema-loader). For example in Gradle, you can add the following dependency to your `build.gradle` file, replacing `<VERSION>` with the version of Schema Loader that you want to use:
+You can check the version of Schema Loader from the [Maven Central Repository](https://mvnrepository.com/artifact/com.scalar-labs/scalardb-schema-loader). For example in Gradle, you can add the following dependency to your `build.gradle` file, replacing `<X.Y.Z>` with the version of Schema Loader that you want to use:
 
 ```gradle
 dependencies {
-    implementation 'com.scalar-labs:scalardb-schema-loader:<VERSION>'
+    implementation 'com.scalar-labs:scalardb-schema-loader:<X.Y.Z>'
 }
 ```
 
@@ -645,7 +644,7 @@ public class SchemaLoaderSample {
     indexCreationOptions.put(DynamoAdmin.NO_SCALING, "true");
 
     Map<String, String> tableReparationOptions = new HashMap<>();
-    indexCreationOptions.put(DynamoAdmin.NO_BACKUP, "true");
+    tableReparationOptions.put(DynamoAdmin.NO_BACKUP, "true");
 
     // Create tables.
     SchemaLoader.load(configFilePath, schemaFilePath, tableCreationOptions, createCoordinatorTables);

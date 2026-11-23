@@ -9,6 +9,12 @@ displayed_sidebar: docsEnglish
 import WarningLicenseKeyContact from '../../components/_warning-license-key-contact.mdx';
 import JDKVersions from '../../components/_prerequisites-jdk-versions.mdx';
 
+:::warning Deprecation notice
+
+The two-phase commit (2PC) interface is deprecated as of ScalarDB 3.19 and will be removed in a future release.
+
+:::
+
 This tutorial describes how to create a sample Spring Boot application for microservice transactions by using Spring Data JDBC for ScalarDB.
 
 For details about these features, see [Two-phase Commit Transactions](../../two-phase-commit-transactions.mdx) and [Guide of Spring Data JDBC for ScalarDB](../../scalardb-sql/spring-data-guide.mdx).
@@ -139,7 +145,7 @@ scalar.db.cluster.node.licensing.license_key=
 scalar.db.cluster.node.licensing.license_check_cert_pem=
 ```
 
-- `scalar.db.storage`: `cassandra` is specified since this servcise uses only Cassandra as an underlying database.
+- `scalar.db.storage`: `cassandra` is specified since this service uses only Cassandra as an underlying database.
 - `scalar.db.contact_points`: This configuration specifies the contact points (e.g., host) for connecting to Cassandra.
 - `scalar.db.username`: This configuration specifies the username for connecting to Cassandra.
 - `scalar.db.password`: This configuration specifies the password for connecting to Cassandra.
@@ -193,18 +199,18 @@ To apply the schema, go to the [ScalarDB Releases](https://github.com/scalar-lab
 
 #### MySQL
 
-To load the schema for [`schema-for-customer-service.sql`](https://github.com/scalar-labs/scalardb-samples/blob/main/spring-data-microservice-transaction-sample/schema-for-customer-service.sql) into MySQL, run the following command, replacing `<VERSION>` with the version of the ScalarDB Schema Loader that you downloaded:
+To load the schema for [`schema-for-customer-service.sql`](https://github.com/scalar-labs/scalardb-samples/blob/main/spring-data-microservice-transaction-sample/schema-for-customer-service.sql) into MySQL, run the following command, replacing `<X.Y.Z>` with the version of the SQL CLI tool that you downloaded:
 
 ```console
-java -jar scalardb-cluster-sql-cli-<VERSION>-all.jar --config scalardb-cluster-node-for-customer-service-client.properties --file schema-for-customer-service.sql
+java -jar scalardb-cluster-sql-cli-<X.Y.Z>-all.jar --config scalardb-cluster-node-for-customer-service-client.properties --file schema-for-customer-service.sql
 ```
 
 #### Cassandra
 
-To load the schema for [`schema-for-order-service.sql`](https://github.com/scalar-labs/scalardb-samples/blob/main/spring-data-microservice-transaction-sample/schema-for-order-service.sql) into Cassandra, run the following command, replacing `<VERSION>` with the version of the ScalarDB Schema Loader that you downloaded:
+To load the schema for [`schema-for-order-service.sql`](https://github.com/scalar-labs/scalardb-samples/blob/main/spring-data-microservice-transaction-sample/schema-for-order-service.sql) into Cassandra, run the following command, replacing `<X.Y.Z>` with the version of the SQL CLI tool that you downloaded:
 
 ```console
-java -jar scalardb-cluster-sql-cli-<VERSION>-all.jar --config scalardb-cluster-node-for-order-service-client.properties --file schema-for-order-service.sql
+java -jar scalardb-cluster-sql-cli-<X.Y.Z>-all.jar --config scalardb-cluster-node-for-order-service-client.properties --file schema-for-order-service.sql
 ```
 
 #### Schema details

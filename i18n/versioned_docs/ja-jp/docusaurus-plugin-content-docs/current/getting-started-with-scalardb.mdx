@@ -55,11 +55,11 @@ ScalarDB がサポートするデータベースの一覧については、[デ�
 
 ## データベーススキーマをロードする
 
-アプリケーションでデータベーススキーマ (データを整理する方法) を定義する必要があります。サポートされているデータ型の詳細については、[データベースアダプター](database-adapters.mdx)を参照してください。
+アプリケーションでデータベーススキーマ (データを整理する方法) を定義する必要があります。サポートされているデータ型の詳細については、[データベースアダプターについて](database-adapters.mdx)を参照してください。
 
 このチュートリアルでは、**schema.json** というファイルが `scalardb-samples/scalardb-sample` ディレクトリに既に存在します。スキーマを適用するには、[`scalardb` Releases](https://github.com/scalar-labs/scalardb/releases) ページに移動し、使用している ScalarDB のバージョンに一致する ScalarDB Schema Loader を `scalardb-samples/scalardb-sample` ディレクトリにダウンロードします。
 
-次に、データベースに基づいて、`<VERSION>` をダウンロードした ScalarDB Schema Loader のバージョンに置き換えて、次のコマンドを実行します。
+次に、データベースに基づいて、`<X.Y.Z>` をダウンロードした ScalarDB Schema Loader のバージョンに置き換えて、次のコマンドを実行します。
 
 <LoadSchemaTabs />
 
@@ -156,7 +156,7 @@ ScalarDB がサポートするデータベースの一覧については、[デ�
 ./gradlew run --args="GetOrder <ORDER_ID_UUID>"
 ```
 
-`order_id` と `timestamp` の UUID が異なる、以下のような出力が表示されます。
+`order_id` の UUID と `timestamp` の値が異なる、以下のような出力が表示されます。
 
 ```console
 ...
@@ -188,7 +188,7 @@ ScalarDB がサポートするデータベースの一覧については、[デ�
 ./gradlew run --args="GetOrders 1"
 ```
 
-`order_id` と `timestamp` の UUID が異なる以下のような出力が表示されます。これは、顧客 ID `1` のすべての注文履歴をタイムスタンプの降順で表示します。
+`order_id` の UUID と `timestamp` の値が異なる以下のような出力が表示されます。これは、顧客 ID `1` のすべての注文履歴を表示します。
 
 ```console
 ...

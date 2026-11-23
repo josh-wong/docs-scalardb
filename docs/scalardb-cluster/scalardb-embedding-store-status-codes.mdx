@@ -1,7 +1,7 @@
 ---
 tags:
   - Enterprise Premium
-  - Private Preview
+  - Public Preview
 displayed_sidebar: docsEnglish
 ---
 
@@ -49,30 +49,6 @@ The embedding store is not found. Store: %s
 
 ```markdown
 The embedding model is not found. Model: %s
-```
-
-### `DB-EMBEDDING-10005`
-
-**Message**
-
-```markdown
-The property 'scalar.db.embedding.client.contact_points' must not be empty
-```
-
-### `DB-EMBEDDING-10006`
-
-**Message**
-
-```markdown
-The property 'scalar.db.embedding.client.contact_points' must be prefixed with 'indirect:' or 'direct-kubernetes:'
-```
-
-### `DB-EMBEDDING-10007`
-
-**Message**
-
-```markdown
-The format of the property 'scalar.db.embedding.client.contact_points' for direct-kubernetes client mode is 'direct-kubernetes:<NAMESPACE_NAME>/<ENDPOINT_NAME>' or 'direct-kubernetes:<ENDPOINT_NAME>'
 ```
 
 ### `DB-EMBEDDING-10008`
@@ -145,4 +121,11 @@ Unsupported metadata value type. Type: %s
 
 ```markdown
 The metadata value is not set
+```
+### `DB-EMBEDDING-10017`
+
+**Message**
+
+```markdown
+Unsupported filter type. Type: %s
 ```

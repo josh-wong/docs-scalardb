@@ -9,14 +9,11 @@ displayed_sidebar: docsEnglish
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import StorageSetupTabs from '../components/_getting-started-setup-storage.mdx';
+import WarningLicenseKeyContact from '../components/_warning-license-key-contact.mdx';
 
 This guide explains how to run non-transactional storage operations through the SQL interface for ScalarDB Cluster.
 
-:::warning
-
-You need to have a license key (trial license or commercial license) for ScalarDB Cluster. If you don't have a license key, please [contact us](https://www.scalar-labs.com/contact).
-
-:::
+<WarningLicenseKeyContact product="ScalarDB Cluster" />
 
 ## Preparation
 
@@ -86,7 +83,7 @@ docker compose up -d scalardb-cluster-node
 
 ScalarDB has its own data model and schema that maps to the implementation-specific data model and schema.
 
-- **Need to create a database schema?** See [SQL CLI](developer-guide-for-scalardb-cluster-with-java-api.mdx#sql-cli).
+- **Need to create a database schema?** See [SQL CLI](developer-guide-for-scalardb-cluster-with-java-api.mdx#scalardb-cluster-sql-cli).
 - **Need to import an existing database?** See [Importing Existing Tables to ScalarDB by Using ScalarDB Schema Loader](../schema-loader-import.mdx).
 
 Also, for a list of supported DDLs, see [ScalarDB SQL Grammar](../scalardb-sql/grammar.mdx).
@@ -114,29 +111,29 @@ ScalarDB Cluster Data Loader is a utility for importing and exporting data with 
 
     <Tabs groupId="build_tools" queryString>
       <TabItem value="Gradle" label="Gradle" default>
-        To add the build dependency for the ScalarDB JDBC driver by using Gradle, add the following to `build.gradle` in your application:
+        To add the build dependency for the ScalarDB JDBC driver by using Gradle, add the following to `build.gradle` in your application, replacing `<X.Y.Z>` with the versions of the ScalarDB JDBC driver and the ScalarDB Cluster Java Client SDK that you want to use:
 
         ```gradle
         dependencies {
-            implementation 'com.scalar-labs:scalardb-sql-jdbc:3.18.0'
-            implementation 'com.scalar-labs:scalardb-cluster-java-client-sdk:3.18.0'
+            implementation 'com.scalar-labs:scalardb-sql-jdbc:<X.Y.Z>'
+            implementation 'com.scalar-labs:scalardb-cluster-java-client-sdk:<X.Y.Z>'
         }
         ```
       </TabItem>
       <TabItem value="Maven" label="Maven">
-        To add the build dependency for the ScalarDB SQL API by using Maven, add the following to `pom.xml` in your application:
+        To add the build dependency for the ScalarDB JDBC driver by using Maven, add the following to `pom.xml` in your application, replacing `<X.Y.Z>` with the versions of the ScalarDB JDBC driver and the ScalarDB Cluster Java Client SDK that you want to use:
 
         ```xml
         <dependencies>
             <dependency>
                 <groupId>com.scalar-labs</groupId>
                 <artifactId>scalardb-sql-jdbc</artifactId>
-                <version>3.18.0</version>
+                <version><X.Y.Z></version>
             </dependency>
             <dependency>
                 <groupId>com.scalar-labs</groupId>
                 <artifactId>scalardb-cluster-java-client-sdk</artifactId>
-                <version>3.18.0</version>
+                <version><X.Y.Z></version>
             </dependency>
         </dependencies>
         ```
@@ -179,29 +176,29 @@ The following limitations apply to non-transactional storage operations:
 
     <Tabs groupId="build_tools" queryString>
       <TabItem value="Gradle" label="Gradle" default>
-        To add the build dependency for the ScalarDB SQL API by using Gradle, add the following to `build.gradle` in your application:
+        To add the build dependency for the ScalarDB SQL API by using Gradle, add the following to `build.gradle` in your application, replacing `<X.Y.Z>` with the versions of the ScalarDB SQL API and the ScalarDB Cluster Java Client SDK that you want to use:
 
         ```gradle
         dependencies {
-            implementation 'com.scalar-labs:scalardb-sql:3.18.0'
-            implementation 'com.scalar-labs:scalardb-cluster-java-client-sdk:3.18.0'
+            implementation 'com.scalar-labs:scalardb-sql:<X.Y.Z>'
+            implementation 'com.scalar-labs:scalardb-cluster-java-client-sdk:<X.Y.Z>'
         }
         ```
       </TabItem>
       <TabItem value="Maven" label="Maven">
-        To add the build dependency for the ScalarDB SQL API by using Maven, add the following to `pom.xml` in your application:
+        To add the build dependency for the ScalarDB SQL API by using Maven, add the following to `pom.xml` in your application, replacing `<X.Y.Z>` with the versions of the ScalarDB SQL API and the ScalarDB Cluster Java Client SDK that you want to use:
 
         ```xml
         <dependencies>
             <dependency>
                 <groupId>com.scalar-labs</groupId>
                 <artifactId>scalardb-sql</artifactId>
-                <version>3.18.0</version>
+                <version><X.Y.Z></version>
             </dependency>
             <dependency>
                 <groupId>com.scalar-labs</groupId>
                 <artifactId>scalardb-cluster-java-client-sdk</artifactId>
-                <version>3.18.0</version>
+                <version><X.Y.Z></version>
             </dependency>
         </dependencies>
         ```
@@ -229,7 +226,7 @@ The following limitations apply to non-transactional storage operations:
 
     <h3>Learn more</h3>
 
-    - [Javadoc](https://javadoc.io/doc/com.scalar-labs/scalardb-sql/3.18.0/index.html)
+    - [Javadoc](https://javadoc.io/doc/com.scalar-labs/scalardb-sql/3.20.1/index.html)
 
   </TabItem>
 </Tabs>

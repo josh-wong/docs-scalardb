@@ -1,7 +1,7 @@
 ---
 tags:
   - Enterprise Premium Option
-  - Private Preview
+  - Public Preview
 displayed_sidebar: docsEnglish
 ---
 
@@ -395,6 +395,54 @@ The user does not exist. Username: %s
 
 ```markdown
 The table already exists. Table: %s
+```
+
+### `DB-ABAC-10047`
+
+**Message**
+
+```markdown
+The dynamic ABAC tag restriction is not allowed. The user has no tag for the policy. Policy: %s
+```
+
+### `DB-ABAC-10048`
+
+**Message**
+
+```markdown
+The dynamic ABAC tag level is not allowed. The requested level exceeds the user's level. Policy: %s; Field: %s; Requested level: %s; User level: %s
+```
+
+### `DB-ABAC-10049`
+
+**Message**
+
+```markdown
+The dynamic ABAC tag compartment is not allowed. The requested compartments are not a subset of the user's compartments. Policy: %s; Field: %s; Requested: %s; Allowed: %s
+```
+
+### `DB-ABAC-10050`
+
+**Message**
+
+```markdown
+The dynamic ABAC tag group is not allowed. The requested group is not accessible from the user's groups. Policy: %s; Field: %s; Group: %s
+```
+
+### `DB-ABAC-10051`
+
+**Message**
+
+```markdown
+The dynamic ABAC tag level is invalid. The requested level exceeds the max level in the claim. Policy: %s; Field: %s; Level: %s; Max level: %s
+```
+
+### `DB-ABAC-10052`
+
+**Message**
+
+```markdown
+The dynamic ABAC tag is invalid. '%s' %s is not a subset of '%s' %s. Policy: %s; Category: %s
 ```
 
 ## `DB-ABAC-2xxxx` status codes

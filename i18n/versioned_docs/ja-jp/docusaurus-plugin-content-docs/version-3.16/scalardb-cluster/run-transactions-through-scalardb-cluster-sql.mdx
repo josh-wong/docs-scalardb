@@ -10,16 +10,13 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import StorageSetupTabs from '../components/_getting-started-setup-storage.mdx';
+import WarningLicenseKeyContact from '../components/_warning-license-key-contact.mdx';
 
 <TranslationBanner />
 
 このガイドでは、ScalarDB プロパティファイルを設定する方法と、ScalarDB Cluster SQL を使用して1フェーズまたは2フェーズのコミットインターフェイスを介してトランザクションを実行するためのスキーマを作成する方法について説明します。
 
-:::warning
-
-ScalarDB Cluster のライセンスキー (試用ライセンスまたは商用ライセンス) が必要です。ライセンスキーをお持ちでない場合は、[お問い合わせ](https://www.scalar-labs.com/contact)ください。
-
-:::
+<WarningLicenseKeyContact product="ScalarDB Cluster" />
 
 ## 準備
 
@@ -81,7 +78,7 @@ docker compose up -d scalardb-cluster-node
 
 ScalarDB には、実装固有のデータモデルとスキーマにマップされる独自のデータモデルとスキーマがあります。
 
-- **データベーススキーマを作成する必要がありますか?** [クラスター用 Schema Loader](developer-guide-for-scalardb-cluster-with-java-api.mdx#クラスター用-schema-loader) を参照してください。
+- **データベーススキーマを作成する必要がありますか?** [SQL CLI](developer-guide-for-scalardb-cluster-with-java-api.mdx#scalardb-cluster-sql-cli) を参照してください。
 - **既存のデータベースをインポートする必要がありますか?** [ScalarDB Schema Loader を使用して既存のテーブルを ScalarDB にインポートする](../schema-loader-import.mdx)を参照してください。
 
 ## 必要に応じて初期データをロードする
@@ -109,7 +106,7 @@ Data Loader は現在 ScalarDB Core 上に構築されているため、バッ�
 
 :::note
 
-2フェーズコミットインターフェースでトランザクションを実行する方法に関するドキュメントは近日公開予定です。
+JDBC における 2PC インターフェースのサポートは ScalarDB 3.19 以降、非推奨となり、将来のリリースで削除される予定です。したがって、追加のドキュメントは予定されていません。
 
 :::
   </TabItem>
@@ -120,7 +117,7 @@ Data Loader は現在 ScalarDB Core 上に構築されているため、バッ�
 
 :::note
 
-2フェーズコミットインターフェースでトランザクションを実行する方法に関するドキュメントは近日公開予定です。
+Java における 2PC インターフェースのサポートは ScalarDB 3.19 以降、非推奨となり、将来のリリースで削除される予定です。したがって、追加のドキュメントは予定されていません。
 
 :::
 
@@ -133,6 +130,12 @@ Data Loader は現在 ScalarDB Core 上に構築されているため、バッ�
   <TabItem value="NET_LINQ" label=".NET (LINQ)">
     <h3>1フェーズまたは2フェーズコミットインターフェイス</h3>
 
+:::warning 非推奨のお知らせ
+
+2フェーズコミット (2PC) インターフェースは、ScalarDB 3.19 以降、非推奨となり、将来のリリースで削除される予定です。
+
+:::
+
     1フェーズまたは2フェーズコミットインターフェイスを使用してトランザクションを実行する方法の詳細については、[ScalarDB Cluster .NET Client SDK での LINQ をはじめよう](../scalardb-cluster-dotnet-client-sdk/getting-started-with-linq.mdx#トランザクションの管理)を参照してください。
   </TabItem>
   <TabItem value="NET_SQL" label=".NET (SQL)">
@@ -142,7 +145,7 @@ Data Loader は現在 ScalarDB Core 上に構築されているため、バッ�
 
 :::note
 
-2フェーズコミットインターフェースでトランザクションを実行する方法に関するドキュメントは近日公開予定です。今のところは、[ScalarDB Cluster .NET Client SDK の2フェーズコミットインターフェイスを使用した分散トランザクションをはじめよう](../scalardb-cluster-dotnet-client-sdk/getting-started-with-two-phase-commit-transactions.mdx) を参照してください。
+.NET (SQL) における 2PC インターフェースのサポートは ScalarDB 3.19 以降、非推奨となり、将来のリリースで削除される予定です。したがって、追加のドキュメントは予定されていません。
 
 :::
   </TabItem>

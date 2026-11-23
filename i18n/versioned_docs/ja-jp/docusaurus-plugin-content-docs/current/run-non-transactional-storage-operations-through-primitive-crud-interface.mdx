@@ -12,26 +12,26 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 
 このページでは、プリミティブ CRUD インターフェース (Storage API とも呼ばれる) を通じて非トランザクションストレージ操作を実行する方法について説明します。このガイドでは、読者が ScalarDB について高度な知識を持っていることを前提としています。
 
-既存のストレージおよびデータベースシステム上でストレージに依存しない、またはデータベースに依存しない ACID トランザクションを実現するためのキーの1つは、ScalarDB が提供するストレージ抽象化機能です。ストレージ抽象化は、[データモデル](design.mdx#データモデル) と、データモデルに基づいて操作を発行する API (Storage API) を定義します。
+既存のストレージおよびデータベースシステム上でストレージに依存しない、またはデータベースに依存しない ACID トランザクションを実現するためのキーの1つは、ScalarDB が提供するストレージ抽象化機能です。ストレージ抽象化は、[データモデル](./data-modeling.mdx)と、データモデルに基づいて操作を発行する API (Storage API) を定義します。
 
-ほとんどの場合、[Transactional API](api-guide.mdx#transactional-api) を使用することになりますが、別のオプションとして Storage API を使用することもできます。
+ほとんどの場合、[Transaction API](api-guide.mdx#transaction-api) を使用することになりますが、別のオプションとして Storage API を使用することもできます。
 
 Storage API を使用する利点は次のとおりです。
 
-- トランザクション API と同様に、基盤となるストレージ実装についてあまり気にせずにアプリケーションコードを作成できます。
+- Transaction API と同様に、基盤となるストレージ実装についてあまり気にせずにアプリケーションコードを作成できます。
 - アプリケーション内の一部のデータに対してトランザクションが必要ない場合は、Storage API を使用してトランザクションを部分的に回避し、実行を高速化できます。
 
 :::warning
 
-ストレージ API を直接使用したり、トランザクション API とストレージ API を混在させたりした場合、予期しない動作が発生する可能性があります。たとえば、ストレージ API はトランザクション機能を提供できないため、操作の実行時に障害が発生すると、API によって異常やデータの不整合が発生する可能性があります。
+Storage API を直接使用したり、Transaction API と Storage API を混在させたりした場合、予期しない動作が発生する可能性があります。たとえば、Storage API はトランザクション機能を提供できないため、操作の実行時に障害が発生すると、API によって異常やデータの不整合が発生する可能性があります。
 
-したがって、ストレージ API の使用には *非常に* 注意し、何をしているのかを正確に理解している場合にのみ使用してください。
+したがって、Storage API の使用には *非常に* 注意し、何をしているのかを正確に理解している場合にのみ使用してください。
 
 :::
 
-## ストレージ API の例
+## Storage API の例
 
-このセクションでは、基本的な電子マネーアプリケーションでストレージ API を使用する方法について説明します。
+このセクションでは、基本的な電子マネーアプリケーションで Storage API を使用する方法について説明します。
 
 :::warning
 
@@ -43,11 +43,11 @@ Storage API を使用する利点は次のとおりです。
 
 開始する前に、[ScalarDB をはじめよう](getting-started-with-scalardb.mdx) で説明されているのと同じ方法で ScalarDB を設定する必要があります。
 
-これを念頭に置いて、このストレージ API の例では、設定ファイル `scalardb.properties` が存在することを前提としています。
+これを念頭に置いて、この Storage API の例では、設定ファイル `scalardb.properties` が存在することを前提としています。
 
 ### データベーススキーマの設定
 
-アプリケーションでデータベーススキーマ (データを整理する方法) を定義する必要があります。サポートされているデータ型の詳細については、[データベースアダプター](database-adapters.mdx)を参照してください。
+アプリケーションでデータベーススキーマ (データを整理する方法) を定義する必要があります。サポートされているデータ型の詳細については、[データベースアダプターについて](database-adapters.mdx)を参照してください。
 
 この例では、`scalardb/docs/getting-started` ディレクトリに `emoney-storage.json` という名前のファイルを作成します。次に、次の JSON コードを追加してスキーマを定義します。
 
@@ -75,10 +75,10 @@ Storage API を使用する利点は次のとおりです。
 
 スキーマを適用するには、[ScalarDB Releases](https://github.com/scalar-labs/scalardb/releases) ページに移動し、使用している ScalarDB のバージョンに一致する ScalarDB Schema Loader を `getting-started` フォルダーにダウンロードします。
 
-次に、`<VERSION>` をダウンロードした ScalarDB Schema Loader のバージョンに置き換えて、次のコマンドを実行します。
+次に、`<X.Y.Z>` をダウンロードした ScalarDB Schema Loader のバージョンに置き換えて、次のコマンドを実行します。
 
 ```console
-java -jar scalardb-schema-loader-<VERSION>.jar --config scalardb.properties -f emoney-storage.json
+java -jar scalardb-schema-loader-<X.Y.Z>.jar --config scalardb.properties -f emoney-storage.json
 ```
 
 ### サンプルコード
@@ -202,11 +202,11 @@ public class ElectronicMoney {
 }
 ```
 
-## ストレージ API ガイド
+## Storage API ガイド
 
-ストレージ API は、管理 API と CRUD API で設定されています。
+Storage API は、Administrative API と CRUD API で構成されています。
 
-### 管理 API
+### Administrative API
 
 このセクションで説明するように、管理操作をプログラムで実行できます。
 
@@ -276,7 +276,7 @@ TableMetadata tableMetadata =
         .build();
 ```
 
-ScalarDB のデータモデルの詳細については、[データモデル](design.mdx#データモデル)を参照してください。
+ScalarDB のデータモデルの詳細については、[データをモデル化する](./data-modeling.mdx)を参照してください。
 
 次に、次のようにテーブルを作成します。
 
@@ -407,18 +407,6 @@ Set<String> tables = admin.getNamespaceTableNames("ns");
 TableMetadata tableMetadata = admin.getTableMetadata("ns", "tbl");
 ```
 
-#### 名前空間を修復する
-
-名前空間が不明な状態の場合 (名前空間が基盤となるストレージに存在するが ScalarDB メタデータが存在しない、またはその逆)、このメソッドは必要に応じて名前空間とそのメタデータを再作成します。
-
-名前空間は次のように修復できます。
-
-```java
-// Repair the namespace "ns" with options.
-Map<String, String> options = ...;
-    admin.repairNamespace("ns", options);
-```
-
 #### テーブルを修復する
 
 テーブルが不明な状態の場合 (テーブルは基盤となるストレージに存在するが ScalarDB メタデータは存在しない、またはその逆)、このメソッドは必要に応じてテーブル、そのセカンダリインデックス、およびそのメタデータを再作成します。
@@ -433,16 +421,6 @@ TableMetadata tableMetadata =
         .build();
 Map<String, String> options = ...;
 admin.repairTable("ns", "tbl", tableMetadata, options);
-```
-
-#### 最新の ScalarDB API をサポートするように環境をアップグレードする
-
-ScalarDB API の最新バージョンをサポートするように ScalarDB 環境をアップグレードできます。通常、リリースノートに記載されているように、アプリケーション環境が使用する ScalarDB バージョンを更新した後、このメソッドを実行する必要があります。
-
-```java
-// Upgrade the ScalarDB environment.
-Map<String, String> options = ...;
-admin.upgrade(options);
 ```
 
 ### CRUD 操作を実装する

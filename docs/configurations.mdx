@@ -315,13 +315,13 @@ The following properties have been removed and will be ignored if set. If these 
     <h4>`jdbc.mysql.variable_key_column_size`</h4>
 
     - **Field:** `scalar.db.jdbc.mysql.variable_key_column_size`
-    - **Description:** Column size for TEXT and BLOB columns in MySQL when they are used as a primary key or secondary key. Minimum 64 bytes.
+    - **Description:** Column size for `TEXT` and `BLOB` columns in MySQL when they are used as a primary key or secondary key. Minimum 64 bytes.
     - **Default value:** `128`
 
     <h4>`jdbc.oracle.variable_key_column_size`</h4>
 
     - **Field:** `scalar.db.jdbc.oracle.variable_key_column_size`
-    - **Description:** Column size for TEXT and BLOB columns in Oracle when they are used as a primary key or secondary key. Minimum 64 bytes.
+    - **Description:** Column size for `TEXT` and `BLOB` columns in Oracle when they are used as a primary key or secondary key. Minimum 64 bytes.
     - **Default value:** `128`
 
     <h4>`jdbc.oracle.time_column.default_date_component`</h4>
@@ -333,19 +333,19 @@ The following properties have been removed and will be ignored if set. If these 
     <h4>`jdbc.db2.variable_key_column_size`</h4>
 
     - **Field:** `scalar.db.jdbc.db2.variable_key_column_size`
-    - **Description:** Column size for TEXT and BLOB columns in IBM Db2 when they are used as a primary key or secondary key. Minimum 64 bytes.
+    - **Description:** Column size for `TEXT` and `BLOB` columns in IBM Db2 when they are used as a primary key or secondary key. Minimum 64 bytes.
     - **Default value:** `128`
 
     <h4>`jdbc.db2.time_column.default_date_component`</h4>
 
     - **Field:** `scalar.db.jdbc.db2.time_column.default_date_component`
-    - **Description:** Value of the date component used for storing `TIME` data in IBM Db2. Since the IBM Db2 TIMESTAMP type is used to store ScalarDB `TIME` type data because it provides fractional-second precision, ScalarDB stores `TIME` data with the same date component value for ease of comparison and sorting.
+    - **Description:** Value of the date component used for storing `TIME` data in IBM Db2. Since the IBM Db2 `TIMESTAMP` type is used to store ScalarDB `TIME` type data because it provides fractional-second precision, ScalarDB stores `TIME` data with the same date component value for ease of comparison and sorting.
     - **Default value:** `1970-01-01`
 
     <h4>`jdbc.spanner.time_column.default_date_component`</h4>
 
     - **Field:** `scalar.db.jdbc.spanner.time_column.default_date_component`
-    - **Description:** Value of the date component used for storing `TIME` data in Spanner. Because Spanner's PostgreSQL dialect has no native TIME type, ScalarDB stores `TIME` data as Spanner `TIMESTAMP WITH TIME ZONE` data with a fixed date component to enable comparison and sorting.
+    - **Description:** Value of the date component used for storing `TIME` data in Spanner. Because Spanner's PostgreSQL dialect has no native `time` type, ScalarDB stores `TIME` data as Spanner `timestamp with time zone` data with a fixed date component to enable comparison and sorting.
     - **Default value:** `1970-01-01`
 
 :::note
@@ -355,10 +355,10 @@ The following properties have been removed and will be ignored if set. If these 
 If you're using SQLite3 as a JDBC database, you must set `scalar.db.contact_points` as follows:
 
 ```properties
-scalar.db.contact_points=jdbc:sqlite:<SQLITE_DB_FILE_PATH>?busy_timeout=10000
+scalar.db.contact_points=jdbc:sqlite:<SQLITE_DB_FILE_PATH>?busy_timeout=10000&journal_mode=WAL
 ```
 
-Unlike other JDBC databases, [SQLite3 doesn't fully support concurrent access](https://www.sqlite.org/lang_transaction.html). To avoid frequent errors caused internally by [`SQLITE_BUSY`](https://www.sqlite.org/rescode.html#busy), setting a [`busy_timeout`](https://www.sqlite.org/c3ref/busy_timeout.html) parameter is recommended.
+Unlike other JDBC databases, [SQLite3 doesn't fully support concurrent access](https://www.sqlite.org/lang_transaction.html). To avoid frequent errors caused internally by [`SQLITE_BUSY`](https://www.sqlite.org/rescode.html#busy), set a [`busy_timeout`](https://www.sqlite.org/c3ref/busy_timeout.html) parameter. Also set [`journal_mode=WAL`](https://www.sqlite.org/wal.html) to enable write-ahead logging (WAL), which lets a reader and a writer run at the same time and reduces lock contention. Keep the `busy_timeout` parameter set as well because SQLite3 still serializes writers in WAL mode.
 
 **YugabyteDB**
 
@@ -392,6 +392,46 @@ scalar.db.contact_points=jdbc:cloudspanner:/projects/<PROJECT_ID>/instances/<INS
 scalar.db.username=
 scalar.db.password=<content-of-service-account-key.json>
 ```
+
+**Amazon Aurora**
+
+If you're using Amazon Aurora as a JDBC database, you can add the `jdbc:aws-wrapper:` prefix to `scalar.db.contact_points` to connect through the [AWS Advanced JDBC Wrapper](https://github.com/aws/aws-advanced-jdbc-wrapper). The wrapper discovers the cluster topology and reconnects to the new writer after a failover instead of waiting for DNS to propagate. ScalarDB bundles the wrapper, so you don't need to add any JAR files.
+
+For Aurora PostgreSQL, specify the cluster endpoint as follows:
+
+```properties
+scalar.db.storage=jdbc
+scalar.db.contact_points=jdbc:aws-wrapper:postgresql://<CLUSTER_ENDPOINT>:5432/<DATABASE_NAME>
+scalar.db.username=<USERNAME>
+scalar.db.password=<PASSWORD>
+```
+
+For Aurora MySQL, specify the cluster endpoint as follows:
+
+```properties
+scalar.db.storage=jdbc
+scalar.db.contact_points=jdbc:aws-wrapper:mysql://<CLUSTER_ENDPOINT>:3306/<DATABASE_NAME>
+scalar.db.username=<USERNAME>
+scalar.db.password=<PASSWORD>
+```
+
+ScalarDB supports the prefix for Aurora PostgreSQL and Aurora MySQL only. If you use it with any other database, ScalarDB fails to start.
+
+To configure the wrapper, add its parameters to the query string of the connection URL. Aside from the Aurora MySQL parameters described below, ScalarDB sets no defaults of its own, so the wrapper's own defaults apply. For example, to shorten the failover timeout:
+
+```properties
+scalar.db.contact_points=jdbc:aws-wrapper:postgresql://<CLUSTER_ENDPOINT>:5432/<DATABASE_NAME>?failoverTimeoutMs=60000
+```
+
+For Aurora MySQL, ScalarDB adds `permitMysqlScheme=true` and `wrapperTargetDriverDialect=mariadb-connector-j-3` to the URL automatically, because ScalarDB connects to MySQL through MariaDB Connector/J. If you set either parameter yourself, ScalarDB uses your value.
+
+If a failover happens while `commit()` is running, ScalarDB throws `UnknownTransactionStatusException`. Check whether the transaction was applied before you retry it. A failover during a CRUD operation throws `CrudException`, which you can handle as usual. For details, see [How to handle exceptions](./api-guide.mdx#how-to-handle-exceptions).
+
+This support does not cover the following:
+
+- **IAM database authentication and Secrets Manager integration:** The wrapper's plugins for these require additional JAR files that ScalarDB doesn't bundle.
+- **Read-write splitting:** ScalarDB doesn't route read operations to reader instances.
+- **Configurations other than Aurora:** ScalarDB doesn't support non-Aurora RDS deployments, or engines other than PostgreSQL and MySQL, through the wrapper. ScalarDB doesn't check whether the endpoint belongs to an Aurora cluster, so a non-Aurora RDS deployment starts without an error.
 
 :::
 
@@ -723,13 +763,19 @@ The following are additional configurations available for ScalarDB.
 ### `active_transaction_management.expiration_time_millis`
 
 - **Field:** `scalar.db.active_transaction_management.expiration_time_millis`
-- **Description:** ScalarDB maintains in-progress transactions, which can be resumed by using a transaction ID. This process expires transactions that have been idle for an extended period to prevent resource leaks. This setting specifies the expiration time of this transaction management feature in milliseconds.
+- **Description:** ScalarDB maintains in-progress transactions, which can be resumed by using a transaction ID. This process expires transactions that have been idle for an extended period to prevent resource leaks. This setting specifies the expiration time of this transaction management feature in milliseconds. The idle time of a transaction is reset each time an operation is performed on the transaction, so a transaction that keeps making progress does not expire. When a transaction expires, ScalarDB rolls back the transaction, and resuming the transaction by using the `resume()` method throws `TransactionNotFoundException`.
 - **Default value:** `-1` (no expiration)
+
+### `active_transaction_management.max_active_transactions`
+
+- **Field:** `scalar.db.active_transaction_management.max_active_transactions`
+- **Description:** Specifies the maximum number of in-progress transactions that ScalarDB maintains for resumption. When the number of in-progress transactions exceeds this value, ScalarDB reclaims one of the transactions that it maintains, giving preference to transactions that are idle or that are used the least. ScalarDB rolls back a reclaimed transaction in the same way as an expired transaction. This limit applies regardless of the `scalar.db.active_transaction_management.expiration_time_millis` setting, including when expiration is disabled. To disable this limit, specify `0` or a negative value.
+- **Default value:** `10000`
 
 ### `consensus_commit.include_metadata.enabled`
 
 - **Field:** `scalar.db.consensus_commit.include_metadata.enabled`
-- **Description:** When using Consensus Commit, if this is set to `true`, `Get` and `Scan` operations results will contain transaction metadata. To see the transaction metadata columns details for a given table, you can use the `DistributedTransactionAdmin.getTableMetadata()` method, which will return the table metadata augmented with the transaction metadata columns. Using this configuration can be useful to investigate transaction-related issues.
+- **Description:** When using Consensus Commit, if this is set to `true`, `Get` and `Scan` operations results will contain [transaction metadata](schema-loader.mdx#internal-transaction-metadata-for-consensus-commit). To see the transaction metadata columns details for a given table, you can use the `DistributedTransactionAdmin.getTableMetadata()` method, which will return the table metadata augmented with the transaction metadata columns. Using this configuration can be useful to investigate transaction-related issues.
 - **Default value:** `false`
 
 ### `consensus_commit.index.eventually_consistent_read.enabled`
@@ -741,6 +787,18 @@ The following are additional configurations available for ScalarDB.
 :::warning
 
 This is a backward-compatibility option and is **not recommended for new workloads**. For details, see [Correctness of index-based reads](consensus-commit.mdx#correctness-of-index-based-reads).
+
+:::
+
+### `consensus_commit.coordinator.write_set_logging.enabled`
+
+- **Field:** `scalar.db.consensus_commit.coordinator.write_set_logging.enabled`
+- **Description:** When using Consensus Commit, if this is set to `true`, ScalarDB records the write set of each transaction in the Coordinator table. The write set identifies the records that the transaction wrote, and ScalarDB uses this information for capabilities such as recovering transactions proactively. Enabling this configuration requires an additional column in the Coordinator table and increases the amount of data that ScalarDB writes to and stores in the Coordinator table.
+- **Default value:** `false`
+
+:::warning
+
+A Coordinator table created before you enable this configuration does not have the additional column that this configuration requires. For details about how to add the column to an existing Coordinator table, see [Coordinator write set logging](consensus-commit.mdx#coordinator-write-set-logging).
 
 :::
 

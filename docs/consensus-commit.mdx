@@ -128,6 +128,24 @@ Transactions can crash at any time and could leave records in an uncommitted sta
 
 A transaction expires after a certain amount of time (currently 15 seconds). When ScalarDB observes a record that has been prepared by an expired transaction, ScalarDB writes the ABORTED state for the transaction to the Coordinator table (with retries). If ScalarDB successfully writes the ABORTED state to the Coordinator table, the transaction is aborted. Otherwise, the transaction will be committed by the original process that is slow but still alive for some reason, or it will remain in the UNKNOWN state until it is either aborted or committed.
 
+#### Coordinator write set logging
+
+In addition to the state of each transaction, ScalarDB can record the write set of a transaction in the Coordinator table. The write set identifies the records that the transaction wrote, which allows ScalarDB to determine what a transaction modified without scanning the underlying databases. ScalarDB uses this information for capabilities such as recovering transactions proactively.
+
+Coordinator write set logging is disabled by default. You can enable it by using the following parameter:
+
+* `scalar.db.consensus_commit.coordinator.write_set_logging.enabled`
+
+:::warning
+
+A Coordinator table created before you enable Coordinator write set logging does not have the additional column that Coordinator write set logging requires. After enabling Coordinator write set logging in the properties file, run [Schema Loader](schema-loader.mdx#repair-tables) with the `--coordinator` and `--repair-all` options to add the missing column before you start your application with the new configuration. Until you add the column, transactions fail when they write their status to the Coordinator table.
+
+:::
+
+Enabling Coordinator write set logging increases the amount of data that ScalarDB writes to and stores in the Coordinator table.
+
+Coordinator write set logging also has a limitation related to schema changes. For details, see [Limitations](#limitations).
+
 #### Correctness of index-based reads
 
 To ensure the correctness of index-based `Get`, `Scan`, and `ScanAll` operations, ScalarDB performs an additional check called a *before-image index check* when reading records through a secondary index. For every user-defined secondary index on a non-primary-key column, ScalarDB stores the before-image in an internal column named `before_<column>` and maintains a companion secondary index on that before-image column in the underlying storage. The check uses this companion index to find records whose committed indexed-column value matches the query but whose current indexed value has been changed by another transaction that is not yet committed (that is, records in the PREPARED or DELETED state). Any such record is then recovered (rolled back or rolled forward) before results are returned; therefore, ScalarDB throws an exception if the record hasn't expired, otherwise it recovers the transaction.
@@ -161,7 +179,7 @@ As described above, serializable is preferable from a correctness perspective, b
 
 :::note
 
-The Consensus Commit protocol of ScalarDB requires each underlying database to provide linearizable operations, as described in [Configurations for the Underlying Databases of ScalarDB](database-configurations.mdx#transactions); thus, it guarantees strict serializability.
+The Consensus Commit protocol of ScalarDB requires each underlying database to provide linearizable operations, as described in [General requirements for the underlying databases](database-configurations.mdx#general-requirements-for-the-underlying-databases); thus, it guarantees strict serializability.
 
 :::
 
@@ -172,6 +190,12 @@ Scanning records without specifying a partition key (for example, <JavadocLink p
 :::
 
 ## Interfaces
+
+:::warning Deprecation notice
+
+The two-phase commit (2PC) interface is deprecated as of ScalarDB 3.19 and will be removed in a future release.
+
+:::
 
 The Consensus Commit protocol provides two interfaces: [a one-phase commit interface and a two-phase commit interface](scalardb-cluster/run-transactions-through-scalardb-cluster.mdx#run-transactions).
 
@@ -231,17 +255,25 @@ You can enable one-phase commit optimization by using the following parameter:
 
 ### Group commit
 
-Consensus Commit provides a group-commit feature to execute the commit-state phase of multiple transactions in a batch, reducing the number of writes for the commit-state phase. It is especially useful when writing to a Coordinator table is slow, for example, when the Coordinator table is deployed in a multi-region environment for high availability.
+Consensus Commit provides a group-commit feature to execute the commit-state phase of multiple transactions in a batch, reducing the number of writes for the commit-state phase. It is especially useful when writing to a Coordinator table is slow, for example, when the Coordinator table is deployed in a multi-region environment for high availability. Enabling group commit may increase or decrease latency, depending on the underlying database and the workload.
 
 You can enable group commit by using the following parameter:
 
 * `scalar.db.consensus_commit.coordinator.group_commit.enabled`
 
+:::warning
+
+A Coordinator table created before you enable group commit does not have the additional column that group commit requires. Adding this column to an existing Coordinator table is available starting from ScalarDB 3.16.6, 3.17.4, 3.18.1, and 3.19.0. In earlier versions, Schema Loader can't add the column, so you must start your application in a clean state to use group commit. After enabling group commit in the properties file, run [Schema Loader](schema-loader.mdx#repair-tables) with the `--coordinator` and `--repair-all` options to add the missing column before you start your application with the new configuration. Until you add the column, transactions fail when they write their status to the Coordinator table.
+
+:::
+
 Group commit has several other parameters. For more details, refer to [Performance-related configurations](configurations.mdx#performance-related-configurations).
+
+The group commit feature also has some limitations. For details, see [Limitations](#limitations).
 
 ## Limitations
 
-ScalarDB has several limitations in achieving database-agnostic transactions.
+ScalarDB has several limitations in achieving database-agnostic transactions, and some of its features have limitations of their own.
 
 ### Applications must access ScalarDB to access the underlying databases
 
@@ -259,9 +291,44 @@ If you take backups from multiple databases or from non-transactional databases,
 
 In the current implementation, ScalarDB throws an exception when executing scan operations after write (Put, Insert, Update, Upsert, Delete) operations for the same record in a transaction.
 
+### Custom transaction IDs can't be used as is when group commit is enabled
+
+The group commit feature implicitly generates an internal value and uses it as a part of transaction ID. Therefore, a custom transaction ID manually passed by users via `com.scalar.db.transaction.consensuscommit.ConsensusCommitManager.begin(String txId)` or `com.scalar.db.transaction.consensuscommit.TwoPhaseConsensusCommitManager.begin(String txId)` can't be used as is for later API calls. You need to use a transaction ID returned from `com.scalar.db.transaction.consensuscommit.ConsensusCommit.getId()` or `com.scalar.db.transaction.consensuscommit.TwoPhaseConsensusCommit.getId()` instead.
+
+```java
+// This custom transaction ID needs to be used for ScalarDB transactions.
+String myTxId = UUID.randomUUID().toString();
+
+...
+
+DistributedTransaction transaction = manager.begin(myTxId);
+
+...
+
+// When the group commit feature is enabled, a custom transaction ID passed by users can't be used as is.
+// logger.info("The transaction state: {}", manager.getState(myTxId));
+logger.info("The transaction state: {}", manager.getState(transaction.getId()));
+```
+
+### Using group commit with a two-phase commit interface is prohibited
+
+:::warning Deprecation notice
+
+The two-phase commit (2PC) interface is deprecated as of ScalarDB 3.19 and will be removed in a future release.
+
+:::
+
+The group commit feature manages all ongoing transactions in memory. If this feature is enabled with a two-phase commit interface, the information must be solely maintained by the coordinator service to prevent conflicts caused by participant services' inconsistent writes to the Coordinator table, which may contain different transaction distributions over groups.
+
+This limitation introduces some complexities and inflexibilities related to application development. Therefore, combining the use of the group commit feature with a two-phase commit interface is currently prohibited.
+
+### Schema changes can invalidate previously recorded write sets
+
+When [Coordinator write set logging](#coordinator-write-set-logging) is enabled, a write set recorded in the Coordinator table identifies each record by its namespace name, table name, and primary-key column names and values. If you [rename a table](api-guide.mdx#rename-a-table), [rename a primary-key column](api-guide.mdx#rename-a-column-of-a-table), or drop a table and create a new one with the same name, write sets that were recorded before the change no longer identify the intended records, and ScalarDB cannot use them.
+
 ## See also
 
-You can learn more about the Consesnus Commit protocol by seeing the following presentation and YouTube video, which summarizes, visually, how the protocol works:
+You can learn more about the Consensus Commit protocol by seeing the following presentation and YouTube video, which summarizes, visually, how the protocol works:
 
 - **Speaker Deck presentation:** [ScalarDB: Universal Transaction Manager](https://speakerdeck.com/scalar/scalar-db-universal-transaction-manager)
 - **YouTube (Japanese):** [How ScalarDB runs transactions (a part of DBSJ lecture)](https://www.youtube.com/watch?v=s6Q7QQccDTc)

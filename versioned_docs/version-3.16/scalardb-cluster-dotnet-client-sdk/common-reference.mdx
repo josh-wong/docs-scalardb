@@ -148,23 +148,23 @@ The following options are available:
 
 ## How ScalarDB column types are converted to and from .NET types
 
-When using [LINQ](getting-started-with-linq.mdx#set-up-classes) or extension methods for the [Transactional API](getting-started-with-scalardb-tables-as-csharp-classes.mdx#create-classes-for-all-scalardb-tables), [SQL API](getting-started-with-distributed-sql-transactions.mdx#execute-sql-queries), or [Administrative API](getting-started-with-scalardb-tables-as-csharp-classes.mdx#use-the-administrative-api), a column's value received from the cluster is automatically converted to a corresponding .NET type. Likewise, a value of a .NET property is automatically converted to a corresponding cluster's type when an object is being saved to the cluster.
+When using [LINQ](getting-started-with-linq.mdx#set-up-classes) or extension methods for the [Transaction API](getting-started-with-scalardb-tables-as-csharp-classes.mdx#create-classes-for-all-scalardb-tables), [SQL API](getting-started-with-distributed-sql-transactions.mdx#execute-sql-queries), or [Administrative API](getting-started-with-scalardb-tables-as-csharp-classes.mdx#use-the-administrative-api), a column's value received from the cluster is automatically converted to a corresponding .NET type. Likewise, a value of a .NET property is automatically converted to a corresponding cluster's type when an object is being saved to the cluster.
 
 In the following table, you can find how types are converted:
 
 | ScalarDB type | .NET type                  | C# alias |
 |---------------|----------------------------|----------|
-| TEXT          | System.String              | string   |
-| INT           | System.Int32               | int      |
-| BIGINT        | System.Int64               | long     |
-| FLOAT         | System.Single              | float    |
-| DOUBLE        | System.Double              | double   |
-| BOOLEAN       | System.Boolean             | bool     |
-| BLOB          | Google.Protobuf.ByteString |          |
-| DATE          | NodaTime.LocalDate         |          |
-| TIME          | NodaTime.LocalTime         |          |
-| TIMESTAMP     | NodaTime.LocalDateTime     |          |
-| TIMESTAMPTZ   | NodaTime.Instant           |          |
+| `TEXT`        | `System.String`              | `string` |
+| `INT`         | `System.Int32`               | `int`    |
+| `BIGINT`      | `System.Int64`               | `long`   |
+| `FLOAT`       | `System.Single`              | `float`  |
+| `DOUBLE`      | `System.Double`              | `double` |
+| `BOOLEAN`     | `System.Boolean`             | `bool`   |
+| `BLOB`        | `Google.Protobuf.ByteString` |          |
+| `DATE`        | `NodaTime.LocalDate`         |          |
+| `TIME`        | `NodaTime.LocalTime`         |          |
+| `TIMESTAMP`   | `NodaTime.LocalDateTime`     |          |
+| `TIMESTAMPTZ` | `NodaTime.Instant`           |          |
 
 :::note
 

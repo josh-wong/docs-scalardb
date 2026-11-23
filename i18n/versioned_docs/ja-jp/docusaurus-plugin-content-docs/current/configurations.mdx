@@ -319,13 +319,13 @@ ScalarDB には、複数のストレージ実装をサポートするストレ�
     <h4>`jdbc.mysql.variable_key_column_size`</h4>
 
     - **フィールド:** `scalar.db.jdbc.mysql.variable_key_column_size`
-    - **説明:** MySQL で主キーまたはセカンダリキーとして使用される場合の TEXT 列と BLOB 列の列サイズ。最小 64 バイト。
+    - **説明:** MySQL で主キーまたはセカンダリキーとして使用される場合の `TEXT` 列と `BLOB` 列の列サイズ。最小 64 バイト。
     - **デフォルト値:** `128`
 
     <h4>`jdbc.oracle.variable_key_column_size`</h4>
 
     - **フィールド:** `scalar.db.jdbc.oracle.variable_key_column_size`
-    - **説明:** Oracle で主キーまたはセカンダリキーとして使用される場合の TEXT 列と BLOB 列の列サイズ。最小 64 バイト。
+    - **説明:** Oracle で主キーまたはセカンダリキーとして使用される場合の `TEXT` 列と `BLOB` 列の列サイズ。最小 64 バイト。
     - **デフォルト値:** `128`
 
     <h4>`jdbc.oracle.time_column.default_date_component`</h4>
@@ -337,34 +337,34 @@ ScalarDB には、複数のストレージ実装をサポートするストレ�
     <h4>`jdbc.db2.variable_key_column_size`</h4>
 
     - **フィールド:** `scalar.db.jdbc.db2.variable_key_column_size`
-    - **説明:** IBM Db2 で主キーまたはセカンダリキーとして使用される場合の TEXT 列と BLOB 列の列サイズ。最小 64 バイト。
+    - **説明:** IBM Db2 で主キーまたはセカンダリキーとして使用される場合の `TEXT` 列と `BLOB` 列の列サイズ。最小 64 バイト。
     - **デフォルト値:** `128`
 
     <h4>`jdbc.db2.time_column.default_date_component`</h4>
 
     - **フィールド:** `scalar.db.jdbc.db2.time_column.default_date_component`
-    - **説明:** IBM Db2 で `TIME` データを格納するために使用される日付コンポーネントの値。ScalarDB の `TIME` 型データを格納するために IBM Db2 の TIMESTAMP 型が使用されるため (小数秒の精度を提供するため)、ScalarDB は比較と並べ替えを容易にするために、同じ日付コンポーネント値を持つ `TIME` データを保存します。
+    - **説明:** IBM Db2 で `TIME` データを格納するために使用される日付コンポーネントの値。ScalarDB の `TIME` 型データを格納するために IBM Db2 の `TIMESTAMP` 型が使用されるため (小数秒の精度を提供するため)、ScalarDB は比較と並べ替えを容易にするために、同じ日付コンポーネント値を持つ `TIME` データを保存します。
     - **デフォルト値:** `1970-01-01`
 
     <h4>`jdbc.spanner.time_column.default_date_component`</h4>
 
     - **フィールド:** `scalar.db.jdbc.spanner.time_column.default_date_component`
-    - **説明:** Spanner で `TIME` データを格納するために使用される日付コンポーネントの値。Spanner (PostgreSQL 構文) にはネイティブの TIME 型がないため、ScalarDB は比較と並べ替えを可能にするために、固定された日付コンポーネントを持つ Spanner `TIMESTAMP WITH TIME ZONE` データとして `TIME` データを保存します。
+    - **説明:** Spanner で `TIME` データを格納するために使用される日付コンポーネントの値。Spanner (PostgreSQL 構文) にはネイティブの `time` 型がないため、ScalarDB は比較と並べ替えを可能にするために、固定された日付コンポーネントを持つ Spanner `timestamp with time zone` データとして `TIME` データを保存します。
     - **デフォルト値:** `1970-01-01`
 
 :::note
 
-#### SQLite3
+**SQLite3**
 
 SQLite3 を JDBC データベースとして使用している場合は、`scalar.db.contact_points` を次のように設定する必要があります。
 
 ```properties
-scalar.db.contact_points=jdbc:sqlite:<SQLITE_DB_FILE_PATH>?busy_timeout=10000
+scalar.db.contact_points=jdbc:sqlite:<SQLITE_DB_FILE_PATH>?busy_timeout=10000&journal_mode=WAL
 ```
 
-他の JDBC データベースとは異なり、[SQLite3 doesn't fully support concurrent access](https://www.sqlite.org/lang_transaction.html)。[`SQLITE_BUSY`](https://www.sqlite.org/rescode.html#busy) によって内部的に頻繁に発生するエラーを回避するには、[`busy_timeout`](https://www.sqlite.org/c3ref/busy_timeout.html) パラメータを設定することをお勧めします。
+他の JDBC データベースとは異なり、[SQLite3 doesn't fully support concurrent access](https://www.sqlite.org/lang_transaction.html)。[`SQLITE_BUSY`](https://www.sqlite.org/rescode.html#busy) によって内部的に頻繁に発生するエラーを回避するには、[`busy_timeout`](https://www.sqlite.org/c3ref/busy_timeout.html) パラメータを設定してください。また、[`journal_mode=WAL`](https://www.sqlite.org/wal.html) を設定して先行書き込みログ (WAL) を有効にすると、読み取りと書き込みを同時に実行でき、ロックの競合が軽減されます。SQLite3 は WAL モードでも書き込みをシリアライズするため、`busy_timeout` パラメータも引き続き設定しておいてください。
 
-#### YugabyteDB
+**YugabyteDB**
 
 YugabyteDB を JDBC データベースとして使用している場合は、次のように `scalar.db.contact_points` で複数のエンドポイントを指定できます。
 
@@ -396,6 +396,46 @@ scalar.db.contact_points=jdbc:cloudspanner:/projects/<PROJECT_ID>/instances/<INS
 scalar.db.username=
 scalar.db.password=<content-of-service-account-key.json>
 ```
+
+**Amazon Aurora**
+
+Amazon Aurora を JDBC データベースとして使用している場合、`scalar.db.contact_points` に `jdbc:aws-wrapper:` プレフィックスを追加することで、[AWS Advanced JDBC Wrapper](https://github.com/aws/aws-advanced-jdbc-wrapper) 経由で接続できます。このラッパーはクラスタートポロジーを検出し、DNS の伝播を待たずにフェイルオーバー後に新しいライターへ再接続します。ScalarDB はラッパーをバンドルしているため、JAR ファイルを追加する必要はありません。
+
+Aurora PostgreSQL の場合、クラスターエンドポイントを次のように指定します。
+
+```properties
+scalar.db.storage=jdbc
+scalar.db.contact_points=jdbc:aws-wrapper:postgresql://<CLUSTER_ENDPOINT>:5432/<DATABASE_NAME>
+scalar.db.username=<USERNAME>
+scalar.db.password=<PASSWORD>
+```
+
+Aurora MySQL の場合、クラスターエンドポイントを次のように指定します。
+
+```properties
+scalar.db.storage=jdbc
+scalar.db.contact_points=jdbc:aws-wrapper:mysql://<CLUSTER_ENDPOINT>:3306/<DATABASE_NAME>
+scalar.db.username=<USERNAME>
+scalar.db.password=<PASSWORD>
+```
+
+ScalarDB は Aurora PostgreSQL と Aurora MySQL に対してのみこのプレフィックスをサポートしています。他のデータベースで使用した場合、ScalarDB は起動に失敗します。
+
+ラッパーを設定するには、接続 URL のクエリ文字列にラッパーのパラメーターを追加します。以下に説明する Aurora MySQL のパラメーター以外、ScalarDB 自身はデフォルト値を設定しないため、ラッパー自身のデフォルト値が適用されます。たとえば、フェイルオーバーのタイムアウトを短縮するには次のようにします。
+
+```properties
+scalar.db.contact_points=jdbc:aws-wrapper:postgresql://<CLUSTER_ENDPOINT>:5432/<DATABASE_NAME>?failoverTimeoutMs=60000
+```
+
+Aurora MySQL の場合、ScalarDB は MariaDB Connector/J を介して MySQL に接続するため、`permitMysqlScheme=true` と `wrapperTargetDriverDialect=mariadb-connector-j-3` を URL に自動的に追加します。これらのパラメーターを自分で設定した場合は、その値が使用されます。
+
+`commit()` の実行中にフェイルオーバーが発生した場合、ScalarDB は `UnknownTransactionStatusException` をスローします。再試行する前に、トランザクションが適用されたかどうかを確認してください。CRUD 操作中のフェイルオーバーは `CrudException` をスローします。これは通常通り処理できます。詳細については、[例外の処理方法](./api-guide.mdx#例外の処理方法)を参照してください。
+
+このサポートは以下の内容をカバーしていません。
+
+- **IAM データベース認証と Secrets Manager の統合:** これらに対応するラッパーのプラグインには、ScalarDB がバンドルしていない追加の JAR ファイルが必要です。
+- **読み取り/書き込みの分割:** ScalarDB は読み取り操作をリーダーインスタンスにルーティングしません。
+- **Aurora 以外の設定:** ScalarDB はラッパーを通じて、Aurora 以外の RDS デプロイメントや、PostgreSQL と MySQL 以外のエンジンをサポートしていません。ScalarDB はエンドポイントが Aurora クラスターに属しているかどうかをチェックしないため、Aurora 以外の RDS デプロイメントはエラーなしで起動します。
 
 :::
 
@@ -730,13 +770,19 @@ ScalarDB で使用できる追加の設定は次のとおりです。
 ### `active_transaction_management.expiration_time_millis`
 
 - **フィールド:** `scalar.db.active_transaction_management.expiration_time_millis`
-- **説明:** ScalarDB は進行中のトランザクションを管理しており、トランザクション ID を使用して再開できます。この設定は、このトランザクション管理機能の有効期限をミリ秒単位で指定します。
+- **説明:** ScalarDB は進行中のトランザクションを管理しており、トランザクション ID を使用して再開できます。このプロセスは、リソースリークを防ぐために、長時間アイドル状態のトランザクションを期限切れにします。この設定は、このトランザクション管理機能の有効期限をミリ秒単位で指定します。トランザクションのアイドル時間は、そのトランザクションに対して操作が実行されるたびにリセットされるため、処理を継続しているトランザクションは期限切れになりません。トランザクションが期限切れになると、ScalarDB はそのトランザクションをロールバックし、`resume()` メソッドを使用してトランザクションを再開しようとすると `TransactionNotFoundException` がスローされます。
 - **デフォルト値:** `-1` (有効期限なし)
+
+### `active_transaction_management.max_active_transactions`
+
+- **フィールド:** `scalar.db.active_transaction_management.max_active_transactions`
+- **説明:** ScalarDB が再開のために管理する進行中のトランザクションの最大数を指定します。進行中のトランザクション数がこの値を超えると、ScalarDB はアイドル状態または最も使用頻度が低いトランザクションを優先して、管理しているトランザクションの1つを回収します。ScalarDB は回収したトランザクションを、期限切れのトランザクションと同じ方法でロールバックします。この制限は、有効期限が無効になっている場合を含め、`scalar.db.active_transaction_management.expiration_time_millis` の設定に関係なく適用されます。この制限を無効にするには、`0` または負の値を指定してください。
+- **デフォルト値:** `10000`
 
 ### `consensus_commit.include_metadata.enabled`
 
 - **フィールド:** `scalar.db.consensus_commit.include_metadata.enabled`
-- **説明:** Consensus Commit を使用している場合に、`true` に設定すると、`Get` および `Scan` 操作の結果にトランザクションメタデータが含まれます。特定のテーブルのトランザクションメタデータ列の詳細を表示するには、`DistributedTransactionAdmin.getTableMetadata()` メソッドを使用します。このメソッドは、トランザクションメタデータ列が追加されたテーブルメタデータを返します。この設定を使用すると、トランザクション関連の問題を調査するのに役立ちます。
+- **説明:** Consensus Commit を使用している場合に、`true` に設定すると、`Get` および `Scan` 操作の結果に[トランザクションメタデータ](schema-loader.mdx#consensus-commit-の内部トランザクションメタデータ)が含まれます。特定のテーブルのトランザクションメタデータ列の詳細を表示するには、`DistributedTransactionAdmin.getTableMetadata()` メソッドを使用します。このメソッドは、トランザクションメタデータ列が追加されたテーブルメタデータを返します。この設定を使用すると、トランザクション関連の問題を調査するのに役立ちます。
 - **デフォルト値:** `false`
 
 ### `consensus_commit.index.eventually_consistent_read.enabled`
@@ -748,6 +794,18 @@ ScalarDB で使用できる追加の設定は次のとおりです。
 :::warning
 
 これは後方互換性オプションであり、**新しいワークロードには推奨されません**。詳細については、[インデックスベース読み取りの正確性](consensus-commit.mdx#インデックスベース読み取りの正確性)を参照してください。
+
+:::
+
+### `consensus_commit.coordinator.write_set_logging.enabled`
+
+- **フィールド:** `scalar.db.consensus_commit.coordinator.write_set_logging.enabled`
+- **説明:** Consensus Commit を使用している場合に、`true` に設定すると、ScalarDB は各トランザクションの書き込みセットを Coordinator テーブルに記録します。書き込みセットは、トランザクションが書き込んだレコードを識別するもので、ScalarDB はこの情報を、トランザクションを事前にリカバリするなどの機能に使用します。この設定を有効にするには、Coordinator テーブルに追加の列が必要になり、ScalarDB が Coordinator テーブルに書き込み、格納するデータ量が増加します。
+- **デフォルト値:** `false`
+
+:::warning
+
+この設定を有効にする前に作成された Coordinator テーブルには、この設定に必要な追加の列がありません。既存の Coordinator テーブルに列を追加する方法の詳細については、[Coordinator の書き込みセットのロギング](consensus-commit.mdx#coordinator-の書き込みセットのロギング)を参照してください。
 
 :::
 

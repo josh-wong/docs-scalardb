@@ -21,7 +21,7 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 
 :::note
 
-この例では Transactional API が使用されていますが、SQL API または `ScalarDbContext` を使用する場合も例外は同じ方法で処理できます。
+この例では Transaction API が使用されていますが、SQL API または `ScalarDbContext` を使用する場合も例外は同じ方法で処理できます。
 
 :::
 
@@ -106,7 +106,7 @@ while (true)
     }
     catch (TransactionException ex)
     {
-        // For other exceptions, you can try retrying the transaction.
+        // For other exceptions, you can retry the transaction.
 
         // For `TransactionConflictException` and `TransactionNotFoundException`,
         // you can basically retry the transaction. However, for the other exceptions,
@@ -163,7 +163,7 @@ public class Item
 | TransactionConflictException      | Begin、Join、Rollback を除くすべて                              | トランザクションの競合が発生しました。このエラーが発生した場合は、トランザクションを最初から再試行してください。                                                                                                                                                                                                                                                                                                      |
 | TransactionNotFoundException      | Begin、Join を除くすべて                                        | 指定されたトランザクション ID に関連付けられたトランザクションが見つかりませんでした。このエラーは、トランザクションの有効期限が切れたか、クラスタートポロジの変更によりルーティング情報が更新されたことを示します。この場合、トランザクションを最初から再試行してください。                                                                                                                                                                    |
 | UnavailableException              | 全て                                                          | ScalarDB Cluster は、複数回接続を試みても利用できません。                                                                                                                                                                                                                                                                                                                                                |
-| UnknownTransactionStatusException | Commit                                                       | トランザクションのステータスは不明です (トランザクションが正常にコミットされたかどうかは不明です)。この状況では、トランザクションが正常にコミットされたかどうかを確認し、そうでない場合は再試行する必要があります。トランザクションステータスの判断はユーザーの責任です。トランザクションステータステーブルを作成し、他のアプリケーションデータと連動して更新すると、役立つ場合があります。そうすることで、テーブル自体からトランザクションのステータスを判断できるようになります。 |
+| UnknownTransactionStatusException | Commit                                                       | トランザクションのステータスは不明です (トランザクションが正常にコミットされたかどうかは不明です)。この状況では、トランザクションが正常にコミットされたかどうかを確認し、そうでない場合は再試行する必要があります。トランザクションステータスの判断はユーザーの責任です。トランザクションステータステーブルを作成し、他のアプリケーションデータとアトミックに更新すると、役立つ場合があります。そうすることで、テーブル自体からトランザクションのステータスを判断できるようになります。 |
 | UnsatisfiedConditionException     | Put, Insert, Update, Delete, Mutate                          | 突然変異条件が満たされていません。                                                                                                                                                                                                                                                                                                                                                                       |
 
 例外が発生した場合は、`Begin` の場合を除き、トランザクションをロールバックする必要があります。トランザクションをロールバックした後、再試行によって解決できる例外については、トランザクションを最初から再試行できます。

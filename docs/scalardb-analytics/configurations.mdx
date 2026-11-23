@@ -185,12 +185,12 @@ Configure storage for metering data.
 #### `metering.storage.accessKeyId`
 
 - **Field:** `scalar.db.analytics.server.metering.storage.accessKeyId`
-- **Description:** Access key ID for cloud storage providers. Required for `aws-s3`, `azureblob`, and `google-cloud-storage`.
+- **Description:** Access key ID for cloud storage. Required for `azureblob`, where it is the storage account name. Optional for `aws-s3`: provide it together with `secretAccessKey` to use static credentials, or omit both to use the default AWS credential provider chain. Not used for `google-cloud-storage`, which uses Application Default Credentials.
 
 #### `metering.storage.secretAccessKey`
 
 - **Field:** `scalar.db.analytics.server.metering.storage.secretAccessKey`
-- **Description:** Secret access key for cloud storage providers. Required for `aws-s3`, `azureblob`, and `google-cloud-storage`.
+- **Description:** Secret access key for cloud storage. Required for `azureblob`, where it is the storage account key. Optional for `aws-s3`: provide it together with `accessKeyId` to use static credentials, or omit both to use the default AWS credential provider chain. Not used for `google-cloud-storage`, which uses Application Default Credentials.
 
 #### `metering.storage.prefix`
 
@@ -394,8 +394,10 @@ scalar.db.analytics.client.server.host=localhost
 
 #### Spark configuration (`spark-defaults.conf`)
 
+Replace `<X.Y.Z>` with the ScalarDB Analytics version you want to use.
+
 ```properties
-spark.jars.packages                         com.scalar-labs:scalardb-analytics-spark-all-3.5_2.12:3.18.0
+spark.jars.packages                         com.scalar-labs:scalardb-analytics-spark-all-3.5_2.12:<X.Y.Z>
 spark.extraListeners                        com.scalar.db.analytics.spark.metering.ScalarDbAnalyticsListener
 spark.sql.catalog.analytics                 com.scalar.db.analytics.spark.ScalarDbAnalyticsCatalog
 spark.sql.catalog.analytics.server.host     localhost
@@ -519,8 +521,10 @@ scalar.db.analytics.client.server.tls.ca_root_cert_path=/path/to/cert.pem
 
 #### Spark configuration (`spark-defaults.conf`)
 
+Replace `<X.Y.Z>` with the ScalarDB Analytics version you want to use.
+
 ```properties
-spark.jars.packages                                     com.scalar-labs:scalardb-analytics-spark-all-3.5_2.12:3.18.0
+spark.jars.packages                                     com.scalar-labs:scalardb-analytics-spark-all-3.5_2.12:<X.Y.Z>
 spark.extraListeners                                    com.scalar.db.analytics.spark.metering.ScalarDbAnalyticsListener
 spark.sql.catalog.analytics                             com.scalar.db.analytics.spark.ScalarDbAnalyticsCatalog
 spark.sql.catalog.analytics.server.host                 analytics.example.com

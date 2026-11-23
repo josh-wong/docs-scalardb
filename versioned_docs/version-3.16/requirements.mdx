@@ -39,31 +39,12 @@ ScalarDB runs on top of the following databases and their versions.
 #### Relational databases
 
 <Tabs groupId="RDBs" queryString>
-<TabItem value="Amazon_Aurora_MySQL" label="Amazon Aurora MySQL" default>
-
-|      Version      | Aurora MySQL 3 | Aurora MySQL 2 |
-| :---------------- | :------------- | :------------- |
-| **ScalarDB 3.16** | ✅              | ✅              |
-| **ScalarDB 3.15** | ✅              | ✅              |
-| **ScalarDB 3.14** | ✅              | ✅              |
-
-</TabItem>
-<TabItem value="Amazon_Aurora_PostgreSQL" label="Amazon Aurora PostgreSQL">
-
-| Version           | Aurora PostgreSQL 17 | Aurora PostgreSQL 16 | Aurora PostgreSQL 15 | Aurora PostgreSQL 14 | Aurora PostgreSQL 13 |
-|:------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|
-| **ScalarDB 3.16** | ✅                    | ✅                    | ✅                    | ✅                    | ✅                    |
-| **ScalarDB 3.15** | ✅                    | ✅                    | ✅                    | ✅                    | ✅                    |
-| **ScalarDB 3.14** | ✅                    | ✅                    | ✅                    | ✅                    | ✅                    |
-
-</TabItem>
-<TabItem value="Db2" label="IBM Db2">
+<TabItem value="Db2" label="IBM Db2" default>
 
 |      Version      | Db2 12.1 | Db2 11.5 |
 | :---------------- | :------- | :------- |
 | **ScalarDB 3.16** | ✅        | ✅        |
 | **ScalarDB 3.15** | ❌        | ❌        |
-| **ScalarDB 3.14** | ❌        | ❌        |
 
 :::note
 
@@ -78,7 +59,6 @@ Only Linux, UNIX, and Windows versions of Db2 are supported. The z/OS version is
 | :---------------- | :----------- | :------------ |
 | **ScalarDB 3.16** | ✅            | ✅             |
 | **ScalarDB 3.15** | ✅            | ✅             |
-| **ScalarDB 3.14** | ✅            | ✅             |
 
 </TabItem>
 <TabItem value="MySQL" label="MySQL">
@@ -87,7 +67,6 @@ Only Linux, UNIX, and Windows versions of Db2 are supported. The z/OS version is
 | :---------------- | :-------- | :-------- |
 | **ScalarDB 3.16** | ✅         | ✅         |
 | **ScalarDB 3.15** | ✅         | ✅         |
-| **ScalarDB 3.14** | ✅         | ✅         |
 
 </TabItem>
 <TabItem value="Oracle_Database" label="Oracle Database">
@@ -96,7 +75,6 @@ Only Linux, UNIX, and Windows versions of Db2 are supported. The z/OS version is
 | :---------------- | :------------------- | :------------------ | :------------------ |
 | **ScalarDB 3.16** | ✅                    | ✅                   | ✅                   |
 | **ScalarDB 3.15** | ✅                    | ✅                   | ✅                   |
-| **ScalarDB 3.14** | ✅                    | ✅                   | ✅                   |
 
 </TabItem>
 <TabItem value="PostgreSQL" label="PostgreSQL">
@@ -105,16 +83,14 @@ Only Linux, UNIX, and Windows versions of Db2 are supported. The z/OS version is
 | :---------------- | :------------ | :------------ | :------------ | :------------ | ------------- |
 | **ScalarDB 3.16** | ✅             | ✅             | ✅             | ✅             | ✅             |
 | **ScalarDB 3.15** | ✅             | ✅             | ✅             | ✅             | ✅             |
-| **ScalarDB 3.14** | ✅             | ✅             | ✅             | ✅             | ✅             |
 
 </TabItem>
 <TabItem value="SQL_Server" label="SQL Server">
 
-|      Version      | SQL Server 2022 | SQL Server 2019 | SQL Server 2017 |
-| :---------------- | :-------------- | :-------------- | :-------------- |
-| **ScalarDB 3.16** | ✅               | ✅               | ✅               |
-| **ScalarDB 3.15** | ✅               | ✅               | ✅               |
-| **ScalarDB 3.14** | ✅               | ✅               | ✅               |
+|      Version      | SQL Server 2025 | SQL Server 2022 | SQL Server 2019 | SQL Server 2017 |
+| :---------------- | :-------------- | :-------------- | :-------------- | :-------------- |
+| **ScalarDB 3.16** | ✅               | ✅               | ✅               | ❌               |
+| **ScalarDB 3.15** | ❌               | ✅               | ✅               | ✅               |
 
 </TabItem>
 <TabItem value="SQLite" label="SQLite">
@@ -123,7 +99,6 @@ Only Linux, UNIX, and Windows versions of Db2 are supported. The z/OS version is
 | :---------------- | :------- |
 | **ScalarDB 3.16** | ✅        |
 | **ScalarDB 3.15** | ✅        |
-| **ScalarDB 3.14** | ✅        |
 
 </TabItem>
 </Tabs>
@@ -131,13 +106,28 @@ Only Linux, UNIX, and Windows versions of Db2 are supported. The z/OS version is
 #### NewSQL databases
 
 <Tabs groupId="NewSQL" queryString>
-<TabItem value="YugabyteDB" label="YugabyteDB" default>
+<TabItem value="Amazon_Aurora_MySQL" label="Amazon Aurora MySQL" default>
 
-|      Version      | YugabyteDB 2 |
-| :---------------- | :----------- |
-| **ScalarDB 3.16** | ✅            |
-| **ScalarDB 3.15** | ✅            |
-| **ScalarDB 3.14** | ✅            |
+|      Version      | Aurora MySQL 3 | Aurora MySQL 2 |
+| :---------------- | :------------- | :------------- |
+| **ScalarDB 3.16** | ✅              | ✅              |
+| **ScalarDB 3.15** | ✅              | ✅              |
+
+</TabItem>
+<TabItem value="Amazon_Aurora_PostgreSQL" label="Amazon Aurora PostgreSQL">
+
+| Version           | Aurora PostgreSQL 17 | Aurora PostgreSQL 16 | Aurora PostgreSQL 15 | Aurora PostgreSQL 14 | Aurora PostgreSQL 13 |
+|:------------------|:---------------------|:---------------------|:---------------------|:---------------------|:---------------------|
+| **ScalarDB 3.16** | ✅                    | ✅                    | ✅                    | ✅                    | ✅                    |
+| **ScalarDB 3.15** | ✅                    | ✅                    | ✅                    | ✅                    | ✅                    |
+
+</TabItem>
+<TabItem value="YugabyteDB" label="YugabyteDB">
+
+|      Version      | YugabyteDB 2025.2 |
+| :---------------- | :---------------- |
+| **ScalarDB 3.16** | ✅                 |
+| **ScalarDB 3.15** | ✅                 |
 
 </TabItem>
 </Tabs>
@@ -151,7 +141,6 @@ Only Linux, UNIX, and Windows versions of Db2 are supported. The z/OS version is
 | :---------------- | :------- |
 | **ScalarDB 3.16** | ✅        |
 | **ScalarDB 3.15** | ✅        |
-| **ScalarDB 3.14** | ✅        |
 
 </TabItem>
 <TabItem value="Apache_Cassandra" label="Apache Cassandra">
@@ -160,7 +149,6 @@ Only Linux, UNIX, and Windows versions of Db2 are supported. The z/OS version is
 | :---------------- |:--------------|:--------------| :------------- | :------------ |
 | **ScalarDB 3.16** | ✅             | ✅             | ✅              | ✅             |
 | **ScalarDB 3.15** | ✅             | ✅             | ✅              | ✅             |
-| **ScalarDB 3.14** | ✅             | ✅             | ✅              | ✅             |
 
 </TabItem>
 <TabItem value="Azure_Cosmos_DB_for_NoSQL" label="Azure Cosmos DB for NoSQL">
@@ -169,7 +157,6 @@ Only Linux, UNIX, and Windows versions of Db2 are supported. The z/OS version is
 | :---------------- | :------------------ |
 | **ScalarDB 3.16** | ✅                   |
 | **ScalarDB 3.15** | ✅                   |
-| **ScalarDB 3.14** | ✅                   |
 
 </TabItem>
 </Tabs>
@@ -346,7 +333,11 @@ If you're using PostgreSQL, the following database privilege must be granted.
 If you're using SQL Server, the following database permissions must be granted.
 
 <Tabs groupId="sqlserver-versions" queryString>
-  <TabItem value="sqlserver-2022" label="SQL Server 2022" default>
+  <TabItem value="sqlserver-2025" label="SQL Server 2025" default>
+    - `CREATE SCHEMA`
+    - `CREATE TABLE`
+  </TabItem>
+  <TabItem value="sqlserver-2022" label="SQL Server 2022">
     - `CREATE SCHEMA`
     - `CREATE TABLE`
   </TabItem>
@@ -483,13 +474,9 @@ Since ScalarDB Cluster uses gRPC, you can also create your own client in your pr
 
 Since ScalarDB Cluster uses Core to interact with databases, the requirements for databases are the same as those for Core. For more information, see [Databases](#databases).
 
-### Required ports
+### Network
 
-ScalarDB Cluster requires the following ports to be accessible. These default port numbers can be configured as needed:
-
-- 60053 (Administrative API / Transactional API / SQL API / pause operation)
-- 8080 (GraphQL)
-- 9080 (metrics)
+ScalarDB Cluster requires certain ports to be accessible. For a list of the connections and ports to allow, see the [Network Requirements for ScalarDB Cluster](./network-requirements.mdx#scalardb-clusterrelated-connections).
 
 ### Kubernetes
 
@@ -497,7 +484,7 @@ ScalarDB Cluster is provided as a cluster consisting of one or more Pods on the 
 
 #### Platform
 
-- **[Kubernetes](https://kubernetes.io/):** 1.32 - 1.35
+- **[Kubernetes](https://kubernetes.io/):** 1.33 - 1.36
   - **[Amazon Elastic Kubernetes Service (EKS)](https://aws.amazon.com/eks/)**
   - **[Azure Kubernetes Service (AKS)](https://azure.microsoft.com/en-us/products/kubernetes-service)**
 - **[Red Hat OpenShift](https://www.redhat.com/en/technologies/cloud-computing/openshift):** TBD
@@ -518,7 +505,6 @@ ScalarDB Analytics uses [Apache Spark](https://spark.apache.org/) for the query 
 | :------------------------- | :------------- | :------------- |
 | 3.16                       | 3.5, 3.4       | 2.13, 2.12     |
 | 3.15                       | 3.5, 3.4       | 2.13, 2.12     |
-| 3.14                       | 3.5, 3.4       | 2.13, 2.12     |
 
 ### Languages and runtimes
 
@@ -556,7 +542,6 @@ ScalarDB Analytics can run analytical queries on the databases managed by Scalar
 | :------------------------- | :-------------------- |
 | 3.16                       | 3.16                  |
 | 3.15                       | 3.15                  |
-| 3.14                       | 3.14                  |
 
 For the supported databases and their versions, see [Databases](#databases).
 
@@ -565,22 +550,20 @@ For the supported databases and their versions, see [Databases](#databases).
 ScalarDB Analytics can run analytical queries on the following relational databases **not** managed by ScalarDB Core and Cluster.
 
 <Tabs groupId="RDBs" queryString>
-<TabItem value="Oracle_Database" label="Oracle Database" default>
+<TabItem value="MySQL" label="MySQL" default>
+
+|           Version           | MySQL 8.0 |
+| :-------------------------- | :-------- |
+| **ScalarDB Analytics 3.16** | ✅        |
+| **ScalarDB Analytics 3.15** | ✅        |
+
+</TabItem>
+<TabItem value="Oracle_Database" label="Oracle Database">
 
 |           Version           | Oracle Database 23ai |
 | :-------------------------- | :------------------- |
 | **ScalarDB Analytics 3.16** | ✅                    |
 | **ScalarDB Analytics 3.15** | ✅                    |
-| **ScalarDB Analytics 3.14** | ✅                    |
-
-</TabItem>
-<TabItem value="MySQL" label="MySQL">
-
-|           Version           | MySQL 8.0 |
-| :-------------------------- | :-------- |
-| **ScalarDB Analytics 3.16** | ✅         |
-| **ScalarDB Analytics 3.15** | ✅         |
-| **ScalarDB Analytics 3.14** | ✅         |
 
 </TabItem>
 <TabItem value="PostgreSQL" label="PostgreSQL">
@@ -589,7 +572,6 @@ ScalarDB Analytics can run analytical queries on the following relational databa
 | :-------------------------- | :------------ |
 | **ScalarDB Analytics 3.16** | ✅             |
 | **ScalarDB Analytics 3.15** | ✅             |
-| **ScalarDB Analytics 3.14** | ✅             |
 
 </TabItem>
 <TabItem value="SQL_Server" label="SQL Server">
@@ -598,7 +580,6 @@ ScalarDB Analytics can run analytical queries on the following relational databa
 | :-------------------------- | :-------------- |
 | **ScalarDB Analytics 3.16** | ✅               |
 | **ScalarDB Analytics 3.15** | ✅               |
-| **ScalarDB Analytics 3.14** | ✅               |
 
 </TabItem>
 </Tabs>
@@ -614,7 +595,6 @@ ScalarDB Analytics can run analytical queries on the following NoSQL databases *
 | :-------------------------- | :------- |
 | **ScalarDB Analytics 3.16** | ✅        |
 | **ScalarDB Analytics 3.15** | ✅        |
-| **ScalarDB Analytics 3.14** | ✅        |
 
 </TabItem>
 </Tabs>
@@ -630,7 +610,6 @@ ScalarDB Analytics can run analytical queries on the following analytical platfo
 | :-------------------------- | :--------- |
 | **ScalarDB Analytics 3.16** | ✅         |
 | **ScalarDB Analytics 3.15** | ❌         |
-| **ScalarDB Analytics 3.14** | ❌         |
 
 </TabItem>
 <TabItem value="snowflake" label="Snowflake">
@@ -639,7 +618,6 @@ ScalarDB Analytics can run analytical queries on the following analytical platfo
 | :-------------------------- | :-------- |
 | **ScalarDB Analytics 3.16** | ✅        |
 | **ScalarDB Analytics 3.15** | ❌        |
-| **ScalarDB Analytics 3.14** | ❌        |
 
 </TabItem>
 </Tabs>
@@ -654,13 +632,9 @@ For databases **not** managed under ScalarDB Core and Cluster, make sure you reg
 
 The ScalarDB Analytics server also requires permissions to manage catalog information in its database. Create a user with permission according to [Database permission requirements](#database-permission-requirements) and set the user to the ScalarDB Analytics server configuration.
 
-### Required ports
+### Network
 
-ScalarDB Analytics requires the following ports to be accessible. These default port numbers can be configured as needed:
-
-- 11051 (catalog service)
-- 11052 (metering service)
-- The port number that Apache Spark uses depends on how you deploy the Spark cluster. For details on which ports you need to make accessible, please refer to your Spark service provider's documentation.
+ScalarDB Analytics requires certain ports to be accessible. For a list of the connections and ports to allow, see the [Network Requirements for ScalarDB Analytics](./network-requirements.mdx#scalardb-analyticsrelated-connections).
 
 ### Kubernetes
 
@@ -668,7 +642,7 @@ The server component of ScalarDB Analytics (ScalarDB Analytics server) is provid
 
 #### Platform
 
-- **[Kubernetes](https://kubernetes.io/):** 1.32 - 1.35
+- **[Kubernetes](https://kubernetes.io/):** 1.33 - 1.36
   - **[Amazon Elastic Kubernetes Service (EKS)](https://aws.amazon.com/eks/)**
   - **[Azure Kubernetes Service (AKS)](https://azure.microsoft.com/en-us/products/kubernetes-service)**
 - **[Red Hat OpenShift](https://www.redhat.com/en/technologies/cloud-computing/openshift):** TBD

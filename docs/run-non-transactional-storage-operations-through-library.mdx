@@ -76,22 +76,22 @@ Select your build tool, and follow the instructions to add the build dependency 
 
 <Tabs groupId="build_tools" queryString>
   <TabItem value="Gradle" label="Gradle" default>
-    To add the build dependency for ScalarDB by using Gradle, add the following to `build.gradle` in your application:
+    To add the build dependency for ScalarDB by using Gradle, add the following to `build.gradle` in your application, replacing `<X.Y.Z>` with the version of ScalarDB that you want to use:
 
     ```gradle
     dependencies {
-        implementation 'com.scalar-labs:scalardb:3.18.0'
+        implementation 'com.scalar-labs:scalardb:<X.Y.Z>'
     }
     ```
   </TabItem>
   <TabItem value="Maven" label="Maven">
-    To add the build dependency for ScalarDB by using Maven, add the following to `pom.xml` in your application:
+    To add the build dependency for ScalarDB by using Maven, add the following to `pom.xml` in your application, replacing `<X.Y.Z>` with the version of ScalarDB that you want to use:
 
     ```xml
     <dependency>
         <groupId>com.scalar-labs</groupId>
         <artifactId>scalardb</artifactId>
-        <version>3.18.0</version>
+        <version><X.Y.Z></version>
     </dependency>
     ```
   </TabItem>
@@ -112,4 +112,4 @@ The following limitations apply to non-transactional storage operations:
 
 ### Learn more
 
-- [Javadoc](https://javadoc.io/doc/com.scalar-labs/scalardb/3.18.0/index.html)
+- [Javadoc](https://javadoc.io/doc/com.scalar-labs/scalardb/3.20.1/index.html)

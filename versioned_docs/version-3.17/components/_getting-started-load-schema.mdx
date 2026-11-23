@@ -22,7 +22,7 @@ import Link from '@docusaurus/Link';
 */}
 
 export const baseCommand = (extraFlags) =>
-  `java -jar scalardb-schema-loader-<VERSION>.jar --config database.properties --schema-file schema.json --coordinator${extraFlags ? ' ' + extraFlags : ''}`;
+  `java -jar scalardb-schema-loader-<X.Y.Z>.jar --config database.properties --schema-file schema.json --coordinator${extraFlags ? ' ' + extraFlags : ''}`;
 
 export const loaderCommand = (extraFlags) => (
   <CodeBlock language="console">{baseCommand(extraFlags)}</CodeBlock>
@@ -31,7 +31,7 @@ export const loaderCommand = (extraFlags) => (
 export const CoordinatorNote = ({ children }) => (
   <Admonition type="note">
     <p>
-      The <code>--coordinator</code> option is specified because a table with <code>transaction</code> set to <code>true</code> exists in the schema. For details about configuring and loading a schema, see <Link to="/en-us/schema-loader">ScalarDB Schema Loader</Link>.
+      The <code>--coordinator</code> option is specified because a table with <code>transaction</code> set to <code>true</code> exists in the schema. For details about configuring and loading a schema, see <Link to="schema-loader">ScalarDB Schema Loader</Link>.
     </p>
     {children}
   </Admonition>

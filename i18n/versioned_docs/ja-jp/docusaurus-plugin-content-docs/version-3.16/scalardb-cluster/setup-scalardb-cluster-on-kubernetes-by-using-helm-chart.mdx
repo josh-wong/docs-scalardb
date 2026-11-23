@@ -100,7 +100,7 @@ ScalarDB Cluster は、バックエンドデータベースとして何らかの
    helm repo add scalar-labs https://scalar-labs.github.io/helm-charts
    ```
 
-2. ライセンスキーと証明書を環境変数として設定します。ライセンスキーがない場合は、[お問い合わせ](https://www.scalar-labs.com/contact)ください。`<CERT_PEM_FOR_YOUR_LICENSE_KEY>` の値の詳細については、[製品ライセンスキーの設定方法](../scalar-licensing/index.mdx)を参照してください。
+2. ライセンスキーと証明書を環境変数として設定します。`<CERT_PEM_FOR_YOUR_LICENSE_KEY>` の値の詳細については、[製品ライセンスキーの設定方法](../scalar-licensing/index.mdx)を参照してください。
 
    ```console
    SCALAR_DB_CLUSTER_LICENSE_KEY='<YOUR_LICENSE_KEY>'
@@ -169,10 +169,10 @@ ScalarDB Cluster は、バックエンドデータベースとして何らかの
    -n default
    ```
 
-5. ScalarDB Cluster のチャートバージョンを設定します。
+5. ScalarDB Cluster のチャートバージョンを設定します。`<X.Y.Z>` は使用したい ScalarDB Cluster のバージョンに置き換えてください。
 
    ```console
-   SCALAR_DB_CLUSTER_VERSION=3.16.4
+   SCALAR_DB_CLUSTER_VERSION=<X.Y.Z>
    SCALAR_DB_CLUSTER_CHART_VERSION=$(helm search repo scalar-labs/scalardb-cluster -l | grep -F "${SCALAR_DB_CLUSTER_VERSION}" | awk '{print $2}' | sort --version-sort -r | head -n 1)
    ```
 

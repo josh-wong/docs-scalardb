@@ -51,17 +51,17 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 `--import` オプションとインポート固有のスキーマファイルを使用して、JDBC データベース内の既存のテーブルを ScalarDB にインポートできます。テーブルをインポートするには、次のコマンドを実行し、山括弧内の内容を説明に従って置き換えます。
 
 ```console
-java -jar scalardb-schema-loader-<VERSION>.jar --config <PATH_TO_SCALARDB_PROPERTIES_FILE> -f <PATH_TO_SCHEMA_FILE> --import
+java -jar scalardb-schema-loader-<X.Y.Z>.jar --config <PATH_TO_SCALARDB_PROPERTIES_FILE> -f <PATH_TO_SCHEMA_FILE> --import
 ```
 
-- `<VERSION>`: 設定した ScalarDB Schema Loader のバージョン。
+- `<X.Y.Z>`: 設定した ScalarDB Schema Loader のバージョン。
 - `<PATH_TO_SCALARDB_PROPERTIES_FILE>`: ScalarDB のプロパティファイルへのパス。サンプルのプロパティファイルについては、[`database.properties`](https://github.com/scalar-labs/scalardb/blob/master/conf/database.properties) を参照してください。
 - `<PATH_TO_SCHEMA_FILE>`: インポートスキーマファイルへのパス。サンプルについては、[サンプルインポートスキーマファイル](#サンプルインポートスキーマファイル)を参照してください。
 
 既存のテーブルをインポートした後に Consensus Commit トランザクションマネージャーを使用する場合は、次のコマンドを個別に実行し、説明に従って山括弧内の内容を置き換えます。
 
 ```console
-java -jar scalardb-schema-loader-<VERSION>.jar --config <PATH_TO_SCALARDB_PROPERTIES_FILE> --coordinator
+java -jar scalardb-schema-loader-<X.Y.Z>.jar --config <PATH_TO_SCALARDB_PROPERTIES_FILE> --coordinator
 ```
 
 ## サンプルインポートスキーマファイル
@@ -98,201 +98,201 @@ java -jar scalardb-schema-loader-<VERSION>.jar --config <PATH_TO_SCALARDB_PROPER
   <TabItem value="MySQL" label="MySQL" default>
     | MySQL        | ScalarDB                            | 注記                                                                                                                |
     |--------------|-------------------------------------|---------------------------------------------------------------------------------------------------------------------|
-    | bigint       | BIGINT                              | 下記の警告 [1](#1) を参照してください。                                                                                 |
-    | binary       | BLOB                                |                                                                                                                     |
-    | bit          | BOOLEAN                             |                                                                                                                     |
-    | blob         | BLOB                                | 下記の警告 [2](#2) を参照してください。                                                                                 |
-    | char         | TEXT                                | 下記の警告 [2](#2) を参照してください。                                                                                 |
-    | date         | DATE                                |                                                                                                                     |
-    | datetime     | TIMESTAMP (デフォルト)、TIMESTAMPTZ  | TIMESTAMPTZ としてインポートする場合、ScalarDB はデータが UTC タイムゾーンにあると想定します。下記の警告 [6](#6) を参照してください。   |
-    | double       | DOUBLE                              |                                                                                                                      |
-    | float        | FLOAT                               |                                                                                                                      |
-    | int          | INT                                 |                                                                                                                      |
-    | int unsigned | BIGINT                              | 下記の警告 [2](#2) を参照してください。                                                                                   |
-    | integer      | INT                                 |                                                                                                                      |
-    | longblob     | BLOB                                |                                                                                                                      |
-    | longtext     | TEXT                                |                                                                                                                      |
-    | mediumblob   | BLOB                                | 下記の警告 [2](#2) を参照してください。                                                                                    |
-    | mediumint    | INT                                 | 下記の警告 [2](#2) を参照してください。                                                                                    |
-    | mediumtext   | TEXT                                | 下記の警告 [2](#2) を参照してください。                                                                                    |
-    | smallint     | INT                                 | 下記の警告 [2](#2) を参照してください。                                                                                     |
-    | text         | TEXT                                | 下記の警告 [2](#2) を参照してください。                                                                                    |
-    | time         | TIME                                |                                                                                                                        |
-    | timestamp    | TIMESTAMPTZ                         |                                                                                                                        |
-    | tinyblob     | BLOB                                | 下記の警告 [2](#2) を参照してください。                                                                                      |
-    | tinyint      | INT                                | 下記の警告 [2](#2) を参照してください。                                                                                       |
-    | tinyint(1)   | BOOLEAN                             |                                                                                                                         |
-    | tinytext     | TEXT                                | 下記の警告 [2](#2) を参照してください。                                                                                      |
-    | varbinary    | BLOB                                | 下記の警告 [2](#2) を参照してください。                                                                                       |
-    | varchar      | TEXT                                | 下記の警告 [2](#2) を参照してください。                                                                                       |
+    | `BIGINT`       | `BIGINT`                              |                                                                                                                     |
+    | `BINARY`       | `BLOB`                                |                                                                                                                     |
+    | `BIT`          | `BOOLEAN`                             |                                                                                                                     |
+    | `BLOB`         | `BLOB`                                | 下記の警告 [1](#1) を参照してください。                                                                                 |
+    | `CHAR`         | `TEXT`                                | 下記の警告 [1](#1) を参照してください。                                                                                 |
+    | `DATE`         | `DATE`                                |                                                                                                                     |
+    | `DATETIME`     | `TIMESTAMP` (デフォルト)、`TIMESTAMPTZ`  | `TIMESTAMPTZ` としてインポートする場合、ScalarDB はデータが UTC タイムゾーンにあると想定します。下記の警告 [5](#5) を参照してください。   |
+    | `DOUBLE`       | `DOUBLE`                              |                                                                                                                      |
+    | `FLOAT`        | `FLOAT`                               |                                                                                                                      |
+    | `INT`          | `INT`                                 |                                                                                                                      |
+    | `INT UNSIGNED` | `BIGINT`                              | 下記の警告 [1](#1) を参照してください。                                                                                   |
+    | `INTEGER`      | `INT`                                 |                                                                                                                      |
+    | `LONGBLOB`     | `BLOB`                                |                                                                                                                      |
+    | `LONGTEXT`     | `TEXT`                                |                                                                                                                      |
+    | `MEDIUMBLOB`   | `BLOB`                                | 下記の警告 [1](#1) を参照してください。                                                                                    |
+    | `MEDIUMINT`    | `INT`                                 | 下記の警告 [1](#1) を参照してください。                                                                                    |
+    | `MEDIUMTEXT`   | `TEXT`                                | 下記の警告 [1](#1) を参照してください。                                                                                    |
+    | `SMALLINT`     | `INT`                                 | 下記の警告 [1](#1) を参照してください。                                                                                     |
+    | `TEXT`         | `TEXT`                                | 下記の警告 [1](#1) を参照してください。                                                                                    |
+    | `TIME`         | `TIME`                                |                                                                                                                        |
+    | `TIMESTAMP`    | `TIMESTAMPTZ`                         |                                                                                                                        |
+    | `TINYBLOB`     | `BLOB`                                | 下記の警告 [1](#1) を参照してください。                                                                                      |
+    | `TINYINT`      | `INT`                                | 下記の警告 [1](#1) を参照してください。                                                                                       |
+    | `TINYINT(1)`   | `BOOLEAN`                             |                                                                                                                         |
+    | `TINYTEXT`     | `TEXT`                                | 下記の警告 [1](#1) を参照してください。                                                                                      |
+    | `VARBINARY`    | `BLOB`                                | 下記の警告 [1](#1) を参照してください。                                                                                       |
+    | `VARCHAR`      | `TEXT`                                | 下記の警告 [1](#1) を参照してください。                                                                                       |
 
     上記に記載されていないデータ型はサポートされていません。サポートされていない一般的なデータ型は次のとおりです。
 
-    - bigint unsigned
-    - bit(n) (n > 1)
-    - decimal
-    - enum
-    - geometry
-    - json
-    - numeric
-    - set
-    - year
+    - `BIGINT UNSIGNED`
+    - `BIT(n)` (n > 1)
+    - `DECIMAL`
+    - `ENUM`
+    - `GEOMETRY`
+    - `JSON`
+    - `NUMERIC`
+    - `SET`
+    - `YEAR`
   </TabItem>
   <TabItem value="PostgreSQL_YugabyteDB" label="PostgreSQL and YugabyteDB">
     | PostgreSQL/YugabyteDB    | ScalarDB    | 注記                               |
     |--------------------------|-------------|-----------------------------------|
-    | bigint                   | BIGINT      | 下記の警告 [1](#1) を参照してください。|
-    | boolean                  | BOOLEAN     |                                   |
-    | bytea                    | BLOB        |                                   |
-    | character                | TEXT        | 下記の警告 [2](#2) を参照してください。|
-    | character varying        | TEXT        | 下記の警告 [2](#2) を参照してください。|
-    | date                     | DATE        |                                   |
-    | double precision         | DOUBLE      |                                   |
-    | integer                  | INT         |                                   |
-    | real                     | FLOAT       |                                   |
-    | smallint                 | INT         | 下記の警告 [2](#2) を参照してください。|
-    | text                     | TEXT        |                                   |
-    | time                     | TIME        |                                   |
-    | timestamp                | TIMESTAMP   |                                   |
-    | timestamp with time zone | TIMESTAMPTZ |                                   |
+    | `bigint`                   | `BIGINT`      |                                   |
+    | `boolean`                  | `BOOLEAN`     |                                   |
+    | `bytea`                    | `BLOB`        |                                   |
+    | `character`                | `TEXT`        | 下記の警告 [1](#1) を参照してください。|
+    | `character varying`        | `TEXT`        | 下記の警告 [1](#1) を参照してください。|
+    | `date`                     | `DATE`        |                                   |
+    | `double precision`         | `DOUBLE`      |                                   |
+    | `integer`                  | `INT`         |                                   |
+    | `real`                     | `FLOAT`       |                                   |
+    | `smallint`                 | `INT`         | 下記の警告 [1](#1) を参照してください。|
+    | `text`                     | `TEXT`        |                                   |
+    | `time`                     | `TIME`        |                                   |
+    | `timestamp`                | `TIMESTAMP`   |                                   |
+    | `timestamp with time zone` | `TIMESTAMPTZ` |                                   |
 
     上記に記載されていないデータ型はサポートされていません。サポートされていない一般的なデータ型は次のとおりです。
 
-    - bigserial
-    - bit
-    - box
-    - cidr
-    - circle
-    - inet
-    - interval
-    - json
-    - jsonb
-    - line
-    - lseg
-    - macaddr
-    - macaddr8
-    - money
-    - numeric
-    - path
-    - pg_lsn
-    - pg_snapshot
-    - point
-    - polygon
-    - smallserial
-    - serial
-    - time with time zone
-    - tsquery
-    - tsvector
-    - txid_snapshot
-    - uuid
-    - xml
+    - `bigserial`
+    - `bit`
+    - `box`
+    - `cidr`
+    - `circle`
+    - `inet`
+    - `interval`
+    - `json`
+    - `jsonb`
+    - `line`
+    - `lseg`
+    - `macaddr`
+    - `macaddr8`
+    - `money`
+    - `numeric`
+    - `path`
+    - `pg_lsn`
+    - `pg_snapshot`
+    - `point`
+    - `polygon`
+    - `smallserial`
+    - `serial`
+    - `time with time zone`
+    - `tsquery`
+    - `tsvector`
+    - `txid_snapshot`
+    - `uuid`
+    - `xml`
   </TabItem>
   <TabItem value="Oracle" label="Oracle">
 
 | Oracle                         | ScalarDB                          | 注記                                  |
 |--------------------------------|-----------------------------------|-------------------------------------|
-| binary_double                  | DOUBLE                            |                                     |
-| binary_float                   | FLOAT                             |                                     |
-| blob                           | BLOB                              | 下記の警告 [3](#3) を参照してください。  |
-| char                           | TEXT                              | 下記の警告 [2](#2) を参照してください。  |
-| clob                           | TEXT                              |                                     |
-| date                           | DATE（デフォルト）、TIME、TIMESTAMP  | 下記の警告 [6](#6) を参照してください。  |
-| float                          | DOUBLE                            | 下記の警告 [4](#4) を参照してください。  |
-| long                           | TEXT                              |                                     |
-| long raw                       | BLOB                              |                                     |
-| nchar                          | TEXT                              | 下記の警告 [2](#2) を参照してください。  |
-| nclob                          | TEXT                              |                                     |
-| number(p,s), p ≠ 1の場合       | BIGINT / DOUBLE                   | 下記の警告 [5](#5) を参照してください。  |
-| number(1,0)                    | BIGINT (デフォルト), BOOLEAN      | 下記の警告 [6](#6) を参照してください。  |
-| nvarchar2                      | TEXT                              | 下記の警告 [2](#2) を参照してください。  |
-| raw                            | BLOB                              | 下記の警告 [2](#2) を参照してください。  |
-| timestamp                      | TIMESTAMP (デフォルト)、TIME        | 下記の警告 [6](#6) を参照してください。 |
-| timestamp with time zone       | TIMESTAMPTZ                       |                                     |
-| timestamp with local time zone | TIMESTAMPTZ                       |                                     |
-| varchar2                       | TEXT                              | 下記の警告 [2](#2) を参照してください。  |
+| `BINARY_DOUBLE`                  | `DOUBLE`                            |                                     |
+| `BINARY_FLOAT`                   | `FLOAT`                             |                                     |
+| `BLOB`                           | `BLOB`                              | 下記の警告 [2](#2) を参照してください。  |
+| `CHAR`                           | `TEXT`                              | 下記の警告 [1](#1) を参照してください。  |
+| `CLOB`                           | `TEXT`                              |                                     |
+| `DATE`                           | `DATE`（デフォルト）、`TIME`、`TIMESTAMP`  | 下記の警告 [5](#5) を参照してください。  |
+| `FLOAT`                          | `DOUBLE`                            | 下記の警告 [3](#3) を参照してください。  |
+| `LONG`                           | `TEXT`                              |                                     |
+| `LONG RAW`                       | `BLOB`                              |                                     |
+| `NCHAR`                          | `TEXT`                              | 下記の警告 [1](#1) を参照してください。  |
+| `NCLOB`                          | `TEXT`                              |                                     |
+| `NUMBER(p,s)`, p ≠ 1の場合       | `BIGINT` / `DOUBLE`                   | 下記の警告 [4](#4) を参照してください。  |
+| `NUMBER(1,0)`                    | `BIGINT` (デフォルト), `BOOLEAN`      | 下記の警告 [5](#5) を参照してください。  |
+| `NVARCHAR2`                      | `TEXT`                              | 下記の警告 [1](#1) を参照してください。  |
+| `RAW`                            | `BLOB`                              | 下記の警告 [1](#1) を参照してください。  |
+| `TIMESTAMP`                      | `TIMESTAMP` (デフォルト)、`TIME`        | 下記の警告 [5](#5) を参照してください。 |
+| `TIMESTAMP WITH TIME ZONE`       | `TIMESTAMPTZ`                       |                                     |
+| `TIMESTAMP WITH LOCAL TIME ZONE` | `TIMESTAMPTZ`                       |                                     |
+| `VARCHAR2`                       | `TEXT`                              | 下記の警告 [1](#1) を参照してください。  |
 
     上記に記載されていないデータ型はサポートされていません。サポートされていない一般的なデータ型は次のとおりです。
 
-    - interval
-    - rowid
-    - urowid
-    - bfile
-    - json
+    - `INTERVAL`
+    - `ROWID`
+    - `UROWID`
+    - `BFILE`
+    - `JSON`
   </TabItem>
   <TabItem value="SQLServer" label="SQL Server">
     | SQL Server     | ScalarDB    | 注記                               |
     |----------------|-------------|------------------------------------|
-    | bigint         | BIGINT      | 下記の警告 [1](#1) を参照してください。 |
-    | binary         | BLOB        | 下記の警告 [2](#2) を参照してください。 |
-    | bit            | BOOLEAN     |                                    |
-    | char           | TEXT        | 下記の警告 [2](#2) を参照してください。 |
-    | date           | DATE        |                                    |
-    | datetime       | TIMESTAMP   |                                    |
-    | datetime2      | TIMESTAMP   |                                    |
-    | float          | DOUBLE      |                                    |
-    | image          | BLOB        |                                    |
-    | int            | INT         |                                    |
-    | nchar          | TEXT        | 下記の警告 [2](#2) を参照してください。 |
-    | ntext          | TEXT        |                                    |
-    | nvarchar       | TEXT        | 下記の警告 [2](#2) を参照してください。 |
-    | offsetdatetime | TIMESTAMPTZ |                                    |
-    | real           | FLOAT       |                                    |
-    | smalldatetime  | TIMESTAMP   |                                    |
-    | smallint       | INT         | 下記の警告 [2](#2) を参照してください。 |
-    | text           | TEXT        |                                    |
-    | time           | TIME        |                                    |
-    | tinyint        | INT         | 下記の警告 [2](#2) を参照してください。 |
-    | varbinary      | BLOB        | 下記の警告 [2](#2) を参照してください。 |
-    | varchar        | TEXT        | 下記の警告 [2](#2) を参照してください。 |
+    | `bigint`         | `BIGINT`      |                                    |
+    | `binary`         | `BLOB`        | 下記の警告 [1](#1) を参照してください。 |
+    | `bit`            | `BOOLEAN`     |                                    |
+    | `char`           | `TEXT`        | 下記の警告 [1](#1) を参照してください。 |
+    | `date`           | `DATE`        |                                    |
+    | `datetime`       | `TIMESTAMP`   |                                    |
+    | `datetime2`      | `TIMESTAMP`   |                                    |
+    | `datetimeoffset` | `TIMESTAMPTZ` |                                    |
+    | `float`          | `DOUBLE`      |                                    |
+    | `image`          | `BLOB`        | 下記の警告 [6](#6) を参照してください。 |
+    | `int`            | `INT`         |                                    |
+    | `nchar`          | `TEXT`        | 下記の警告 [1](#1) を参照してください。 |
+    | `ntext`          | `TEXT`        |                                    |
+    | `nvarchar`       | `TEXT`        | 下記の警告 [1](#1) を参照してください。 |
+    | `real`           | `FLOAT`       |                                    |
+    | `smalldatetime`  | `TIMESTAMP`   |                                    |
+    | `smallint`       | `INT`         | 下記の警告 [1](#1) を参照してください。 |
+    | `text`           | `TEXT`        |                                    |
+    | `time`           | `TIME`        |                                    |
+    | `tinyint`        | `INT`         | 下記の警告 [1](#1) を参照してください。 |
+    | `varbinary`      | `BLOB`        | 下記の警告 [1](#1) を参照してください。 |
+    | `varchar`        | `TEXT`        | 下記の警告 [1](#1) を参照してください。 |
 
     上記に記載されていないデータ型はサポートされていません。サポートされていない一般的なデータ型は次のとおりです。
 
-    - cursor
-    - decimal
-    - geography
-    - geometry
-    - hierarchyid
-    - money
-    - numeric
-    - rowversion
-    - smallmoney
-    - sql_variant
-    - uniqueidentifier
-    - xml
+    - `cursor`
+    - `decimal`
+    - `geography`
+    - `geometry`
+    - `hierarchyid`
+    - `money`
+    - `numeric`
+    - `rowversion`
+    - `smallmoney`
+    - `sql_variant`
+    - `uniqueidentifier`
+    - `xml`
   </TabItem>
   <TabItem value="Db2" label="Db2">
     | Db2                   | ScalarDB                               | 注意事項                            |
     |-----------------------|----------------------------------------|------------------------------------|
-    | BIGINT                | BIGINT                                 | 下記の警告 [1](#1) を参照してください。 |
-    | BINARY                | BLOB                                   |                                    |
-    | BLOB                  | BLOB                                   |                                    |
-    | BOOLEAN               | BOOLEAN                                |                                    |
-    | CHAR                  | TEXT                                   |                                    |
-    | CHAR FOR BIT DATA     | BLOB                                   |                                    |
-    | CLOB                  | TEXT                                   |                                    |
-    | DATE                  | DATE                                   |                                    |
-    | DOUBLE                | DOUBLE                                 | 下記の警告 [2](#2) を参照してください。 |
-    | FLOAT(p), with p ≤ 24 | FLOAT                                  | 下記の警告 [2](#2) を参照してください。 |
-    | FLOAT(p), with p ≥ 25 | DOUBLE                                 | 下記の警告 [2](#2) を参照してください。 |
-    | GRAPHIC               | TEXT                                   |                                    |
-    | INT                   | INT                                    |                                    |
-    | NCHAR                 | TEXT                                   |                                    |
-    | NCLOB                 | TEXT                                   |                                    |
-    | NVARCHAR              | TEXT                                   |                                    |
-    | REAL                  | FLOAT                                  | 下記の警告 [2](#2) を参照してください。 |
-    | SMALLINT              | INT                                    |                                    |
-    | TIME                  | TIME                                   |                                    |
-    | TIMESTAMP             | TIMESTAMP (default), TIME, TIMESTAMPTZ | 下記の警告 [6](#6) を参照してください。 |
-    | VARBINARY             | BLOB                                   |                                    |
-    | VARCHAR               | TEXT                                   |                                    |
-    | VARCHAR FOR BIT DATA  | BLOB                                   |                                    |
-    | VARGRAPHIC            | TEXT                                   |                                    |
+    | `BIGINT`                | `BIGINT`                                 |                                    |
+    | `BINARY`                | `BLOB`                                   |                                    |
+    | `BLOB`                  | `BLOB`                                   |                                    |
+    | `BOOLEAN`               | `BOOLEAN`                                |                                    |
+    | `CHAR`                  | `TEXT`                                   |                                    |
+    | `CHAR FOR BIT DATA`     | `BLOB`                                   |                                    |
+    | `CLOB`                  | `TEXT`                                   |                                    |
+    | `DATE`                  | `DATE`                                   |                                    |
+    | `DOUBLE`                | `DOUBLE`                                 | 下記の警告 [1](#1) を参照してください。 |
+    | `FLOAT(p)`, with p ≤ 24 | `FLOAT`                                  | 下記の警告 [1](#1) を参照してください。 |
+    | `FLOAT(p)`, with p ≥ 25 | `DOUBLE`                                 | 下記の警告 [1](#1) を参照してください。 |
+    | `GRAPHIC`               | `TEXT`                                   |                                    |
+    | `INT`                   | `INT`                                    |                                    |
+    | `NCHAR`                 | `TEXT`                                   |                                    |
+    | `NCLOB`                 | `TEXT`                                   |                                    |
+    | `NVARCHAR`              | `TEXT`                                   |                                    |
+    | `REAL`                  | `FLOAT`                                  | 下記の警告 [1](#1) を参照してください。 |
+    | `SMALLINT`              | `INT`                                    |                                    |
+    | `TIME`                  | `TIME`                                   |                                    |
+    | `TIMESTAMP`             | `TIMESTAMP` (default), `TIME`, `TIMESTAMPTZ` | 下記の警告 [5](#5) を参照してください。 |
+    | `VARBINARY`             | `BLOB`                                   |                                    |
+    | `VARCHAR`               | `TEXT`                                   |                                    |
+    | `VARCHAR FOR BIT DATA`  | `BLOB`                                   |                                    |
+    | `VARGRAPHIC`            | `TEXT`                                   |                                    |
 
     上記にリストされていないデータ型はサポートされていません。以下は、サポートされていない一般的なデータ型の例です：
 
-    - decimal
-    - decfloat
-    - xml
+    - `DECIMAL`
+    - `DECFLOAT`
+    - `XML`
   </TabItem>
 </Tabs>
 
@@ -300,22 +300,19 @@ java -jar scalardb-schema-loader-<VERSION>.jar --config <PATH_TO_SCALARDB_PROPER
 
 <ol>
   <li>
-    <a name="1"></a>ScalarDB の `BIGINT` の値の範囲は、基礎となるデータベースの `bigint` のサイズに関係なく、-2^53から2^53です。したがって、インポートされたテーブルにこの範囲外のデータが存在する場合、ScalarDB はそれを読み取ることができません。
+    <a name="1"></a>上記の特定のデータ型の場合、ScalarDB は基になるデータベースのデータ型よりも大きいデータ型をマップする場合があります。その場合、基になる列の制限より大きい値を挿入するとエラーが表示されます。
   </li>
   <li>
-    <a name="2"></a>上記の特定のデータ型の場合、ScalarDB は基になるデータベースのデータ型よりも大きいデータ型をマップする場合があります。その場合、基になるデータベースで指定されたサイズよりも大きいサイズの値を入力するとエラーが表示されます。
+    <a name="2"></a>ScalarDB の `BLOB` の最大サイズは約 2GB (正確には2^31-1バイト) です。対照的に、Oracle の `BLOB` は (4GB-1)*(ブロック数) を持つことができます。したがって、インポートされたテーブルに 2GB を超えるデータが存在する場合、ScalarDB はそれを読み取ることができません。
   </li>
   <li>
-    <a name="3"></a>ScalarDB の `BLOB` の最大サイズは約 2GB (正確には2^31-1バイト) です。対照的に、Oracle の `blob` は (4GB-1)*(ブロック数) を持つことができます。したがって、インポートされたテーブルに 2GB を超えるデータが存在する場合、ScalarDB はそれを読み取ることができません。
+    <a name="3"></a>ScalarDB は、ScalarDB の `DOUBLE` よりも精度の高い Oracle `FLOAT` 列をサポートしていません。
   </li>
   <li>
-    <a name="4"></a>ScalarDB は、ScalarDB の `DOUBLE` よりも精度の高い Oracle `float` 列をサポートしていません。
+    <a name="4"></a>ScalarDB では、ScalarDB のデータ型の最大サイズにより、`p` が18より大きい場合、Oracle の `NUMBER(p, s)` 列 (`p` は精度、`s` はスケール) をサポートしません。`s` が0の場合、ScalarDB は列を `BIGINT` にマッピングします。それ以外の場合は、ScalarDB は列を `DOUBLE` にマッピングします。後者の場合、浮動小数点値が固定小数点値にキャストされるため、基になるデータベースで切り上げまたは切り捨てが発生する可能性があることに注意してください。
   </li>
   <li>
-    <a name="5"></a>ScalarDB では、ScalarDB のデータ型の最大サイズにより、`p` が15より大きい場合、Oracle の `numeric(p, s)` 列 (`p` は精度、`s` はスケール) をサポートしません。`s` が0の場合、ScalarDB は列を `BIGINT` にマッピングします。それ以外の場合は、ScalarDB は列を `DOUBLE` にマッピングします。後者の場合、浮動小数点値が固定小数点値にキャストされるため、基になるデータベースで切り上げまたは切り捨てが発生する可能性があることに注意してください。
-  </li>
-  <li>
-    <a name="6"></a>基盤となるデータベースデータ型は、いくつかの ScalarDB データ型にマップできます。デフォルトのマッピングをオーバーライドするには、インポートスキーマファイルの `override-columns-type` フィールドを使用します。例については、[サンプルインポートスキーマファイル](#サンプルインポートスキーマファイル)を参照してください。
+    <a name="5"></a>基盤となるデータベースデータ型は、いくつかの ScalarDB データ型にマップできます。デフォルトのマッピングをオーバーライドするには、インポートスキーマファイルの `override-columns-type` フィールドを使用します。例については、[サンプルインポートスキーマファイル](#サンプルインポートスキーマファイル)を参照してください。
   </li>
 </ol>
 

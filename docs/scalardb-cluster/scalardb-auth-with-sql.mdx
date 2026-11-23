@@ -6,7 +6,6 @@ displayed_sidebar: docsEnglish
 
 # Authenticate and Authorize Users
 
-import JavadocLink from '/src/theme/JavadocLink.js';
 import WarningLicenseKeyContact from '../components/_warning-license-key-contact.mdx';
 import JDKVersions from '../components/_prerequisites-jdk-versions.mdx';
 
@@ -14,7 +13,8 @@ ScalarDB Cluster can authenticate and authorize users in a coarse-grained manner
 
 :::tip
 
-You can also do authentication and authorization by using the primitive interface. For details, see <JavadocLink packageName="scalardb-cluster-java-client-sdk" path="com/scalar/db/cluster/client" className="ClusterClientTransactionAdmin" />, which implements <JavadocLink packageName="scalardb" path="com/scalar/db/api" className="AuthAdmin" />.
+You can also do authentication and authorization by using the primitive interface. For details, see [Authentication and authorization API](./api-guide.mdx#authentication-and-authorization-api).
+
 :::
 
 ## Authentication methods
@@ -51,7 +51,16 @@ Only superusers can create or drop roles. Users who have the `GRANT` privilege c
 
 When a role is granted to a user, the user can use all privileges granted to that role. If the role has other roles granted to it (role hierarchy), the user can also use the privileges from those roles.
 
-When granting a role, you can optionally specify `WITH ADMIN OPTION` to allow the grantee to grant the same role to others.
+When granting a role, you can optionally specify `WITH ADMIN OPTION` to allow the grantee to grant the same role to others. If the grantee is a role, all users who have that role, directly or through a role hierarchy, can also grant the same role to others. The admin option applies only to the role itself. It doesn't allow the grantee to grant privileges to the role.
+
+The following rules also apply to roles:
+
+- Granting a role that is already granted to a user or role doesn't raise an error. If you grant it again with `WITH ADMIN OPTION`, the admin option is added. Granting it again without `WITH ADMIN OPTION` doesn't remove an existing admin option. To remove the admin option, use `REVOKE ADMIN OPTION`.
+- You can't grant a role to another role if doing so would create a cycle in the role hierarchy.
+- When you drop a role, the role is also removed from all users and roles that it was granted to, and all privileges granted to the role are deleted.
+- When you drop a user, the privileges granted directly to the user and the user's role grants are also removed. The roles themselves are not deleted.
+
+To manage roles by using the Java API instead of SQL, see [Manage roles and privileges](./api-guide.mdx#manage-roles-and-privileges).
 
 ## Privileges
 
@@ -156,6 +165,127 @@ In addition to the configuration in the [ScalarDB Cluster SQL client configurati
 | `scalar.db.sql.cluster_mode.username` | The username of the client. |         |
 | `scalar.db.sql.cluster_mode.password` | The password of the client. |         |
 
+## Passing credentials programmatically
+
+The simplest way to provide credentials is to set them in the configuration properties: a username and password for the `userpass` authentication type, or a JWT access token for the `oidc_jwt` authentication type. However, this binds the client to a single ScalarDB user, and a token set in the properties cannot be refreshed when it expires. If your application needs to authenticate as different ScalarDB users at runtime (for example, when one application instance serves many end users), you can instead pass credentials programmatically on a per-thread, per-transaction, or per-operation basis, as described in the following sections. Each mechanism works with both authentication types.
+
+### Passing credentials per thread
+
+A credential holder sets credentials for the current thread for the duration of a block of code. All ScalarDB Cluster operations within the block are executed as the user identified by the held credentials.
+
+Use `UserpassHolder` when the authentication type of the client is `userpass`, which is the default:
+
+```java
+import com.scalar.db.cluster.client.UserpassHolder;
+
+UserpassHolder.executeWithUserpass(username, password, () -> {
+    // All ScalarDB Cluster operations in this block are executed as the user who is authenticated with the specified username and password.
+});
+```
+
+Use `OidcJwtAccessTokenHolder` when the authentication type of the client is `oidc_jwt`:
+
+```java
+import com.scalar.db.cluster.client.OidcJwtAccessTokenHolder;
+
+OidcJwtAccessTokenHolder.executeWithToken(jwtAccessToken, () -> {
+    // All ScalarDB Cluster operations in this block are executed as the user who is mapped from the specified token.
+});
+```
+
+When using the holders, keep the following in mind:
+
+- The credentials are set for the current thread only. Other threads are not affected, so you can safely use the holders concurrently from multiple threads.
+- The credentials are resolved for each request. Therefore, when you begin a transaction within the block, also commit or roll it back within the block.
+- The credentials are cleared automatically when the block completes, even if an exception is thrown.
+- Nested calls of the same holder are not supported and throw an `IllegalStateException`.
+- Credentials set in the holder for the other authentication type are ignored.
+- The credentials set in a holder take precedence over the credentials set in the configuration properties.
+- For `UserpassHolder`, the password will be `null` for users that don't have a password.
+
+### Passing credentials as operation attributes
+
+You can pass credentials for a specific transaction, operation, or SQL statement by using operation attributes. For details on operation attributes, see [Operation attributes](../api-guide.mdx#operation-attributes). The following attribute keys are reserved for authentication credentials:
+
+| Key                          | Constant in `AuthOperationAttributes` | Description                                                                                             |
+|------------------------------|---------------------------------------|---------------------------------------------------------------------------------------------------------|
+| `auth-type`                  | `TYPE`                                | The authentication method for the call. The value must be `userpass` or `oidc_jwt` (case-insensitive).  |
+| `auth-userpass-username`     | `USERPASS_USERNAME`                   | The username when `auth-type` is `userpass`. Required.                                                  |
+| `auth-userpass-password`     | `USERPASS_PASSWORD`                   | The password when `auth-type` is `userpass`. Optional for users who don't have a password.              |
+| `auth-oidc-jwt-access-token` | `OIDC_JWT_ACCESS_TOKEN`               | The JWT access token when `auth-type` is `oidc_jwt`. Required.                                          |
+
+The `com.scalar.db.cluster.client.AuthOperationAttributes` class provides these keys as constants, but you can also specify them as literal strings.
+
+You can pass the auth attributes in the places described in the following sections. The examples use the `userpass` authentication type. For `oidc_jwt`, set `auth-type` to `oidc_jwt` and specify the JWT access token by using the `auth-oidc-jwt-access-token` key instead of the username and password keys.
+
+#### For a transaction by using the primitive interface
+
+Pass the attributes to the `begin()` or `beginReadOnly()` method on the transaction manager. All operations in the transaction authenticate as the specified user.
+
+```java
+import com.scalar.db.cluster.client.AuthOperationAttributes;
+
+Map<String, String> attributes = new HashMap<>();
+attributes.put(AuthOperationAttributes.TYPE, "userpass");
+attributes.put(AuthOperationAttributes.USERPASS_USERNAME, "user1");
+attributes.put(AuthOperationAttributes.USERPASS_PASSWORD, "password1");
+
+DistributedTransaction transaction = manager.begin(attributes);
+```
+
+#### For a transaction by using the SQL interface
+
+Pass the attributes to the `begin()` or `beginReadOnly()` method on `SqlSession`, or specify the keys in the `WITH` clause of the `BEGIN` or `START TRANSACTION` statement. All statements in the transaction authenticate as the specified user.
+
+```sql
+BEGIN WITH 'auth-type' = 'userpass'
+  AND 'auth-userpass-username' = 'user1'
+  AND 'auth-userpass-password' = 'password1';
+```
+
+#### For an operation executed directly on the transaction manager
+
+For one-shot operations that you execute directly on the transaction manager without beginning a transaction, set the attributes on the operation itself by using the `attribute()` method in the operation builder. This works for any operation builder that supports the `attribute()` method, such as `Get`, `Scan`, `Insert`, `Upsert`, `Update`, and `Delete`.
+
+```java
+import com.scalar.db.cluster.client.AuthOperationAttributes;
+
+Insert insert = Insert.newBuilder()
+    .namespace("ns1")
+    .table("tbl")
+    .partitionKey(Key.ofInt("id", 1))
+    .textValue("col1", "a")
+    .attribute(AuthOperationAttributes.TYPE, "userpass")
+    .attribute(AuthOperationAttributes.USERPASS_USERNAME, "user1")
+    .attribute(AuthOperationAttributes.USERPASS_PASSWORD, "password1")
+    .build();
+
+manager.insert(insert);
+```
+
+#### For a SQL statement executed outside of a transaction
+
+For SQL statements that you execute without beginning a transaction, specify the keys in the `WITH` clause of the statement. This works for any statement that supports the `WITH` clause, including prepared statements.
+
+```sql
+INSERT INTO ns1.tbl (id, col1) VALUES (1, 'a')
+  WITH 'auth-type' = 'userpass'
+  AND 'auth-userpass-username' = 'user1'
+  AND 'auth-userpass-password' = 'password1';
+```
+
+#### How the auth attributes are handled
+
+When passing credentials as operation attributes, keep the following in mind:
+
+- If the `auth-type` attribute is present with a non-empty value, the specified credentials are used for that call, taking precedence over the credentials set for the current thread by a credential holder and the credentials set in the client configuration properties.
+- When you pass the auth attributes in one of the places described above, the client removes them from the attributes before forwarding the request to the cluster, so the credentials don't appear in server-side logs or error messages. Other attributes in the same attribute map or `WITH` clause are preserved.
+- The auth attributes are recognized only in the places described above. If you specify them anywhere else, such as on an operation or SQL statement that you execute within a transaction, they are not interpreted as credentials and are forwarded to the cluster as regular operation attributes.
+- Invalid values, such as an unknown `auth-type` value or a missing required attribute, cause an `IllegalArgumentException` on the client side before any request is sent.
+- When you execute a batch of SQL statements by using the `executeBatch()` method, only the auth attributes in the `WITH` clause of the first statement are used, and the selected credentials apply to the whole batch.
+- Similarly, when you execute multiple operations in a single call on the transaction manager, for example, by using the `mutate()` method, only the auth attributes on the first operation are used, and the selected credentials apply to all operations in that call.
+- If authentication and authorization are disabled (`scalar.db.cluster.auth.enabled` is `false`), the auth attributes are ignored and the operation is executed without authentication. Therefore, you can keep the attributes in your application code even when deploying to an environment where authentication and authorization are disabled.
+
 ## Wire encryption
 
 If you enable authentication and authorization, enabling wire encryption to protect the user credentials is strongly recommended, especially in production environments. For details about wire encryption, see [Encrypt Wire Communications](encrypt-wire-communications.mdx).
@@ -198,7 +328,7 @@ scalar.db.cluster.node.licensing.license_check_cert_pem=<LICENSE_CHECK_CERT_PEM>
 
 ### 2. Create the Docker Compose file
 
-Create the following configuration file as `docker-compose.yaml`.
+Create the following configuration file as `docker-compose.yaml`, replacing `<X.Y.Z>` with the version of ScalarDB Cluster that you want to use.
 
 ```yaml
 services:
@@ -218,7 +348,7 @@ services:
 
   scalardb-cluster-standalone:
     container_name: "scalardb-cluster-node"
-    image: "ghcr.io/scalar-labs/scalardb-cluster-node-byol-premium:3.18.0"
+    image: "ghcr.io/scalar-labs/scalardb-cluster-node-byol-premium:<X.Y.Z>"
     ports:
       - 60053:60053
       - 9080:9080
@@ -241,7 +371,7 @@ It may take a few minutes for ScalarDB Cluster to fully start.
 
 ### 4. Connect to ScalarDB Cluster
 
-To connect to ScalarDB Cluster, this tutorial uses the SQL CLI, a tool for connecting to ScalarDB Cluster and executing SQL queries. You can download the SQL CLI from the [ScalarDB releases page](https://github.com/scalar-labs/scalardb/releases).
+To connect to ScalarDB Cluster, this tutorial uses the SQL CLI, a tool for connecting to ScalarDB Cluster and executing SQL queries. Download the version of the SQL CLI that matches the version of ScalarDB Cluster that you're using from the [ScalarDB releases page](https://github.com/scalar-labs/scalardb/releases).
 
 Create a configuration file named `scalardb-cluster-sql-cli.properties`. This file will be used to connect to ScalarDB Cluster by using the SQL CLI.
 
@@ -253,10 +383,10 @@ scalar.db.sql.cluster_mode.contact_points=indirect:localhost
 scalar.db.cluster.auth.enabled=true
 ```
 
-Then, start the SQL CLI by running the following command.
+Then, start the SQL CLI by running the following command, replacing `<X.Y.Z>` with the version that you previously downloaded.
 
 ```console
-java -jar scalardb-cluster-sql-cli-3.18.0-all.jar --config scalardb-cluster-sql-cli.properties
+java -jar scalardb-cluster-sql-cli-<X.Y.Z>-all.jar --config scalardb-cluster-sql-cli.properties
 ```
 
 Enter the username and password as `admin` and `admin`, respectively.
@@ -345,7 +475,7 @@ You can see that `user1` has been granted the `SELECT`, `INSERT`, and `UPDATE` p
 Log in as `user1` and execute SQL statements.
 
 ```console
-java -jar scalardb-cluster-sql-cli-3.18.0-all.jar --config scalardb-cluster-sql-cli.properties
+java -jar scalardb-cluster-sql-cli-<X.Y.Z>-all.jar --config scalardb-cluster-sql-cli.properties
 ```
 
 Enter the username and password as `user1` and `user1`, respectively.
@@ -393,7 +523,7 @@ You will see the above error message because `user1` doesn't have the `DELETE` p
 Log in as `admin` to create and manage roles.
 
 ```console
-java -jar scalardb-cluster-sql-cli-3.18.0-all.jar --config scalardb-cluster-sql-cli.properties
+java -jar scalardb-cluster-sql-cli-<X.Y.Z>-all.jar --config scalardb-cluster-sql-cli.properties
 ```
 
 Enter the username and password as `admin` and `admin`, respectively.
@@ -468,7 +598,7 @@ SHOW GRANTS FOR user1;
 Now, log in as `user1` and try the `DELETE` statement again.
 
 ```console
-java -jar scalardb-cluster-sql-cli-3.18.0-all.jar --config scalardb-cluster-sql-cli.properties
+java -jar scalardb-cluster-sql-cli-<X.Y.Z>-all.jar --config scalardb-cluster-sql-cli.properties
 ```
 
 Enter the username and password as `user1` and `user1`, respectively.

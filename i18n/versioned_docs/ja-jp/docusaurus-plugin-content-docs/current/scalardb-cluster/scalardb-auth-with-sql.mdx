@@ -6,7 +6,6 @@ displayed_sidebar: docsJapanese
 
 # ユーザーの認証と認可
 
-import JavadocLink from '/src/theme/JavadocLink.js';
 import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 import WarningLicenseKeyContact from '../components/_warning-license-key-contact.mdx';
 import JDKVersions from '../components/_prerequisites-jdk-versions.mdx';
@@ -17,7 +16,8 @@ ScalarDB Cluster では、きめ細かい認証と認可を実行できます。
 
 :::tip
 
-プリミティブインターフェースを使用して認証と認可を行うこともできます。詳細については、<JavadocLink packageName="scalardb-cluster-java-client-sdk" path="com/scalar/db/cluster/client" className="ClusterClientTransactionAdmin" />を参照してください。これは <JavadocLink packageName="scalardb" path="com/scalar/db/api" className="AuthAdmin" /> を実装しています。
+プリミティブインターフェースを使用して認証と認可を行うこともできます。詳細については、[認証と認可 API](./api-guide.mdx#認証と認可-api)を参照してください。
+
 :::
 
 ## 認証方法
@@ -54,7 +54,16 @@ ScalarDB Cluster は以下の認証方法をサポートしています:
 
 ロールがユーザーに付与されると、そのユーザーはそのロールに付与されたすべての権限を使用できます。ロールに他のロール (ロール階層) が付与されている場合、ユーザーはそれらのロールからの権限も使用できます。
 
-ロールを付与する際、オプションで `WITH ADMIN OPTION` を指定して、付与対象者が同じロールを他者に付与できるようにすることができます。
+ロールを付与する際、オプションで `WITH ADMIN OPTION` を指定して、付与対象者が同じロールを他者に付与できるようにすることができます。付与対象者がロールの場合、そのロールを直接またはロール階層を通じて持つすべてのユーザーも、同じロールを他者に付与できます。admin オプションはロール自体にのみ適用されます。admin オプションがあるだけでは、付与対象者はそのロールに権限を付与できません。
+
+次のルールもロールに適用されます:
+
+- すでにユーザーまたはロールに付与されているロールを再度付与してもエラーにはなりません。`WITH ADMIN OPTION` を指定して再度付与すると、admin オプションが追加されます。`WITH ADMIN OPTION` を指定せずに再度付与しても、既存の admin オプションは削除されません。admin オプションを削除するには、`REVOKE ADMIN OPTION` を使用してください。
+- ロール階層にサイクルが生じる場合、ロールを別のロールに付与することはできません。
+- ロールを削除すると、そのロールが付与されていたすべてのユーザーおよびロールからも削除され、そのロールに付与されていたすべての権限も削除されます。
+- ユーザーを削除すると、そのユーザーに直接付与されていた権限とユーザーのロール付与も削除されます。ロール自体は削除されません。
+
+Java API を使用してロールを管理する方法については (SQL ではなく)、[ロールと権限を管理する](./api-guide.mdx#ロールと権限を管理する)を参照してください。
 
 ## 権限
 
@@ -160,6 +169,127 @@ ScalarDB では最初、データを書き込むために `UPSERT` に対応す�
 | `scalar.db.sql.cluster_mode.username` | クライアントのユーザー名。 |         |
 | `scalar.db.sql.cluster_mode.password` | クライアントのパスワード。 |         |
 
+## クレデンシャルをプログラムで渡す
+
+クレデンシャルを提供する最も簡単な方法は、設定プロパティで指定することです。`userpass` 認証タイプの場合はユーザー名とパスワード、`oidc_jwt` 認証タイプの場合は JWT アクセストークンです。ただし、この方法ではクライアントを単一の ScalarDB ユーザーに固定し、プロパティで設定されたトークンは有効期限が切れてもリフレッシュできません。アプリケーションが実行時に異なる ScalarDB ユーザーとして認証する必要がある場合 (例: 1つのアプリケーションインスタンスが多数のエンドユーザーにサービスを提供する場合)、以下のセクションで説明するように、スレッドごと、トランザクションごと、または操作ごとにプログラムでクレデンシャルを渡すことができます。各メカニズムは両方の認証タイプで機能します。
+
+### スレッドごとにクレデンシャルを渡す
+
+クレデンシャルホルダーは、コードブロックの実行中に現在のスレッドのクレデンシャルを設定します。ブロック内のすべての ScalarDB Cluster 操作は、保持されたクレデンシャルで識別されたユーザーとして実行されます。
+
+クライアントの認証タイプがデフォルトの `userpass` の場合は `UserpassHolder` を使用します:
+
+```java
+import com.scalar.db.cluster.client.UserpassHolder;
+
+UserpassHolder.executeWithUserpass(username, password, () -> {
+    // このブロック内のすべての ScalarDB Cluster 操作は、指定されたユーザー名とパスワードで認証されたユーザーとして実行されます。
+});
+```
+
+クライアントの認証タイプが `oidc_jwt` の場合は `OidcJwtAccessTokenHolder` を使用します:
+
+```java
+import com.scalar.db.cluster.client.OidcJwtAccessTokenHolder;
+
+OidcJwtAccessTokenHolder.executeWithToken(jwtAccessToken, () -> {
+    // このブロック内のすべての ScalarDB Cluster 操作は、指定されたトークンからマッピングされたユーザーとして実行されます。
+});
+```
+
+ホルダーを使用する際は、以下の点に注意してください:
+
+- クレデンシャルは現在のスレッドにのみ設定されます。他のスレッドには影響しないため、複数のスレッドからホルダーを安全に同時使用できます。
+- クレデンシャルはリクエストごとに解決されます。そのため、ブロック内でトランザクションを開始した場合は、ブロック内でコミットまたはロールバックしてください。
+- 例外がスローされた場合でも、ブロックが完了するとクレデンシャルは自動的にクリアされます。
+- 同じホルダーのネストされた呼び出しはサポートされておらず、`IllegalStateException` をスローします。
+- 他の認証タイプのホルダーに設定されたクレデンシャルは無視されます。
+- ホルダーに設定されたクレデンシャルは、設定プロパティに設定されたクレデンシャルより優先されます。
+- `UserpassHolder` の場合、パスワードを持たないユーザーのパスワードは `null` になります。
+
+### オペレーション属性としてクレデンシャルを渡す
+
+オペレーション属性を使用して、特定のトランザクション、操作、または SQL ステートメントのクレデンシャルを渡すことができます。オペレーション属性の詳細については、[オペレーション属性](../api-guide.mdx#オペレーション属性)を参照してください。以下の属性キーは認証クレデンシャル用に予約されています:
+
+| キー                          | `AuthOperationAttributes` の定数     | 説明                                                                                                     |
+|------------------------------|--------------------------------------|----------------------------------------------------------------------------------------------------------|
+| `auth-type`                  | `TYPE`                               | 呼び出しの認証方法。値は `userpass` または `oidc_jwt` (大文字小文字を区別しない) である必要があります。   |
+| `auth-userpass-username`     | `USERPASS_USERNAME`                  | `auth-type` が `userpass` の場合のユーザー名。必須。                                                    |
+| `auth-userpass-password`     | `USERPASS_PASSWORD`                  | `auth-type` が `userpass` の場合のパスワード。パスワードを持たないユーザーはオプション。                  |
+| `auth-oidc-jwt-access-token` | `OIDC_JWT_ACCESS_TOKEN`              | `auth-type` が `oidc_jwt` の場合の JWT アクセストークン。必須。                                          |
+
+`com.scalar.db.cluster.client.AuthOperationAttributes` クラスはこれらのキーを定数として提供していますが、リテラル文字列として指定することもできます。
+
+以下のセクションで説明する場所で auth 属性を渡すことができます。例では `userpass` 認証タイプを使用しています。`oidc_jwt` の場合は、`auth-type` を `oidc_jwt` に設定し、ユーザー名とパスワードのキーの代わりに `auth-oidc-jwt-access-token` キーを使用して JWT アクセストークンを指定します。
+
+#### プリミティブインターフェースを使用したトランザクションの場合
+
+トランザクションマネージャーの `begin()` または `beginReadOnly()` メソッドに属性を渡します。トランザクション内のすべての操作は、指定されたユーザーとして認証されます。
+
+```java
+import com.scalar.db.cluster.client.AuthOperationAttributes;
+
+Map<String, String> attributes = new HashMap<>();
+attributes.put(AuthOperationAttributes.TYPE, "userpass");
+attributes.put(AuthOperationAttributes.USERPASS_USERNAME, "user1");
+attributes.put(AuthOperationAttributes.USERPASS_PASSWORD, "password1");
+
+DistributedTransaction transaction = manager.begin(attributes);
+```
+
+#### SQL インターフェースを使用したトランザクションの場合
+
+`SqlSession` の `begin()` または `beginReadOnly()` メソッドに属性を渡すか、`BEGIN` または `START TRANSACTION` ステートメントの `WITH` 句でキーを指定します。トランザクション内のすべてのステートメントは、指定されたユーザーとして認証されます。
+
+```sql
+BEGIN WITH 'auth-type' = 'userpass'
+  AND 'auth-userpass-username' = 'user1'
+  AND 'auth-userpass-password' = 'password1';
+```
+
+#### トランザクションマネージャーで直接実行される操作の場合
+
+トランザクションを開始せずにトランザクションマネージャーで直接実行する1回限りの操作の場合は、操作ビルダーの `attribute()` メソッドを使用して操作自体に属性を設定します。これは、`Get`、`Scan`、`Insert`、`Upsert`、`Update`、`Delete` など、`attribute()` メソッドをサポートする操作ビルダーで機能します。
+
+```java
+import com.scalar.db.cluster.client.AuthOperationAttributes;
+
+Insert insert = Insert.newBuilder()
+    .namespace("ns1")
+    .table("tbl")
+    .partitionKey(Key.ofInt("id", 1))
+    .textValue("col1", "a")
+    .attribute(AuthOperationAttributes.TYPE, "userpass")
+    .attribute(AuthOperationAttributes.USERPASS_USERNAME, "user1")
+    .attribute(AuthOperationAttributes.USERPASS_PASSWORD, "password1")
+    .build();
+
+manager.insert(insert);
+```
+
+#### トランザクション外で実行される SQL ステートメントの場合
+
+トランザクションを開始せずに実行する SQL ステートメントの場合は、ステートメントの `WITH` 句でキーを指定します。これは、プリペアドステートメントを含む `WITH` 句をサポートする任意のステートメントで機能します。
+
+```sql
+INSERT INTO ns1.tbl (id, col1) VALUES (1, 'a')
+  WITH 'auth-type' = 'userpass'
+  AND 'auth-userpass-username' = 'user1'
+  AND 'auth-userpass-password' = 'password1';
+```
+
+#### auth 属性の処理方法
+
+オペレーション属性としてクレデンシャルを渡す際は、以下の点に注意してください:
+
+- `auth-type` 属性が空でない値で存在する場合、指定されたクレデンシャルがその呼び出しに使用され、クレデンシャルホルダーによって現在のスレッドに設定されたクレデンシャルおよびクライアント設定プロパティに設定されたクレデンシャルより優先されます。
+- 上記の場所のいずれかで auth 属性を渡すと、クライアントはリクエストをクラスターに転送する前に属性を削除するため、クレデンシャルはサーバー側のログやエラーメッセージに表示されません。同じ属性マップまたは `WITH` 句内の他の属性は保持されます。
+- auth 属性は上記の場所でのみ認識されます。トランザクション内で実行される操作や SQL ステートメントなど、他の場所で指定した場合は、クレデンシャルとして解釈されず、通常のオペレーション属性としてクラスターに転送されます。
+- 不明な `auth-type` 値や必須属性の欠落などの無効な値は、リクエストが送信される前にクライアント側で `IllegalArgumentException` を引き起こします。
+- `executeBatch()` メソッドを使用して SQL ステートメントのバッチを実行する場合、最初のステートメントの `WITH` 句にある auth 属性のみが使用され、選択されたクレデンシャルがバッチ全体に適用されます。
+- 同様に、トランザクションマネージャーで複数の操作を1回の呼び出しで実行する場合 (例: `mutate()` メソッドを使用)、最初の操作の auth 属性のみが使用され、選択されたクレデンシャルがその呼び出しのすべての操作に適用されます。
+- 認証と認可が無効になっている場合 (`scalar.db.cluster.auth.enabled` が `false`)、auth 属性は無視され、操作は認証なしで実行されます。そのため、認証と認可が無効な環境にデプロイする場合でも、アプリケーションコードに属性を保持できます。
+
 ## ワイヤ暗号化
 
 認証と認可を有効にする場合は、ユーザー資格情報を保護するために、本番環境でワイヤ暗号化を有効にすることを強くお勧めします。ワイヤ暗号化の詳細については、[ワイヤ通信の暗号化](encrypt-wire-communications.mdx)を参照してください。
@@ -202,7 +332,7 @@ scalar.db.cluster.node.licensing.license_check_cert_pem=<LICENSE_CHECK_CERT_PEM>
 
 ### 2. Docker Compose ファイルを作成する
 
-次の設定ファイルを `docker-compose.yaml` として作成します。
+次の設定ファイルを `docker-compose.yaml` として作成します。`<X.Y.Z>` は使用したい ScalarDB Cluster のバージョンに置き換えてください。
 
 ```yaml
 services:
@@ -222,7 +352,7 @@ services:
 
   scalardb-cluster-standalone:
     container_name: "scalardb-cluster-node"
-    image: "ghcr.io/scalar-labs/scalardb-cluster-node-byol-premium:3.18.0"
+    image: "ghcr.io/scalar-labs/scalardb-cluster-node-byol-premium:<X.Y.Z>"
     ports:
       - 60053:60053
       - 9080:9080
@@ -243,7 +373,7 @@ docker compose up -d
 
 ### 4. ScalarDB Cluster に接続する
 
-ScalarDB Cluster に接続するために、このチュートリアルでは、ScalarDB Cluster に接続して SQL クエリを実行するツールである SQL CLI を使用します。SQL CLI は、[ScalarDB Releases ページ](https://github.com/scalar-labs/scalardb/releases)からダウンロードできます。
+ScalarDB Cluster に接続するために、このチュートリアルでは、ScalarDB Cluster に接続して SQL クエリを実行するツールである SQL CLI を使用します。使用している ScalarDB Cluster のバージョンに一致する SQL CLI を、[ScalarDB Releases ページ](https://github.com/scalar-labs/scalardb/releases)からダウンロードしてください。
 
 `scalardb-cluster-sql-cli.properties` という名前の設定ファイルを作成します。このファイルは、SQL CLI を使用して ScalarDB Cluster に接続するために使用されます。
 
@@ -255,10 +385,10 @@ scalar.db.sql.cluster_mode.contact_points=indirect:localhost
 scalar.db.cluster.auth.enabled=true
 ```
 
-次に、次のコマンドを実行して SQL CLI を起動します。
+次に、次のコマンドを実行して SQL CLI を起動します。`<X.Y.Z>` は事前にダウンロードしたバージョンに置き換えてください。
 
 ```console
-java -jar scalardb-cluster-sql-cli-3.18.0-all.jar --config scalardb-cluster-sql-cli.properties
+java -jar scalardb-cluster-sql-cli-<X.Y.Z>-all.jar --config scalardb-cluster-sql-cli.properties
 ```
 
 ユーザー名とパスワードをそれぞれ `admin` と `admin` と入力します。
@@ -347,7 +477,7 @@ SHOW GRANTS FOR user1;
 `user1` としてログインし、SQL ステートメントを実行します。
 
 ```console
-java -jar scalardb-cluster-sql-cli-3.18.0-all.jar --config scalardb-cluster-sql-cli.properties
+java -jar scalardb-cluster-sql-cli-<X.Y.Z>-all.jar --config scalardb-cluster-sql-cli.properties
 ```
 
 ユーザー名とパスワードをそれぞれ `user1` と `user1` として入力します。
@@ -395,7 +525,7 @@ Error: Authorization error (PERMISSION_DENIED: SQL-10021: Access denied: You nee
 `admin` としてログインし、ロールの作成と管理を行います。
 
 ```console
-java -jar scalardb-cluster-sql-cli-3.18.0-all.jar --config scalardb-cluster-sql-cli.properties
+java -jar scalardb-cluster-sql-cli-<X.Y.Z>-all.jar --config scalardb-cluster-sql-cli.properties
 ```
 
 ユーザー名とパスワードをそれぞれ `admin` と `admin` として入力します。
@@ -470,7 +600,7 @@ SHOW GRANTS FOR user1;
 今度は、`user1` としてログインして、再び `DELETE` ステートメントを試してみます。
 
 ```console
-java -jar scalardb-cluster-sql-cli-3.18.0-all.jar --config scalardb-cluster-sql-cli.properties
+java -jar scalardb-cluster-sql-cli-<X.Y.Z>-all.jar --config scalardb-cluster-sql-cli.properties
 ```
 
 ユーザー名とパスワードをそれぞれ `user1` と `user1` として入力します。

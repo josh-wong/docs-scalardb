@@ -16,9 +16,9 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 
 ## エラーコードのクラスと説明
 
-| クラス                    | 説明                     |
-|:-------------------------|:------------------------|
-| `DB-SCHEMA-LOADER-1xxxx` | ユーザーエラーカテゴリのエラ |
+| クラス                    | 説明                             |
+|:-------------------------|:--------------------------------|
+| `DB-SCHEMA-LOADER-1xxxx` | ユーザーエラーカテゴリのエラー |
 
 ## `DB-SCHEMA-LOADER-1xxxx` ステータスコード
 
@@ -72,14 +72,6 @@ The column %s in the table %s.%s has been deleted. Column deletion is not suppor
 The data type for the column %s in the table %s.%s was modified, but altering data types is not supported
 ```
 
-### `DB-SCHEMA-LOADER-10006`
-
-**メッセージ**
-
-```markdown
-Specifying the '--schema-file' option is required when using the '--repair-all' option
-```
-
 ### `DB-SCHEMA-LOADER-10007`
 
 **メッセージ**
@@ -101,7 +93,7 @@ Specifying the '--schema-file' option is required when using the '--import' opti
 **メッセージ**
 
 ```markdown
-Specifying the '--coordinator' option with the '--import' option is not allowed.
+Specifying the '--coordinator' option with the '--import' option is not allowed. Create Coordinator tables separately
 ```
 
 ### `DB-SCHEMA-LOADER-10010`
@@ -149,7 +141,7 @@ The partition key must be specified. Table: %s
 **メッセージ**
 
 ```markdown
-Invalid clustering-key format. The clustering key must be in the format of 'column_name' or 'column_name ASC/DESC'.
+Invalid clustering-key format. The clustering key must be in the format of 'column_name' or 'column_name ASC/DESC'. Table: %s; Clustering key: %s
 ```
 
 ### `DB-SCHEMA-LOADER-10016`

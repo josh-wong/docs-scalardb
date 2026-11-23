@@ -265,13 +265,13 @@ ScalarDB には、複数のストレージ実装をサポートするストレ�
     <h4>`jdbc.mysql.variable_key_column_size`</h4>
 
     - **フィールド:** `scalar.db.jdbc.mysql.variable_key_column_size`
-    - **説明:** MySQL で主キーまたはセカンダリキーとして使用される場合の TEXT 列と BLOB 列の列サイズ。最小 64 バイト。
+    - **説明:** MySQL で主キーまたはセカンダリキーとして使用される場合の `TEXT` 列と `BLOB` 列の列サイズ。最小 64 バイト。
     - **デフォルト値:** `128`
 
     <h4>`jdbc.oracle.variable_key_column_size`</h4>
 
     - **フィールド:** `scalar.db.jdbc.oracle.variable_key_column_size`
-    - **説明:** Oracle で主キーまたはセカンダリキーとして使用される場合の TEXT 列と BLOB 列の列サイズ。最小 64 バイト。
+    - **説明:** Oracle で主キーまたはセカンダリキーとして使用される場合の `TEXT` 列と `BLOB` 列の列サイズ。最小 64 バイト。
     - **デフォルト値:** `128`
 
     <h4>`jdbc.oracle.time_column.default_date_component`</h4>
@@ -283,28 +283,28 @@ ScalarDB には、複数のストレージ実装をサポートするストレ�
     <h4>`jdbc.db2.variable_key_column_size`</h4>
 
     - **フィールド:** `scalar.db.jdbc.db2.variable_key_column_size`
-    - **説明:** IBM Db2 で主キーまたはセカンダリキーとして使用される場合の TEXT 列と BLOB 列の列サイズ。最小 64 バイト。
+    - **説明:** IBM Db2 で主キーまたはセカンダリキーとして使用される場合の `TEXT` 列と `BLOB` 列の列サイズ。最小 64 バイト。
     - **デフォルト値:** `128`
 
     <h4>`jdbc.db2.time_column.default_date_component`</h4>
 
     - **フィールド:** `scalar.db.jdbc.db2.time_column.default_date_component`
-    - **説明:** IBM Db2 で `TIME` データを格納するために使用される日付コンポーネントの値。ScalarDB の `TIME` 型データを格納するために IBM Db2 の TIMESTAMP 型が使用されるため (小数秒の精度を提供するため)、ScalarDB は比較と並べ替えを容易にするために、同じ日付コンポーネント値を持つ `TIME` データを保存します。
+    - **説明:** IBM Db2 で `TIME` データを格納するために使用される日付コンポーネントの値。ScalarDB の `TIME` 型データを格納するために IBM Db2 の `TIMESTAMP` 型が使用されるため (小数秒の精度を提供するため)、ScalarDB は比較と並べ替えを容易にするために、同じ日付コンポーネント値を持つ `TIME` データを保存します。
     - **デフォルト値:** `1970-01-01`
 
 :::note
 
-#### SQLite3
+**SQLite3**
 
 SQLite3 を JDBC データベースとして使用している場合は、`scalar.db.contact_points` を次のように設定する必要があります。
 
 ```properties
-scalar.db.contact_points=jdbc:sqlite:<SQLITE_DB_FILE_PATH>?busy_timeout=10000
+scalar.db.contact_points=jdbc:sqlite:<SQLITE_DB_FILE_PATH>?busy_timeout=10000&journal_mode=WAL
 ```
 
-他の JDBC データベースとは異なり、[SQLite3 doesn't fully support concurrent access](https://www.sqlite.org/lang_transaction.html)。[`SQLITE_BUSY`](https://www.sqlite.org/rescode.html#busy) によって内部的に頻繁に発生するエラーを回避するには、[`busy_timeout`](https://www.sqlite.org/c3ref/busy_timeout.html) パラメータを設定することをお勧めします。
+他の JDBC データベースとは異なり、[SQLite3 doesn't fully support concurrent access](https://www.sqlite.org/lang_transaction.html)。[`SQLITE_BUSY`](https://www.sqlite.org/rescode.html#busy) によって内部的に頻繁に発生するエラーを回避するには、[`busy_timeout`](https://www.sqlite.org/c3ref/busy_timeout.html) パラメータを設定してください。また、[`journal_mode=WAL`](https://www.sqlite.org/wal.html) を設定して先行書き込みログ (WAL) を有効にすると、読み取りと書き込みを同時に実行でき、ロックの競合が軽減されます。SQLite3 は WAL モードでも書き込みをシリアライズするため、`busy_timeout` パラメータも引き続き設定しておいてください。
 
-#### YugabyteDB
+**YugabyteDB**
 
 YugabyteDB を JDBC データベースとして使用している場合は、次のように `scalar.db.contact_points` で複数のエンドポイントを指定できます。
 
@@ -663,7 +663,7 @@ ScalarDB で使用できる追加の設定は次のとおりです。
 ### `consensus_commit.include_metadata.enabled`
 
 - **フィールド:** `scalar.db.consensus_commit.include_metadata.enabled`
-- **説明:** Consensus Commit を使用している場合に、`true` に設定すると、`Get` および `Scan` 操作の結果にトランザクションメタデータが含まれます。特定のテーブルのトランザクションメタデータ列の詳細を表示するには、`DistributedTransactionAdmin.getTableMetadata()` メソッドを使用します。このメソッドは、トランザクションメタデータ列が追加されたテーブルメタデータを返します。この設定を使用すると、トランザクション関連の問題を調査するのに役立ちます。
+- **説明:** Consensus Commit を使用している場合に、`true` に設定すると、`Get` および `Scan` 操作の結果に[トランザクションメタデータ](schema-loader.mdx#consensus-commit-の内部トランザクションメタデータ)が含まれます。特定のテーブルのトランザクションメタデータ列の詳細を表示するには、`DistributedTransactionAdmin.getTableMetadata()` メソッドを使用します。このメソッドは、トランザクションメタデータ列が追加されたテーブルメタデータを返します。この設定を使用すると、トランザクション関連の問題を調査するのに役立ちます。
 - **デフォルト値:** `false`
 
 ### `consensus_commit.index.eventually_consistent_read.enabled`

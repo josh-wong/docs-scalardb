@@ -15,18 +15,18 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 
 <TranslationBanner />
 
-ScalarDB Java API は、主に管理 API とトランザクション API で設定されています。このガイドでは、どのような種類の API が存在するのか、それらの使用方法、例外の処理方法などの関連トピックについて簡単に説明します。
+ScalarDB Java API は、主に Administrative API と Transaction API で設定されています。このガイドでは、どのような種類の API が存在するのか、それらの使用方法、例外の処理方法などの関連トピックについて簡単に説明します。
 
 ## Administrative API
 
-このセクションでは、ScalarDB の管理 API を使用してプログラムで管理操作を実行する方法について説明します。
+このセクションでは、ScalarDB の Administrative API を使用してプログラムで管理操作を実行する方法について説明します。
 
 :::warning
 
-管理 API 呼び出しが基盤となるデータベースに書き込みを行う場合、複数の書き込み操作がトリガーされます。ただし、これらの操作はアトミックに実行されないため、呼び出しが途中で失敗した場合、一貫性のない状態が発生する可能性があります。この非一貫性の問題を解決するには、名前空間またはテーブルを修復してください。詳細については、以下のページを参照してください:
+Administrative API の呼び出しが基盤となるデータベースに書き込みを行う場合、複数の書き込み操作がトリガーされます。ただし、これらの操作はアトミックに実行されないため、呼び出しが途中で失敗した場合、一貫性のない状態が発生する可能性があります。この非一貫性の問題を解決するには、テーブルを修復してください。詳細については、以下のページを参照してください:
 
 - Java API を使用した[テーブルの修復](#テーブルを修復する)
-- ScalarDB Schema Loader を使用した[テーブルの修復](schema-loader.mdx#名前空間とテーブルを修復する)
+- ScalarDB Schema Loader を使用した[テーブルの修復](schema-loader.mdx#テーブルを修復する)
 
 :::
 
@@ -126,7 +126,7 @@ TableMetadata tableMetadata =
         .build();
 ```
 
-ScalarDB のデータモデルの詳細については、[データモデル](design.mdx#データモデル)を参照してください。
+ScalarDB のデータモデルの詳細については、[データをモデル化する](./data-modeling.mdx)を参照してください。
 
 次に、次のようにテーブルを作成します。
 
@@ -328,9 +328,9 @@ admin.alterColumnDataType("ns", "tbl", "c6", DataType.BIGINT);
 
 - 列がパーティションキー、クラスタリングキー、またはセカンダリインデックスキーの一部である場合。
 - テーブルが非 JDBC データベース上または SQLite 上にある場合。
-- INT から BIGINT、FLOAT から DOUBLE、および任意のデータから TEXT への変換以外の変換が指定されている場合。
-- Oracle の場合、INT から BIGINT 以外の変換が指定されている場合。
-- Db2 および TiDB の場合、BLOB から TEXT への変換が指定されている場合。
+- `INT` から `BIGINT`、`FLOAT` から `DOUBLE`、および任意のデータから `TEXT` への変換以外の変換が指定されている場合。
+- Oracle の場合、`INT` から `BIGINT` 以外の変換が指定されている場合。
+- Db2 および TiDB の場合、`BLOB` から `TEXT` への変換が指定されている場合。
 
 :::
 
@@ -422,18 +422,6 @@ Set<String> tables = admin.getNamespaceTableNames("ns");
 TableMetadata tableMetadata = admin.getTableMetadata("ns", "tbl");
 ```
 
-### 名前空間を修復する
-
-名前空間が不明な状態の場合 (たとえば、名前空間が基盤となるストレージに存在するが ScalarDB メタデータが存在しない、またはその逆)、このメソッドは必要に応じて名前空間とそのメタデータを再作成します。
-
-名前空間は次のように修復できます。
-
-```java
-// Repair the namespace "ns" with options.
-Map<String, String> options = ...;
-admin.repairNamespace("ns", options);
-```
-
 ### テーブルを修復する
 
 テーブルが不明な状態の場合 (テーブルは基盤となるストレージに存在するが ScalarDB メタデータは存在しない、またはその逆)、このメソッドは必要に応じてテーブル、そのセカンダリインデックス、およびそのメタデータを再作成します。
@@ -456,19 +444,9 @@ Consensus Commit を使用している場合、以前のバージョンから Sc
 
 :::
 
-### 最新の ScalarDB API をサポートするように環境をアップグレードする
-
-ScalarDB API の最新バージョンをサポートするように ScalarDB 環境をアップグレードできます。通常、リリースノートに記載されているように、アプリケーション環境が使用する ScalarDB バージョンを更新した後、このメソッドを実行する必要があります。
-
-```java
-// Upgrade the ScalarDB environment.
-Map<String, String> options = ...;
-admin.upgrade(options);
-```
-
 ### Coordinator テーブルの操作を指定する
 
-Coordinator テーブルは、[Transactional API](#transactional-api) によってトランザクションのステータスを追跡するために使用されます。
+Coordinator テーブルは、[Transaction API](#transaction-api) によってトランザクションのステータスを追跡するために使用されます。
 
 トランザクションマネージャーを使用する場合は、トランザクションを実行するために Coordinator テーブルを作成する必要があります。テーブルの作成に加えて、Coordinator テーブルを切り捨てたり削除したりすることもできます。
 
@@ -529,9 +507,9 @@ Consensus Commitを使用している場合に、運用環境で ScalarDB にテ
 
 :::
 
-## Transactional API
+## Transaction API
 
-このセクションでは、ScalarDB の Transactional API を使用してトランザクション操作を実行する方法について説明します。
+このセクションでは、ScalarDB の Transaction API を使用してトランザクション操作を実行する方法について説明します。
 
 ### `DistributedTransactionManager` インスタンスを取得する
 
@@ -596,7 +574,7 @@ DistributedTransaction transaction = transactionManager.start("<TRANSACTION_ID>"
 
 ##### 読み取り専用モードでトランザクションを開始またはスタートする
 
-読み取り専用モードでトランザクションを開始またはスタートすることもできます。この場合、トランザクションでは書き込み操作は許可されず、読み取り操作に最適化されます。
+読み取り専用モードでトランザクションを開始またはスタートすることもできます。この場合、トランザクションでは書き込み操作は許可されず、ScalarDB がそれを読み取り操作に最適化する可能性があります。
 
 :::note
 
@@ -636,9 +614,70 @@ DistributedTransaction transaction = transactionManager.startReadOnly("<TRANSACT
 
 :::
 
+##### 属性を指定してトランザクションを開始またはスタートする
+
+トランザクションを開始またはスタートするときに、トランザクションスコープの属性のマップを指定できます。指定した属性はトランザクション内で発行されるすべてのオペレーションにマージされるため、トランザクション全体に一律に適用する設定を開始時に一度だけ指定できます。オペレーションにすでに同じ属性キーが設定されている場合は、オペレーション側の属性が優先されます。
+
+次のように属性を指定してトランザクションを開始またはスタートできます。
+
+```java
+// Specify attributes for the transaction.
+Map<String, String> attributes = ...;
+
+// Begin a transaction with attributes.
+DistributedTransaction transaction = transactionManager.begin(attributes);
+```
+
+```java
+// Start a transaction with attributes.
+DistributedTransaction transaction = transactionManager.start(attributes);
+```
+
+次のように、トランザクション ID と属性を一緒に指定することもできます。
+
+```java
+// Begin a transaction with attributes by specifying a transaction ID.
+DistributedTransaction transaction = transactionManager.begin("<TRANSACTION_ID>", attributes);
+```
+
+```java
+// Start a transaction with attributes by specifying a transaction ID.
+DistributedTransaction transaction = transactionManager.start("<TRANSACTION_ID>", attributes);
+```
+
+`beginReadOnly` メソッドと `startReadOnly` メソッドにも、属性を受け取るオーバーロードがあります。
+
+```java
+// Begin a transaction in read-only mode with attributes.
+DistributedTransaction transaction = transactionManager.beginReadOnly(attributes);
+```
+
+```java
+// Start a transaction in read-only mode with attributes.
+DistributedTransaction transaction = transactionManager.startReadOnly(attributes);
+```
+
+```java
+// Begin a transaction in read-only mode with attributes by specifying a transaction ID.
+DistributedTransaction transaction = transactionManager.beginReadOnly("<TRANSACTION_ID>", attributes);
+```
+
+```java
+// Start a transaction in read-only mode with attributes by specifying a transaction ID.
+DistributedTransaction transaction = transactionManager.startReadOnly("<TRANSACTION_ID>", attributes);
+```
+
+利用可能な属性の一覧については、[オペレーション属性](#オペレーション属性)を参照してください。
+
 #### トランザクションに参加する
 
-トランザクションに参加することは、トランザクションが複数のクライアントリクエストにまたがるステートフルアプリケーションで特に便利です。このようなシナリオでは、アプリケーションは最初のクライアントリクエスト中にトランザクションを開始できます。その後、後続のクライアントリクエストで、アプリケーションは `join()` メソッドを使用して進行中のトランザクションに参加できます。
+:::warning 非推奨の通知
+
+`join()` メソッドは ScalarDB 3.19 以降非推奨となり、将来のリリースで削除される予定です。
+
+:::
+
+トランザクションに参加することは、トランザクションが複数のクライアントリクエストにまたがるステートフルアプリケーション向けです。このようなシナリオでは、アプリケーションは最初のクライアントリクエスト中にトランザクションを開始できます。その後、後続のクライアントリクエストで、アプリケーションは `join()` メソッドを使用して進行中のトランザクションに参加できます。
 
 次のようにトランザクション ID を指定すると、すでに開始されている進行中のトランザクションに参加できます。
 
@@ -659,7 +698,13 @@ tx.getId();
 
 #### トランザクションを再開する
 
-トランザクションの再開は、トランザクションが複数のクライアントリクエストにまたがるステートフルアプリケーションで特に役立ちます。このようなシナリオでは、アプリケーションは最初のクライアントリクエスト中にトランザクションを開始できます。その後、後続のクライアントリクエストで、アプリケーションは `resume()` メソッドを使用して進行中のトランザクションを再開できます。
+:::warning 非推奨の通知
+
+`resume()` メソッドは ScalarDB 3.19 以降非推奨となり、将来のリリースで削除される予定です。
+
+:::
+
+トランザクションの再開は、トランザクションが複数のクライアントリクエストにまたがるステートフルアプリケーション向けです。このようなシナリオでは、アプリケーションは最初のクライアントリクエスト中にトランザクションを開始できます。その後、後続のクライアントリクエストで、アプリケーションは `resume()` メソッドを使用して進行中のトランザクションを再開できます。
 
 次のようにトランザクション ID を指定すると、すでに開始した進行中のトランザクションを再開できます。
 
@@ -761,7 +806,7 @@ Optional<Result> result = transaction.get(get);
 
 ###### `WHERE` 句を使用する
 
-`where()` メソッドを使用して任意の条件を指定することもできます。取得したレコードが `where()` メソッドで指定された条件と一致しない場合は、`Option.empty()` が返されます。`where()` メソッドの引数として、条件、AND 条件セット、または OR 条件セットを指定できます。`where()` メソッドを呼び出した後、次のように `and()` メソッドまたは `or()` メソッドを使用して、さらに条件または条件セットを追加できます。
+`where()` メソッドを使用して任意の条件を指定することもできます。取得したレコードが `where()` メソッドで指定された条件と一致しない場合は、`Optional.empty()` が返されます。`where()` メソッドの引数として、条件、AND 条件セット、または OR 条件セットを指定できます。`where()` メソッドを呼び出した後、次のように `and()` メソッドまたは `or()` メソッドを使用して、さらに条件または条件セットを追加できます。
 
 ```java
 // Create a `Get` operation with condition sets.
@@ -1037,7 +1082,7 @@ scalar.db.cross_partition_scan.ordering.enabled=true
 
 :::
 
-次のように、`all()` メソッドを呼び出した後に `where()` メソッドと `ordering()` メソッドを呼び出して、任意の条件と順序を指定できます。
+次のように、`all()` メソッドを呼び出した後に `where()` メソッドと `orderings()` メソッドを呼び出して、任意の条件と順序を指定できます。
 
 ```java
 // Create a `Scan` operation with arbitrary conditions and orderings.
@@ -1057,6 +1102,29 @@ List<Result> results = transaction.scan(scan);
 ```
 
 `WHERE` 句の詳細については、[`WHERE` 句を使用する](#where-句を使用する)を参照してください。
+
+###### 操作単位でクロスパーティションスキャンを有効にする
+
+上記の設定でクロスパーティションスキャンを全体的に有効にする代わりに、オペレーションにクロスパーティションスキャン属性を設定することで、特定のオペレーションに対して有効にできます。オペレーションに設定した場合、そのオペレーションについては対応する設定値よりも属性が優先されます。
+
+次の例では、特定のオペレーションに対してクロスパーティションスキャン、フィルタリング、および順序付けを有効にしています。
+
+```java
+// Enable cross-partition scan for this specific `Scan` operation.
+Scan scan =
+    Scan.newBuilder()
+        .namespace("ns")
+        .table("tbl")
+        .all()
+        .where(ConditionBuilder.column("c1").isNotEqualToInt(10))
+        .orderings(Scan.Ordering.asc("c3"))
+        .attribute(DatabaseOperationAttributes.CROSS_PARTITION_SCAN_ENABLED, "true")
+        .attribute(DatabaseOperationAttributes.CROSS_PARTITION_SCAN_FILTERING_ENABLED, "true")
+        .attribute(DatabaseOperationAttributes.CROSS_PARTITION_SCAN_ORDERING_ENABLED, "true")
+        .build();
+```
+
+これらの属性の詳細については、[クロスパーティションスキャン属性](#クロスパーティションスキャン属性)を参照してください。
 
 ##### `Put` 操作
 
@@ -1470,7 +1538,9 @@ Scan scanUsingSpecifiedNamespace =
 
 ##### オペレーション属性
 
-オペレーション属性は、オペレーションに関する追加情報を保持するためのキーと値のペアです。以下のように、オペレーションビルダーの`attribute()`メソッドや`attributes()`メソッドを使って設定できます。
+オペレーション属性は、オペレーションに関する追加情報を保持するためのキーと値のペアです。オペレーション属性は、オペレーションビルダーの `attribute()` メソッドや `attributes()` メソッドを使用して個々のオペレーションにオペレーションスコープの属性として設定するか、トランザクションの開始時にトランザクションスコープの属性として設定できます。トランザクションスコープの属性は、そのトランザクション内のすべてのオペレーションにマージされます。同じ属性が両方のレベルで設定されている場合は、オペレーションスコープの値がトランザクションスコープの値よりも優先されます。トランザクションスコープの属性の詳細については、[属性を指定してトランザクションを開始またはスタートする](#属性を指定してトランザクションを開始またはスタートする)を参照してください。
+
+次の例は、個々のオペレーションにオペレーション属性を設定する方法を示しています。
 
 ```java
 // Set operation attributes in the `Get` operation.
@@ -1540,11 +1610,31 @@ Delete delete = Delete.newBuilder()
     .build();
 ```
 
-:::note
+次の属性が利用可能です。属性をサポートしていないオペレーションに属性を設定しても、効果はありません。
 
-ScalarDB では現在、利用可能なオペレーション属性はありません。
+###### クロスパーティションスキャン属性
+
+次の属性は、クロスパーティション `Scan` 操作 (パーティションキーを指定しない `Scan` 操作) に適用されます。オペレーションに設定した場合、そのオペレーションについては対応する `scalar.db.cross_partition_scan.*` の設定値よりも優先されます。設定の詳細については、[クロスパーティションスキャン設定](configurations.mdx#クロスパーティションスキャン設定)を参照してください。
+
+- **`db-cross-partition-scan-enabled`:** オペレーションでクロスパーティションスキャンを有効にするかどうか。値は `true` または `false` である必要があります。
+- **`db-cross-partition-scan-filtering-enabled`:** オペレーションでフィルタリングを伴うクロスパーティションスキャンを有効にするかどうか。値は `true` または `false` である必要があります。
+- **`db-cross-partition-scan-ordering-enabled`:** オペレーションで順序付けを伴うクロスパーティションスキャンを有効にするかどうか。値は `true` または `false` である必要があります。この属性は JDBC データベースでのみ利用できます。
+
+これらの属性を設定するには、<JavadocLink packageName="scalardb" path="com/scalar/db/api" className="DatabaseOperationAttributes" /> ユーティリティクラスを使用できます。
+
+###### Consensus Commit 属性
+
+次の属性は、[Consensus Commit](consensus-commit.mdx) で実行されるトランザクションに適用されます。
+
+- **`cc-transaction-isolation`:** トランザクションの分離レベル。値は `SNAPSHOT`、`SERIALIZABLE`、または `READ_COMMITTED` である必要があります。設定すると、そのトランザクションについて設定済みのデフォルトの分離レベルを上書きします。分離レベルの詳細については、[分離レベル](consensus-commit.mdx#分離レベル)を参照してください。
+
+:::warning
+
+他のオペレーション属性とは異なり、`cc-transaction-isolation` はトランザクション内のオペレーション単位で適用することはできません。この属性はトランザクションの開始時にのみ解釈されます。この属性を使用するには、[属性を指定してトランザクションを開始またはスタートする](#属性を指定してトランザクションを開始またはスタートする)ときに指定するか、[トランザクションを開始せずにトランザクションを実行する](#トランザクションを開始せずにトランザクションを実行する)場合はオペレーションに設定してください。後者の場合、ScalarDB は暗黙的に開始するトランザクションにその値を使用します。
 
 :::
+
+この属性を設定するには、<JavadocLink packageName="scalardb" path="com/scalar/db/transaction/consensuscommit" className="ConsensusCommitOperationAttributes" /> ユーティリティクラスを使用できます。
 
 #### トランザクションをコミットする
 
@@ -1734,7 +1824,7 @@ Upsert upsert =
 transactionManager.upsert(upsert);
 ```
 
-`Insert` 操作の詳細については、[`Upsert` 操作](#upsert-操作)を参照してください。
+`Upsert` 操作の詳細については、[`Upsert` 操作](#upsert-操作)を参照してください。
 
 #### `Update` 操作の実行
 
@@ -1767,7 +1857,7 @@ transactionManager.update(update);
 
 `Delete` は、主キーで指定されたレコードを削除する操作です。
 
-まず `Delete` オブジェクトを作成し、次に以下のように `transaction.delete()` メソッドを使用してオブジェクトを実行する必要があります。
+まず `Delete` オブジェクトを作成し、次に以下のように `transactionManager.delete()` メソッドを使用してオブジェクトを実行する必要があります。
 
 ```java
 // Create a `Delete` operation.
@@ -1896,6 +1986,60 @@ Batch 操作の詳細については、[Batch 操作](#batch-操作)を参照し
 
 :::
 
+### 例外
+
+このセクションでは、このガイドで説明する API がスローする可能性のある各例外と、その例外が示す内容について説明します。
+
+#### `TransactionException` および `TransactionNotFoundException`
+
+`begin()` および `beginReadOnly()` API は `TransactionException` または `TransactionNotFoundException` をスローする可能性があります:
+
+- `TransactionException` をキャッチした場合、この例外は、一時的または非一時的障害が原因でトランザクションを開始できなかったことを示します。トランザクションを再試行することはできますが、非一時的障害が原因でトランザクションを開始できない可能性があります。
+- `TransactionNotFoundException` をキャッチした場合、この例外は、一時的障害が原因でトランザクションを開始できなかったことを示します。この場合、トランザクションを再試行できます。
+
+`start()` および `startReadOnly()` メソッドは、それぞれ `begin()` と `beginReadOnly()` のエイリアスであるため、エイリアス元のメソッドと同じ例外をスローします。
+
+#### `CrudException` および `CrudConflictException`
+
+CRUD 操作の API (`get()`、`scan()`、`put()`、`delete()`、および `mutate()`) は、`CrudException` または `CrudConflictException` をスローする可能性があります:
+
+- `CrudException` をキャッチした場合、この例外は、一時的または非一時的障害が原因でトランザクション CRUD 操作が失敗したことを示します。トランザクションを最初から再試行できますが、原因が非一時的である場合は、トランザクションが失敗する可能性があります。
+- `CrudConflictException` をキャッチした場合、この例外は、一時的な障害 (競合エラーなど) が原因でトランザクション CRUD 操作が失敗したことを示します。この場合、トランザクションを最初から再試行できます。
+
+#### `UnsatisfiedConditionException`
+
+ミューテーション操作の API (`put()`、`delete()`、および `mutate()`) も `UnsatisfiedConditionException` をスローする可能性があります。
+
+`UnsatisfiedConditionException` をキャッチした場合、この例外はミューテーション操作の条件が満たされていないことを示します。この例外は、アプリケーションの要件に従って処理できます。
+
+#### `CommitException`、`CommitConflictException`、および `UnknownTransactionStatusException`
+
+`commit()` API は `CommitException`、`CommitConflictException`、または `UnknownTransactionStatusException` をスローする可能性があります:
+
+- `CommitException` をキャッチした場合、この例外は、一時的または非一時的障害が原因でトランザクションのコミットが失敗したことを示します。トランザクションを最初から再試行できますが、原因が非一時的である場合はトランザクションが失敗する可能性があります。
+- `CommitConflictException` をキャッチした場合、この例外は、一時的な障害 (競合エラーなど) が原因でトランザクションのコミットが失敗したことを示します。この場合、トランザクションを最初から再試行できます。
+- `UnknownTransactionStatusException` をキャッチした場合、この例外は、トランザクションのステータス (成功したかどうか) が不明であることを示します。この場合、トランザクションが正常にコミットされたかどうかを確認し、失敗した場合はトランザクションを再試行する必要があります。
+
+トランザクションステータスを識別する方法は、ユーザーに委任されています。トランザクションステータステーブルを作成し、他のアプリケーションデータとアトミックに更新すると、ステータステーブルからトランザクションのステータスを取得できるようにすることができます。
+
+#### `RollbackException` および `AbortException`
+
+`rollback()` API は `RollbackException` をスローする可能性があり、`rollback()` のエイリアスである `abort()` API は `AbortException` をスローする可能性があります。どちらの例外も、トランザクションのロールバックが一時的または非一時的障害により失敗したことを示します。
+
+どちらの例外をキャッチした場合も、トランザクションは最終的に回復するため、これ以上何もする必要はありません。発生したことをログに記録するだけでよいです。
+
+### 例
+
+以下の例では、`UnknownTransactionStatusException` の場合、重複操作の可能性を回避するためにアプリケーションがトランザクションが成功したかどうかを確認する必要があるため、トランザクションは再試行されません。その他の例外の場合、例外の原因が一時的または非一時的であるため、トランザクションは再試行されます。例外の原因が一時的な場合、再試行するとトランザクションが成功する可能性があります。ただし、例外の原因が非一時的である場合、再試行してもトランザクションは失敗します。このような場合、再試行回数を使い果たします。
+
+:::note
+
+以下の例では、トランザクションは最大3回試行され、再試行ごとに100ミリ秒間スリープします。ただし、アプリケーションの要件に応じて、指数バックオフなどの再試行ポリシーを選択できます。
+
+:::
+
+#### Transaction API の例
+
 次のサンプルコードは、例外を処理する方法を示しています。
 
 ```java
@@ -1909,8 +2053,8 @@ public class Sample {
 
     while (true) {
       if (retryCount++ > 0) {
-        // Retry the transaction three times maximum.
-        if (retryCount >= 3) {
+        // Attempt the transaction three times maximum.
+        if (retryCount > 3) {
           // Throw the last exception if the number of retries exceeds the maximum.
           throw lastException;
         }
@@ -1927,7 +2071,7 @@ public class Sample {
         // Execute CRUD operations in the transaction.
         Optional<Result> result = transaction.get(...);
         List<Result> results = transaction.scan(...);
-        transaction.put(...);
+        transaction.insert(...);
         transaction.delete(...);
 
         // Commit the transaction.
@@ -1953,7 +2097,7 @@ public class Sample {
         // retry the transaction if it failed. How to identify a transaction status is delegated to users.
         return;
       } catch (TransactionException e) {
-        // For other exceptions, you can try retrying the transaction.
+        // For other exceptions, you can retry the transaction.
 
         // For `CrudConflictException`, `CommitConflictException`, and `TransactionNotFoundException`,
         // you can basically retry the transaction. However, for the other exceptions, the transaction
@@ -1974,108 +2118,4 @@ public class Sample {
     }
   }
 }
-```
-
-### `TransactionException` および `TransactionNotFoundException`
-
-`begin()` API は `TransactionException` または `TransactionNotFoundException` をスローする可能性があります:
-
-- `TransactionException` をキャッチした場合、この例外は、一時的または非一時的障害が原因でトランザクションを開始できなかったことを示します。トランザクションを再試行することはできますが、非一時的障害が原因でトランザクションを開始できない可能性があります。
-- `TransactionNotFoundException` をキャッチした場合、この例外は、一時的障害が原因でトランザクションを開始できなかったことを示します。この場合、トランザクションを再試行できます。
-
-`join()` API も `TransactionNotFoundException` をスローする可能性があります。この例外は、`begin()` API の例外を処理するのと同じ方法で処理できます。
-
-### `CrudException` および `CrudConflictException`
-
-CRUD 操作の API (`get()`、`scan()`、`put()`、`delete()`、および `mutate()`) は、`CrudException` または `CrudConflictException` をスローする可能性があります:
-
-- `CrudException` をキャッチした場合、この例外は、一時的または非一時的障害が原因でトランザクション CRUD 操作が失敗したことを示します。トランザクションを最初から再試行できますが、原因が非一時的である場合は、トランザクションが失敗する可能性があります。
-- `CrudConflictException` をキャッチした場合、この例外は、一時的な障害 (競合エラーなど) が原因でトランザクション CRUD 操作が失敗したことを示します。この場合、トランザクションを最初から再試行できます。
-
-### `UnsatisfiedConditionException`
-
-ミューテーション操作の API (`put()`、`delete()`、および `mutate()`) も `UnsatisfiedConditionException` をスローする可能性があります。
-
-`UnsatisfiedConditionException` をキャッチした場合、この例外はミューテーション操作の条件が満たされていないことを示します。この例外は、アプリケーションの要件に従って処理できます。
-
-### `CommitException`、`CommitConflictException`、および `UnknownTransactionStatusException`
-
-`commit()` API は `CommitException`、`CommitConflictException`、または `UnknownTransactionStatusException` をスローする可能性があります。
-
-- `CommitException` をキャッチした場合、この例外は、一時的または非一時的障害が原因でトランザクションのコミットが失敗したことを示します。トランザクションを最初から再試行できますが、原因が非一時的である場合はトランザクションが失敗する可能性があります。
-- `CommitConflictException` をキャッチした場合、この例外は、一時的な障害 (競合エラーなど) が原因でトランザクションのコミットが失敗したことを示します。この場合、トランザクションを最初から再試行できます。
-- `UnknownTransactionStatusException` をキャッチした場合、この例外は、トランザクションのステータス (成功したかどうか) が不明であることを示します。この場合、トランザクションが正常にコミットされたかどうかを確認し、失敗した場合はトランザクションを再試行する必要があります。
-
-トランザクションステータスを識別する方法は、ユーザーに委任されています。トランザクションステータステーブルを作成し、他のアプリケーションデータを使用してトランザクション的に更新して、ステータステーブルからトランザクションのステータスを取得できるようにすることができます。
-
-### 一部の例外に関する注意
-
-サンプルコードには示されていませんが、`resume()` API は `TransactionNotFoundException` をスローする可能性もあります。この例外は、指定された ID に関連付けられたトランザクションが見つからなかったか、トランザクションの有効期限が切れた可能性があることを示します。いずれの場合も、この例外の原因は基本的に一時的なものであるため、トランザクションを最初から再試行できます。
-
-サンプルコードでは、`UnknownTransactionStatusException` の場合、重複操作の可能性を回避するためにアプリケーションがトランザクションが成功したかどうかを確認する必要があるため、トランザクションは再試行されません。その他の例外の場合、例外の原因が一時的または非一時的であるため、トランザクションは再試行されます。例外の原因が一時的な場合、再試行するとトランザクションが成功する可能性があります。ただし、例外の原因が非一時的である場合、再試行してもトランザクションは失敗します。このような場合、再試行回数を使い果たします。
-
-:::note
-
-サンプルコードでは、トランザクションは最大3回再試行され、再試行される前に100ミリ秒間スリープします。ただし、アプリケーションの要件に応じて、指数バックオフなどの再試行ポリシーを選択できます。
-
-:::
-
-## Coordinator テーブルのグループコミット
-
-Consensus Commit トランザクションに使用される Coordinator テーブルは重要なデータストアであり、堅牢なストレージを使用することをお勧めします。ただし、内部でマルチ AZ またはマルチリージョンレプリケーションを活用するなど、より堅牢なストレージオプションを使用すると、ストレージにレコードを書き込むときにレイテンシが増加し、スループットパフォーマンスが低下する可能性があります。
-
-ScalarDB は、Coordinator テーブルにグループコミット機能を提供します。この機能は、複数のレコードの書き込みを1つの書き込み操作にグループ化し、書き込みスループットを向上させます。この場合、基盤となるデータベースとワークロードに応じて、レイテンシが増加または減少する可能性があります。
-
-グループコミット機能を有効にするには、次の設定を追加します。
-
-```properties
-# By default, this configuration is set to `false`.
-scalar.db.consensus_commit.coordinator.group_commit.enabled=true
-
-# These properties are for tuning the performance of the group commit feature.
-# scalar.db.consensus_commit.coordinator.group_commit.group_size_fix_timeout_millis=40
-# scalar.db.consensus_commit.coordinator.group_commit.delayed_slot_move_timeout_millis=800
-# scalar.db.consensus_commit.coordinator.group_commit.old_group_abort_timeout_millis=30000
-# scalar.db.consensus_commit.coordinator.group_commit.timeout_check_interval_millis=10
-# scalar.db.consensus_commit.coordinator.group_commit.metrics_monitor_log_enabled=true
-```
-
-### 制限事項
-
-このセクションでは、グループコミット機能の制限事項について説明します。
-
-#### ユーザーが渡したカスタムトランザクション ID
-
-グループコミット機能は、内部値を暗黙的に生成し、それをトランザクション ID の一部として使用します。したがって、ユーザーが `com.scalar.db.transaction.consensuscommit.ConsensusCommitManager.begin(String txId)` または `com.scalar.db.transaction.consensuscommit.TwoPhaseConsensusCommitManager.begin(String txId)` を介して手動で渡したカスタムトランザクション ID は、その後の API 呼び出しでそのまま使用することはできません。代わりに、`com.scalar.db.transaction.consensuscommit.ConsensusCommit.getId()` または `com.scalar.db.transaction.consensuscommit.TwoPhaseConsensusCommit.getId()` から返されたトランザクション ID を使用する必要があります。
-
-```java
-   // This custom transaction ID needs to be used for ScalarDB transactions.
-   String myTxId = UUID.randomUUID().toString();
-
-   ...
-
-   DistributedTransaction transaction = manager.begin(myTxId);
-
-   ...
-
-   // When the group commit feature is enabled, a custom transaction ID passed by users can't be used as is.
-   // logger.info("The transaction state: {}", manager.getState(myTxId));
-   logger.info("The transaction state: {}", manager.getState(transaction.getId()));
-```
-
-#### 2フェーズコミットインターフェースでの使用の禁止
-
-グループコミット機能は、進行中のすべてのトランザクションをメモリ内で管理します。この機能が2フェーズコミットインターフェースで有効になっている場合、Coordinator テーブルへの参加者サービスの一貫性のない書き込みによって生じる競合 (グループ間で異なるトランザクション分散が含まれる場合があります) を防ぐために、情報は Coordinator サービスによってのみ維持される必要があります。
-
-この制限により、アプリケーション開発に関連する複雑さと柔軟性が損なわれます。したがって、グループコミット機能と2フェーズコミットインターフェースを組み合わせて使用​​することは現在禁止されています。
-
-## Consensus Commit トランザクションマネージャーエラーの調査
-
-Consensus Commit トランザクションマネージャーの使用時にエラーを調査するには、トランザクションメタデータ列が追加されたテーブルメタデータを返す設定を有効にできます。これは、トランザクション関連の問題を調査するときに役立ちます。この設定は、Consensus Commit トランザクションマネージャーのトラブルシューティング時にのみ使用可能で、`DistributedTransactionAdmin.getTableMetadata()` メソッドを使用して、特定のテーブルのトランザクションメタデータ列の詳細を表示できます。
-
-次の設定を追加すると、`Get` および `Scan` 操作の結果に [トランザクションメタデータ](schema-loader.mdx#consensus-commit-の内部メタデータ)が含まれます。
-
-```properties
-# By default, this configuration is set to `false`.
-scalar.db.consensus_commit.include_metadata.enabled=true
 ```

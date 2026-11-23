@@ -6,7 +6,6 @@ displayed_sidebar: docsJapanese
 
 # ユーザーの認証と認可
 
-import JavadocLink from '/src/theme/JavadocLink.js';
 import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 import WarningLicenseKeyContact from '../components/_warning-license-key-contact.mdx';
 import JDKVersions from '../components/_prerequisites-jdk-versions.mdx';
@@ -19,7 +18,7 @@ ScalarDB Cluster には、ユーザーを認証および認可するメカニズ
 
 :::tip
 
-プリミティブインターフェースを使用して認証と認可を行うこともできます。詳細については、<JavadocLink packageName="scalardb-cluster-java-client-sdk" path="com/scalar/db/cluster/client" className="ClusterClientTransactionAdmin" />を参照してください。これは <JavadocLink packageName="scalardb" path="com/scalar/db/api" className="AuthAdmin" /> を実装しています。
+プリミティブインターフェースを使用して認証と認可を行うこともできます。詳細については、[認証と認可 API](./api-guide.mdx#認証と認可-api)を参照してください。
 
 :::
 
@@ -183,7 +182,7 @@ scalar.db.cluster.node.licensing.license_check_cert_pem=<LICENSE_CHECK_CERT_PEM>
 
 ### 2. Docker Compose ファイルを作成する
 
-次の設定ファイルを `docker-compose.yaml` として作成します。
+次の設定ファイルを `docker-compose.yaml` として作成します。`<X.Y.Z>` は使用したい ScalarDB Cluster のバージョンに置き換えてください。
 
 ```yaml
 services:
@@ -203,7 +202,7 @@ services:
 
   scalardb-cluster-standalone:
     container_name: "scalardb-cluster-node"
-    image: "ghcr.io/scalar-labs/scalardb-cluster-node-byol-premium:3.16.4"
+    image: "ghcr.io/scalar-labs/scalardb-cluster-node-byol-premium:<X.Y.Z>"
     ports:
       - 60053:60053
       - 9080:9080
@@ -224,7 +223,7 @@ docker compose up -d
 
 ### 4. ScalarDB Cluster に接続する
 
-ScalarDB Cluster に接続するために、このチュートリアルでは、ScalarDB Cluster に接続して SQL クエリを実行するツールである SQL CLI を使用します。SQL CLI は、[ScalarDB Releases ページ](https://github.com/scalar-labs/scalardb/releases)からダウンロードできます。
+ScalarDB Cluster に接続するために、このチュートリアルでは、ScalarDB Cluster に接続して SQL クエリを実行するツールである SQL CLI を使用します。使用している ScalarDB Cluster のバージョンに一致する SQL CLI を、[ScalarDB Releases ページ](https://github.com/scalar-labs/scalardb/releases)からダウンロードしてください。
 
 `scalardb-cluster-sql-cli.properties` という名前の設定ファイルを作成します。このファイルは、SQL CLI を使用して ScalarDB Cluster に接続するために使用されます。
 
@@ -236,10 +235,10 @@ scalar.db.sql.cluster_mode.contact_points=indirect:localhost
 scalar.db.cluster.auth.enabled=true
 ```
 
-次に、次のコマンドを実行して SQL CLI を起動します。
+次に、次のコマンドを実行して SQL CLI を起動します。`<X.Y.Z>` は事前にダウンロードしたバージョンに置き換えてください。
 
 ```console
-java -jar scalardb-cluster-sql-cli-3.16.4-all.jar --config scalardb-cluster-sql-cli.properties
+java -jar scalardb-cluster-sql-cli-<X.Y.Z>-all.jar --config scalardb-cluster-sql-cli.properties
 ```
 
 ユーザー名とパスワードをそれぞれ `admin` と `admin` と入力します。
@@ -328,7 +327,7 @@ SHOW GRANTS FOR user1;
 `user1` としてログインし、SQL ステートメントを実行します。
 
 ```console
-java -jar scalardb-cluster-sql-cli-3.16.4-all.jar --config scalardb-cluster-sql-cli.properties
+java -jar scalardb-cluster-sql-cli-<X.Y.Z>-all.jar --config scalardb-cluster-sql-cli.properties
 ```
 
 ユーザー名とパスワードをそれぞれ `user1` と `user1` として入力します。

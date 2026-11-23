@@ -30,14 +30,6 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 A long value was expected
 ```
 
-### `DB-GRAPHQL-10001`
-
-**メッセージ**
-
-```markdown
-The value is out of range for BigIntValue
-```
-
 ### `DB-GRAPHQL-10002`
 
 **メッセージ**
@@ -91,7 +83,7 @@ The type is not supported. Type: %s
 **メッセージ**
 
 ```markdown
-The field `%s` requires a `@transaction` or `@twoPhaseCommit` directive with proper arguments
+The field `%s` requires a `@transaction` directive with proper arguments
 ```
 
 ### `DB-GRAPHQL-10009`
@@ -100,30 +92,6 @@ The field `%s` requires a `@transaction` or `@twoPhaseCommit` directive with pro
 
 ```markdown
 The field `%s` cannot be used together with other fields
-```
-
-### `DB-GRAPHQL-10010`
-
-**メッセージ**
-
-```markdown
-The `@twoPhaseCommit` directive with the `id` argument is required to `%s` the transaction
-```
-
-### `DB-GRAPHQL-10011`
-
-**メッセージ**
-
-```markdown
-`%s` and `prepare` cannot be run simultaneously
-```
-
-### `DB-GRAPHQL-10012`
-
-**メッセージ**
-
-```markdown
-`%s` and `join` cannot be run simultaneously
 ```
 
 ### `DB-GRAPHQL-10013`
@@ -140,30 +108,6 @@ The `@transaction` directive with the `id` argument is required to `%s` the tran
 
 ```markdown
 `%s` and `commit` cannot be run simultaneously
-```
-
-### `DB-GRAPHQL-10015`
-
-**メッセージ**
-
-```markdown
-An object cannot be annotated with both `@transaction` and `@twoPhaseCommit` directives
-```
-
-### `DB-GRAPHQL-10016`
-
-**メッセージ**
-
-```markdown
-The `join` argument of the `@twoPhaseCommit` directive requires a transaction `id` argument
-```
-
-### `DB-GRAPHQL-10017`
-
-**メッセージ**
-
-```markdown
-`%s` requires the mutation object to be annotated with a `@twoPhaseCommit` directive
 ```
 
 ### `DB-GRAPHQL-10018`

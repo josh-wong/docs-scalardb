@@ -161,6 +161,12 @@ ScalarDB の Consensus Commit プロトコルは、[ScalarDB の下位のデー�
 
 ## インターフェース
 
+:::warning 非推奨のお知らせ
+
+2フェーズコミット (2PC) インターフェースは、ScalarDB 3.19 以降、非推奨となり、将来のリリースで削除される予定です。
+
+:::
+
 Consensus Commit プロトコルは、[1フェーズコミットインターフェースと2フェーズコミットインターフェース](scalardb-cluster/run-transactions-through-scalardb-cluster.mdx#トランザクションを実行する)の2つのインターフェースを提供します。
 
 1フェーズコミットインターフェースは、単一の `commit` メソッドのみを提供するシンプルなインターフェースで、アトミックコミットメントプロトコルのすべてのフェーズがこのメソッドで実行されます。一方、2フェーズコミットインターフェースは、`prepare`、`validate`、`commit` メソッドでプロトコルの各フェーズを公開します。
@@ -219,17 +225,25 @@ Consensus Commit は、正確性を犠牲にすることなく、トランザク
 
 ### グループコミット
 
-Consensus Commit は、複数のトランザクションの状態コミットフェーズをバッチで実行し、状態コミットフェーズの書き込み回数を減らすグループコミット機能を提供します。これは特に、Coordinator テーブルへの書き込みが遅い場合、たとえば高可用性のためにマルチリージョン環境に Coordinator テーブルがデプロイされている場合に役立ちます。
+Consensus Commit は、複数のトランザクションの状態コミットフェーズをバッチで実行し、状態コミットフェーズの書き込み回数を減らすグループコミット機能を提供します。これは特に、Coordinator テーブルへの書き込みが遅い場合、たとえば高可用性のためにマルチリージョン環境に Coordinator テーブルがデプロイされている場合に役立ちます。グループコミットを有効にすると、基盤となるデータベースとワークロードに応じてレイテンシが増加または減少する可能性があります。
 
 以下のパラメータを使用してグループコミットを有効にできます：
 
 - `scalar.db.consensus_commit.coordinator.group_commit.enabled`
 
+:::warning
+
+グループコミットを有効にする前に作成された Coordinator テーブルには、グループコミットが必要な追加カラムがありません。この追加カラムを既存の Coordinator テーブルに追加する機能は、ScalarDB 3.16.6、3.17.4、3.18.1、および 3.19.0 以降で使用できます。それ以前のバージョンでは、Schema Loader はカラムを追加できないため、グループコミットを使用するためにはアプリケーションをクリーンな状態から起動する必要があります。プロパティファイルでグループコミットを有効にした後、新しい設定でアプリケーションを起動する前に、`--coordinator` および `--repair-all` オプションを使用して [Schema Loader](schema-loader.mdx#テーブルを修復する) を実行して不足しているカラムを追加してください。カラムを追加するまでは、トランザクションが Coordinator テーブルにステータスを書き込む際に失敗します。
+
+:::
+
 グループコミットにはいくつかの他のパラメータがあります。詳細については、[パフォーマンス関連の設定](configurations.mdx#パフォーマンス関連の設定)を参照してください。
+
+グループコミット機能にもいくつかの制限があります。詳細については、[制限事項](#制限事項)を参照してください。
 
 ## 制限事項
 
-ScalarDB には、データベースに依存しないトランザクションを実現するうえでいくつかの制限があります。
+ScalarDB には、データベースに依存しないトランザクションを実現するうえでいくつかの制限があり、一部の機能にも固有の制限があります。
 
 ### アプリケーションは下位のデータベースにアクセスするために ScalarDB にアクセスする必要がある
 
@@ -249,6 +263,37 @@ Consensus Commit プロトコルを使用する ScalarDB は、下位のデー�
 
 - トランザクション内で同じレコードに対して書き込み (Put、Insert、Update、Upsert、Delete) 操作の後にスキャン操作を実行する場合。
 - トランザクション内で同じレコードに対して削除操作の後に書き込み (Put、Insert、Update、Upsert) 操作を実行する場合。
+
+### グループコミットが有効な場合、カスタムトランザクション ID はそのまま使用できない
+
+グループコミット機能は、内部値を暗黙的に生成し、それをトランザクション ID の一部として使用します。したがって、ユーザーが `com.scalar.db.transaction.consensuscommit.ConsensusCommitManager.begin(String txId)` または `com.scalar.db.transaction.consensuscommit.TwoPhaseConsensusCommitManager.begin(String txId)` を介して手動で渡したカスタムトランザクション ID は、その後の API 呼び出しでそのまま使用することはできません。代わりに、`com.scalar.db.transaction.consensuscommit.ConsensusCommit.getId()` または `com.scalar.db.transaction.consensuscommit.TwoPhaseConsensusCommit.getId()` から返されたトランザクション ID を使用する必要があります。
+
+```java
+// This custom transaction ID needs to be used for ScalarDB transactions.
+String myTxId = UUID.randomUUID().toString();
+
+...
+
+DistributedTransaction transaction = manager.begin(myTxId);
+
+...
+
+// When the group commit feature is enabled, a custom transaction ID passed by users can't be used as is.
+// logger.info("The transaction state: {}", manager.getState(myTxId));
+logger.info("The transaction state: {}", manager.getState(transaction.getId()));
+```
+
+### 2フェーズコミットインターフェースでのグループコミットの使用は禁止されている
+
+:::warning 非推奨のお知らせ
+
+2フェーズコミット (2PC) インターフェースは、ScalarDB 3.19 以降、非推奨となり、将来のリリースで削除される予定です。
+
+:::
+
+グループコミット機能は、進行中のすべてのトランザクションをメモリ内で管理します。この機能が2フェーズコミットインターフェースで有効になっている場合、Coordinator テーブルへの参加者サービスの一貫性のない書き込みによって生じる競合 (グループ間で異なるトランザクション分散が含まれる場合があります) を防ぐために、情報は Coordinator サービスによってのみ維持される必要があります。
+
+この制限により、アプリケーション開発に関連する複雑さと柔軟性が損なわれます。したがって、グループコミット機能と2フェーズコミットインターフェースを組み合わせて使用することは現在禁止されています。
 
 ## 関連情報
 

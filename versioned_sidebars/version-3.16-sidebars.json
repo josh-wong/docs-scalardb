@@ -67,7 +67,7 @@
       "items": [
         {
           "type": "category",
-          "label": "Try Running Transactions Through the ScalarDB Core Library",
+          "label": "Try Using the ScalarDB Core Library to Run Transactions",
           "collapsible": true,
           "link": {
             "type": "doc",
@@ -88,7 +88,7 @@
         },
         {
           "type": "category",
-          "label": "Try Running Transactions Through ScalarDB Cluster",
+          "label": "Try Using ScalarDB Cluster to Run Transactions",
           "collapsible": true,
           "link": {
             "type": "doc",
@@ -152,7 +152,7 @@
         },
         {
           "type": "category",
-          "label": "Try Running Analytical Queries Through ScalarDB Analytics",
+          "label": "Try Using ScalarDB Analytics to Run Analytical Queries",
           "collapsible": true,
           "link": {
             "type": "doc",
@@ -169,7 +169,7 @@
         {
           "type": "doc",
           "id": "scalardb-cluster/getting-started-with-vector-search",
-          "label": "Try Running Vector Search Through ScalarDB Cluster"
+          "label": "Try Using ScalarDB Cluster to Run Vector Search"
         }
       ]
     },
@@ -255,12 +255,12 @@
                 {
                   "type": "doc",
                   "id": "scalardb-samples/spring-data-multi-storage-transaction-sample/README",
-                  "label": "Run Multi-Storage Transactions Samples Through Spring Data JDBC"
+                  "label": "Use Spring Data JDBC to Run Multi-Storage Transactions Samples"
                 },
                 {
                   "type": "doc",
                   "id": "scalardb-samples/spring-data-microservice-transaction-sample/README",
-                  "label": "Run Microservice Transactions Samples Through Spring Data JDBC"
+                  "label": "Use Spring Data JDBC to Run Microservice Transactions Samples"
                 }
               ]
             },
@@ -416,9 +416,15 @@
                   "items": [
                     {
                       "type": "doc",
-                      "key": "develop-api-guide-en-us-3.16",
+                      "key": "develop-core-api-guide-en-us-3.16",
                       "id": "api-guide",
-                      "label": "API Guide"
+                      "label": "ScalarDB Core API Guide"
+                    },
+                    {
+                      "type": "doc",
+                      "key": "develop-cluster-api-guide-en-us-3.16",
+                      "id": "scalardb-cluster/api-guide",
+                      "label": "ScalarDB Cluster API Guide [NEW]"
                     },
                     {
                       "type": "doc",
@@ -678,6 +684,11 @@
           "items": [
             {
               "type": "doc",
+              "id": "network-requirements",
+              "label": "Network Requirements [NEW]"
+            },
+            {
+              "type": "doc",
               "id": "scalardb-cluster/deployment-patterns-for-microservices",
               "label": "ScalarDB Cluster Deployment Patterns for Microservices"
             },
@@ -720,11 +731,6 @@
                   "type": "doc",
                   "id": "helm-charts/getting-started-logging",
                   "label": "Loki Stack for Logging by Using a Helm Chart"
-                },
-                {
-                  "type": "doc",
-                  "id": "helm-charts/getting-started-scalar-manager",
-                  "label": "Scalar Manager by Using a Helm Chart"
                 }
               ]
             },
@@ -821,11 +827,6 @@
                 },
                 {
                   "type": "doc",
-                  "id": "helm-charts/configure-custom-values-scalar-manager",
-                  "label": "Configure a Custom Values File for Scalar Manager"
-                },
-                {
-                  "type": "doc",
                   "id": "helm-charts/configure-custom-values-envoy",
                   "label": "Configure a Custom Values File for Scalar Envoy"
                 },
@@ -885,21 +886,6 @@
             "id": "manage-monitor-overview"
           },
           "items": [
-            {
-              "type": "doc",
-              "id": "scalar-manager/overview",
-              "label": "Scalar Manager Overview"
-            },
-            {
-              "type": "doc",
-              "id": "scalar-manager/how-to-use-scalar-manager",
-              "label": "How to Use Scalar Manager"
-            },
-            {
-              "type": "doc",
-              "id": "scalar-manager/metrics-reference",
-              "label": "Scalar Manager Metrics Reference"
-            },
             {
               "type": "doc",
               "id": "scalar-kubernetes/K8sMonitorGuide",
@@ -1506,9 +1492,15 @@
                   "items": [
                     {
                       "type": "doc",
-                      "key": "develop-api-guide-ja-jp-3.16",
+                      "key": "develop-core-api-guide-ja-jp-3.16",
                       "id": "api-guide",
-                      "label": "API ガイド"
+                      "label": "ScalarDB Core API ガイド"
+                    },
+                    {
+                      "type": "doc",
+                      "key": "develop-cluster-api-guide-en-us-3.16",
+                      "id": "scalardb-cluster/api-guide",
+                      "label": "ScalarDB Cluster API ガイド [NEW]"
                     },
                     {
                       "type": "doc",
@@ -1763,6 +1755,11 @@
           "items": [
             {
               "type": "doc",
+              "id": "network-requirements",
+              "label": "ネットワーク要件 [NEW]"
+            },
+            {
+              "type": "doc",
               "id": "scalardb-cluster/deployment-patterns-for-microservices",
               "label": "マイクロサービスにおける ScalarDB Cluster のデプロイパターン"
             },
@@ -1805,11 +1802,6 @@
                   "type": "doc",
                   "id": "helm-charts/getting-started-logging",
                   "label": "Helm Chart を使用したログ記録用 Loki スタック"
-                },
-                {
-                  "type": "doc",
-                  "id": "helm-charts/getting-started-scalar-manager",
-                  "label": "Helm Chart を使用した Scalar Manager"
                 }
               ]
             },
@@ -1906,11 +1898,6 @@
                 },
                 {
                   "type": "doc",
-                  "id": "helm-charts/configure-custom-values-scalar-manager",
-                  "label": "Scalar Manager のカスタム値ファイルを構成"
-                },
-                {
-                  "type": "doc",
                   "id": "helm-charts/configure-custom-values-envoy",
                   "label": "Scalar Envoy のカスタム値ファイルを構成"
                 },
@@ -1970,21 +1957,6 @@
             "id": "manage-monitor-overview"
           },
           "items": [
-            {
-              "type": "doc",
-              "id": "scalar-manager/overview",
-              "label": "Scalar Manager の概要"
-            },
-            {
-              "type": "doc",
-              "id": "scalar-manager/how-to-use-scalar-manager",
-              "label": "Scalar Manager の使用方法"
-            },
-            {
-              "type": "doc",
-              "id": "scalar-manager/metrics-reference",
-              "label": "Scalar Manager メトリクスリファレンス"
-            },
             {
               "type": "doc",
               "id": "scalar-kubernetes/K8sMonitorGuide",

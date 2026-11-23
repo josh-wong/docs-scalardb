@@ -13,6 +13,12 @@ import JDKVersions from '../../components/_prerequisites-jdk-versions.mdx';
 
 <TranslationBanner />
 
+:::warning 非推奨のお知らせ
+
+2フェーズコミット (2PC) インターフェースは、ScalarDB 3.19 以降、非推奨となり、将来のリリースで削除される予定です。
+
+:::
+
 このチュートリアルでは、ScalarDB でマイクロサービストランザクションをサポートするサンプルアプリケーションを作成する方法について説明します。
 
 ## 概要
@@ -127,18 +133,18 @@ docker-compose up -d mysql cassandra
 
 #### MySQL
 
-[`customer-service-schema.json`](https://github.com/scalar-labs/scalardb-samples/blob/main/microservice-transaction-sample/customer-service-schema.json) のスキーマを MySQL にロードするには、次のコマンドを実行します。`<VERSION>` は、ダウンロードした ScalarDB Schema Loader のバージョンに置き換えます。
+[`customer-service-schema.json`](https://github.com/scalar-labs/scalardb-samples/blob/main/microservice-transaction-sample/customer-service-schema.json) のスキーマを MySQL にロードするには、次のコマンドを実行します。`<X.Y.Z>` は、ダウンロードした ScalarDB Schema Loader のバージョンに置き換えます。
 
 ```console
-java -jar scalardb-schema-loader-<VERSION>.jar --config database-mysql.properties --schema-file customer-service-schema.json
+java -jar scalardb-schema-loader-<X.Y.Z>.jar --config database-mysql.properties --schema-file customer-service-schema.json
 ```
 
 #### Cassandra
 
-[`order-service-schema.json`](https://github.com/scalar-labs/scalardb-samples/blob/main/microservice-transaction-sample/order-service-schema.json) のスキーマを Cassandra にロードするには、次のコマンドを実行します。`<VERSION>` は、ダウンロードした ScalarDB Schema Loader のバージョンに置き換えます。
+[`order-service-schema.json`](https://github.com/scalar-labs/scalardb-samples/blob/main/microservice-transaction-sample/order-service-schema.json) のスキーマを Cassandra にロードするには、次のコマンドを実行します。`<X.Y.Z>` は、ダウンロードした ScalarDB Schema Loader のバージョンに置き換えます。
 
 ```console
-java -jar scalardb-schema-loader-<VERSION>.jar --config database-cassandra.properties --schema-file order-service-schema.json --coordinator
+java -jar scalardb-schema-loader-<X.Y.Z>.jar --config database-cassandra.properties --schema-file order-service-schema.json --coordinator
 ```
 
 #### Schema details
@@ -243,7 +249,7 @@ docker-compose up -d customer-service order-service
 ./gradlew :client:run --args="GetOrder <ORDER_ID_UUID>"
 ```
 
-`order_id` と `timestamp` の UUID が異なる、以下のような出力が表示されます。
+`order_id` の UUID と `timestamp` の値が異なる、以下のような出力が表示されます。
 
 ```console
 ...
@@ -275,7 +281,7 @@ docker-compose up -d customer-service order-service
 ./gradlew :client:run --args="GetOrders 1"
 ```
 
-`order_id` と `timestamp` の UUID が異なる以下のような出力が表示されます。これは、顧客 ID `1` のすべての注文履歴をタイムスタンプの降順で表示します。
+`order_id` の UUID と `timestamp` の値が異なる以下のような出力が表示されます。これは、顧客 ID `1` のすべての注文履歴をタイムスタンプの降順で表示します。
 
 ```console
 ...

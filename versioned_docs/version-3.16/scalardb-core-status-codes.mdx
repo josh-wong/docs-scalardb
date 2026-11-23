@@ -644,7 +644,7 @@ Cannot encode a Text value that contains '\u0000'
 **Message**
 
 ```markdown
-An index column cannot be set to null or an empty value for Text or Blob in DynamoDB. Operation: %s
+An index column cannot be set to an empty value for Text or Blob in DynamoDB. Operation: %s
 ```
 
 ### `DB-CORE-10082`
@@ -1119,7 +1119,7 @@ The storage does not support mutations across multiple namespaces. Storage: %s; 
 Mutations across multiple storages are not allowed. Mutations: %s
 ```
 
-### `DB-CORE-10216`
+### `DB-CORE-10249`
 
 **Message**
 
@@ -1148,7 +1148,7 @@ Specifying transaction metadata columns in the ordering is not allowed. Table: %
 **Message**
 
 ```markdown
-Get operations by using an index is not allowed in the SERIALIZABLE isolation level
+Get operations using a secondary index are not allowed in the SERIALIZABLE isolation level without before-image indexes. Run repairTable() to create before-image indexes for the table, which will enable index-based Get operations in the SERIALIZABLE isolation level
 ```
 
 ### `DB-CORE-10261`
@@ -1156,7 +1156,7 @@ Get operations by using an index is not allowed in the SERIALIZABLE isolation le
 **Message**
 
 ```markdown
-Scan operations by using an index is not allowed in the SERIALIZABLE isolation level
+Scan operations using a secondary index are not allowed in the SERIALIZABLE isolation level without before-image indexes. Run repairTable() to create before-image indexes for the table, which will enable index-based Scan operations in the SERIALIZABLE isolation level
 ```
 
 ### `DB-CORE-10262`
@@ -1164,7 +1164,23 @@ Scan operations by using an index is not allowed in the SERIALIZABLE isolation l
 **Message**
 
 ```markdown
-Conditions on indexed columns in cross-partition scan operations are not allowed in the SERIALIZABLE isolation level
+Conditions on indexed columns in cross-partition scan operations are not allowed in the SERIALIZABLE isolation level without before-image indexes. Run repairTable() to create before-image indexes for the table, which will enable conditions on indexed columns in cross-partition scan operations in the SERIALIZABLE isolation level
+```
+
+### `DB-CORE-10281`
+
+**Message**
+
+```markdown
+The column definition must be specified since %s is specified as a secondary index
+```
+
+### `DB-CORE-10304`
+
+**Message**
+
+```markdown
+The condition is not properly specified. Table: %s; Expressions: %s
 ```
 
 ## `DB-CORE-2xxxx` status codes
@@ -1377,6 +1393,30 @@ A transaction conflict occurred in the Insert operation
 
 ```markdown
 A conflict occurred when committing records
+```
+
+### `DB-CORE-20028`
+
+**Message**
+
+```markdown
+Before-image index recovery retry limit exceeded. Transaction ID: %s
+```
+
+### `DB-CORE-20029`
+
+**Message**
+
+```markdown
+Records that need recovery were found during the before-image index check when closing the scanner. Transaction ID: %s
+```
+
+### `DB-CORE-20032`
+
+**Message**
+
+```markdown
+A conflict occurred when recovering records. Details: %s
 ```
 
 ## `DB-CORE-3xxxx` status codes
@@ -1797,6 +1837,14 @@ Recovering records failed. Details: %s
 
 ```markdown
 Committing records failed. Details: %s
+```
+
+### `DB-CORE-30070`
+
+**Message**
+
+```markdown
+The mutation may have been applied because the AWS SDK retried the request, so its outcome is unknown. Details: %s
 ```
 
 ## `DB-CORE-4xxxx` status codes

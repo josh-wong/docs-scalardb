@@ -14,6 +14,192 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 
 このページには、ScalarDB 3.17 のリリースノートのリストが含まれています。
 
+## v3.17.7
+
+**発売日:** 2026年11月11日
+
+### まとめ
+
+このリリースでは、より多くのデータベースで READ COMMITTED 分離レベルをサポートし、インポートされたテーブルに関する問題を修正することで、トランザクションメタデータのデカップリングを改善しました。また、特に ScalarDB Cluster および ScalarDB SQL における BLOB 値に関するいくつかのデータの正確性の問題に対処し、SQL の解析と検証を改善しました。さらに、スキーマ管理を強化し、さまざまなストレージアダプターの問題を修正し、依存関係のアップグレードと脆弱性の修正によってセキュリティを強化しました。
+
+### Community edition
+
+#### 改善点
+
+- 一貫した仮想テーブルの読み取りに ScalarDB が必要とする分離レベルを、Oracle、PostgreSQL、AlloyDB、YugabyteDB、MySQL、MariaDB、および TiDB で READ COMMITTED に引き下げました。この変更により、これらのデータベースで、Oracle と PostgreSQL のデフォルトの分離レベルである READ COMMITTED でトランザクションメタデータのデカップリングを使用できるようになり、Oracle で SERIALIZABLE が不要になりました。 ([#4148](https://github.com/scalar-labs/scalardb/pull/4148))
+- Schema Loader で `--coordinator` または `--replication-tables` が指定されている場合に、`--repair-all` のスキーマファイルを省略可能にし、テーブルスキーマを再適用せずに Coordinator テーブルとレプリケーションテーブルを修復できるようにしました。さらに、スキーマファイル、`--coordinator`、`--replication-tables` のいずれも指定せずに `--repair-all` を実行した場合、エラーで失敗するのではなく、何も行わずに正常終了するようになりました。 ([#4183](https://github.com/scalar-labs/scalardb/pull/4183))
+
+#### バグの修正
+
+- JDBC データベースで、主キーの値のみを指定する条件付き put (`PutIfExists` または `PutIf`) が SQL エラーで失敗する問題を修正しました。Spanner では、主キー列のみを持つテーブルに対するそのような put は引き続き失敗します。 ([#4129](https://github.com/scalar-labs/scalardb/pull/4129))
+- JDBC データベースで、トランザクションメタデータのデカップリングを使用してインポートされたテーブルに関する問題を修正しました。インポート以降にどのトランザクションも書き込んでいないレコードが、それを書き込んだトランザクションがロールバックされた後、更新または削除できなくなる問題がありました。また、最初のトランザクションが読み取った後に別のトランザクションが削除したレコードを、最初のトランザクションが再作成できる問題もありました。Spanner では、後者は主キー列のみを持つテーブルで引き続き発生します。この問題により、すでに更新または削除できなくなっているレコードは、アップグレード後もその状態のままです。それらを復旧するには、すべてのアプリケーションをアップグレードした後、インポートされたテーブルの `<table_name>_tx_metadata` テーブルから、`tx_id` 列が `NULL` であるレコードを削除してください。たとえば、`DELETE FROM <namespace>.<table_name>_tx_metadata WHERE tx_id IS NULL` のようにします。 ([#4131](https://github.com/scalar-labs/scalardb/pull/4131))
+- JDBC データベースで、トランザクションメタデータのデカップリングを使用してインポートされたテーブルにおいて、1フェーズコミットが有効な場合に、インポート以降にどのトランザクションも書き込んでいないレコードを削除すると `IllegalArgumentException` で失敗する問題を修正しました。 ([#4133](https://github.com/scalar-labs/scalardb/pull/4133))
+- ScalarDB Schema Loader および ScalarDB Data Loader CLI コンテナイメージのベースイメージを Eclipse Temurin 21.0.13_9 に更新することで、[CVE-2026-91403](https://github.com/advisories/GHSA-9h75-rf66-wh3r "CVE-2026-91403") および [CVE-2026-114820](https://github.com/advisories/GHSA-255q-pwv4-fjj7 "CVE-2026-114820") (eMudhra CA の侵害) を修正しました。このベースイメージは、侵害された emSign ルート CA を信頼しなくなりました。 ([#4143](https://github.com/scalar-labs/scalardb/pull/4143))
+- Guava ライブラリをアップグレードしてセキュリティ問題を修正しました: [CVE-2026-102554](https://github.com/advisories/GHSA-xxph-c9ww-hj94 "CVE-2026-102554") ([#4144](https://github.com/scalar-labs/scalardb/pull/4144))
+- ScalarDB をライブラリとして使用するアプリケーションは、Netty と Jackson のバージョンを自身で管理していない限り、修正済みのバージョンを取得するようになりました。以前は、これらのライブラリの脆弱性に対する修正 (たとえば、Netty の [CVE-2026-75595](https://github.com/advisories/GHSA-c4c3-7fpv-j4q5 "CVE-2026-75595")、Jackson の [CVE-2026-89407](https://github.com/advisories/GHSA-p6pp-m3f8-5c89 "CVE-2026-89407")、[CVE-2026-89425](https://github.com/advisories/GHSA-7hhh-6rmp-j9qf "CVE-2026-89425")、[CVE-2026-68497](https://github.com/advisories/GHSA-q4xh-88c3-wmh7 "CVE-2026-68497")、[CVE-2026-91776](https://github.com/advisories/GHSA-wv8q-qhhj-9h54 "CVE-2026-91776")、および [CVE-2026-91777](https://github.com/advisories/GHSA-cxp5-3px4-pw24 "CVE-2026-91777")) は、ScalarDB 自体のビルドとコンテナイメージにのみ適用されていました。その結果、これらのアプリケーションの Jackson は 2.22 にアップグレードされます。ScalarDB のバージョンによっては、Maven でビルドされたアプリケーションは、以前は `jackson-databind` 2.7 や Netty 4.1.94 など、はるかに古いバージョンを取得していました。このリリースでは、Netty の [CVE-2026-73508](https://github.com/advisories/GHSA-mfg7-5gfp-c4w3 "CVE-2026-73508") も修正しています。この脆弱性は、これらのアプリケーションだけでなく、Schema Loader および Data Loader CLI イメージにも影響していました。 ([#4146](https://github.com/scalar-labs/scalardb/pull/4146))
+- Amazon S3 を使用する Object Storage アダプターで、複数のテーブルを同時に切り詰めまたは削除すると、無期限にハングする可能性がある問題を修正しました。 ([#4149](https://github.com/scalar-labs/scalardb/pull/4149))
+- Oracle、MySQL、MariaDB、または TiDB からテーブルをインポートする際に、主キー列がテーブルの主キーの順序ではなく列名のアルファベット順で登録される問題を修正しました。この修正後にインポートされたテーブルでは、Data Loader のエクスポートの `--partition-key` を含め、キーをテーブルの主キーの順序で指定してください。この修正前にインポートされたテーブルは、既存の順序が維持されます。 ([#4175](https://github.com/scalar-labs/scalardb/pull/4175))
+- Micrometer (`micrometer-core`、`micrometer-observation`、および `micrometer-commons`) を 1.15.12 にアップグレードし、[CVE-2026-40983](https://github.com/advisories/GHSA-w737-wx49-qj23 "CVE-2026-40983") および [CVE-2026-40984](https://github.com/advisories/GHSA-g3pr-3p32-fp23 "CVE-2026-40984") を修正しました。ScalarDB はこれらを直接宣言し、それらを取り込むライブラリから除外するようになったため、ScalarDB をライブラリとして使用するアプリケーションも、Micrometer のバージョンを自身で管理していない限り、修正済みのバージョンを取得します。 ([#4192](https://github.com/scalar-labs/scalardb/pull/4192))
+
+### Enterprise edition
+
+#### バグの修正
+
+##### ScalarDB Cluster
+
+- 埋め込みクライアントが、`ContainsString` などのサポートされていないフィルタータイプに対して、`UnsupportedOperationException` ではなく `AssertionError` をスローする問題を修正しました。
+- すべての ScalarDB Cluster コンテナイメージのベースイメージを Eclipse Temurin 21.0.13_9 に、また UBI ベースのノードイメージについては `java-21-openjdk` 21.0.13.0.9 に更新することで、[CVE-2026-91403](https://github.com/advisories/GHSA-9h75-rf66-wh3r "CVE-2026-91403") および [CVE-2026-114820](https://github.com/advisories/GHSA-255q-pwv4-fjj7 "CVE-2026-114820") (eMudhra CA の侵害) を修正しました。これらは、侵害された emSign ルート CA を信頼しなくなりました。
+- grpc_health_probe バイナリをアップグレードしてセキュリティ問題を修正しました: [CVE-2026-116587](https://github.com/advisories/GHSA-mgcc-cww5-fp2q "CVE-2026-116587")
+- Guava ライブラリをアップグレードしてセキュリティ問題を修正しました: [CVE-2026-102554](https://github.com/advisories/GHSA-xxph-c9ww-hj94 "CVE-2026-102554")
+- ScalarDB Cluster クライアントが、`ByteBuffer` としてバインドされた BLOB 値を送信するたびにバッファの末尾まで読み取っていたため、ステートメントの再実行や再試行時、同じバッファが複数のバインドマーカーにバインドされた場合、バッチ内のステートメントが同じ値を共有している場合など、2回目以降は値が空の BLOB として送信されるバグを修正しました。その結果、エラーなしで空の BLOB が書き込まれたり、BLOB 列が空の BLOB と比較されたりする可能性がありました。クライアントは、バッファの位置を変更せずにバイトをコピーするようになりました。この修正は、すでに影響を受けたデータを修復しません。
+- Java クライアント SDK および埋め込み Java クライアント SDK の Bouncy Castle (`bcprov-jdk18on`、`bcpkix-jdk18on`、および `bcutil-jdk18on`) を 1.86 にアップグレードし、[CVE-2025-14813](https://github.com/advisories/GHSA-574f-3g2m-x479 "CVE-2025-14813")、[CVE-2026-0636](https://github.com/advisories/GHSA-c3fc-8qff-9hwx "CVE-2026-0636")、[CVE-2026-5588](https://github.com/advisories/GHSA-wg6q-6289-32hp "CVE-2026-5588")、[CVE-2026-5598](https://github.com/advisories/GHSA-p93r-85wp-75v3 "CVE-2026-5598")、[CVE-2026-8763](https://github.com/advisories/GHSA-9pwp-9qqc-pr26 "CVE-2026-8763")、および [CVE-2026-13506](https://github.com/advisories/GHSA-qp49-qgx5-5m26 "CVE-2026-13506") を修正しました。これらの SDK を使用するアプリケーションは、Bouncy Castle のバージョンを自身で管理していない限り、修正済みのバージョンを取得するようになりました。以前は、修正済みのバージョンは、ScalarDB Cluster 自体のビルドと、BYOL 以外のコンテナイメージにのみ適用されており、BYOL コンテナイメージは、依存関係が取り込んだ Bouncy Castle 1.70 のクラスを読み込んでいました。BYOL コンテナイメージも、修正済みのバージョンを使用するようになりました。
+- Java クライアント SDK または埋め込み Java クライアント SDK を使用し、Maven でビルドするアプリケーションは、すべての Jackson アーティファクトで同じバージョンを取得するようになりました。以前は、`jackson-dataformat-cbor` など一部のアーティファクトが、SDK の他の依存関係が要求する古いバージョンになる場合がありました。埋め込み Java クライアント SDK は、Jackson をコンパイル時の依存関係として公開しなくなりました。アプリケーションが Jackson を直接使用していて、SDK による提供に依存していた場合は、アプリケーションのビルドで Jackson を宣言してください。
+
+##### ScalarDB GraphQL
+
+- Guava ライブラリをアップグレードしてセキュリティ問題を修正しました: [CVE-2026-102554](https://github.com/advisories/GHSA-xxph-c9ww-hj94 "CVE-2026-102554")
+
+##### ScalarDB SQL
+
+- Guava ライブラリをアップグレードしてセキュリティ問題を修正しました: [CVE-2026-102554](https://github.com/advisories/GHSA-xxph-c9ww-hj94 "CVE-2026-102554")
+- `byte[]` から作成された BLOB 値の `Value.hashCode()` を修正し、`equals()` と一貫性を持つようにしました。この不整合により、主キー列またはインデックス列に対する同じ BLOB の等価条件をすべての `OR` グループで繰り返す `SELECT`、`UPDATE`、または `DELETE` ステートメントが、効率の低いスキャンで計画されたり、クロスパーティションスキャンのフィルタリングが有効になっていない限り失敗するクロスパーティションスキャンとして計画されたりする可能性がありました。
+- 誤った BLOB 値を暗黙的に書き込んだり比較したりする可能性のある2つのバグを修正しました。ダイレクトモードでは、`BoundStatement.setBlob()`、`Value.ofBlob()`、`Value.of()`、または JDBC の `setObject()` メソッドを通じて `ByteBuffer` としてバインドされた BLOB 値が、使用されるたびにバッファの末尾まで読み取られていたため、複数の行を更新する `UPDATE` ステートメントや、再実行されたステートメントが、空の BLOB を書き込んだり、BLOB 列を空の BLOB と比較したりしていました。JDBC ドライバーでは、`setBytes()` と `setObject()` がアプリケーションの配列またはバッファへの参照を保持していたため、バッチの各行で1つの配列またはバッファを再利用すると、最後の内容がすべての行に書き込まれていました。ScalarDB SQL は、これらの値を使用する際に、アプリケーションのバッファまたは配列を読み取る代わりにコピーするようになりました。この修正は、すでに影響を受けたデータを修復しません。
+- SQL パーサーが一部の SQL を誤って読み取るバグを修正しました。読み取れない文字を破棄していたため、`INSERT INTO ns.té` がテーブル `ns.t` に対して実行されたり、バッククォートまたは角括弧で囲まれた名前が受け入れられたりしていました。また、`5AND` のように、スペースなしで単語が続く数値を数値と単語として読み取ったり、終了していないブロックコメントを、ステートメントの残りの部分とともに無視したりしていました。ScalarDB Cluster では、このような SQL により、トランザクション外のステートメントが、`WITH` 句の資格情報ではなく、クライアント設定の資格情報で実行される可能性がありました。このような SQL は構文エラーとして拒否されるようになり、SQL 標準と同様に、`--` はその後に何が続いてもラインコメントを開始するようになりました。コメント `/*!*/` は、次の `*/` までの SQL をパーサーがスキップすることがなくなりました。これにより、`DELETE` ステートメントがすべての行を削除する可能性がありました。
+- `GROUP BY` 句も集計関数もない `SELECT` ステートメントの `HAVING` 句が暗黙的に無視され、`WHERE` 句に一致するすべての行が返される問題を修正しました。SQL 標準と同様に、`HAVING` 句のみを指定するとすべての行が1つのグループになるため、このようなステートメントは、`GROUP BY` 句にも集計関数にも含まれない列を選択する他のステートメントと同じエラーで拒否されるようになりました。そのため、以前は行を返していたステートメントが失敗する場合があります。行をフィルタリングするには、条件を `WHERE` 句に移動してください。`GROUP BY` 句または集計関数を持つステートメントは影響を受けません。また、そのような列のエラーメッセージには、内部の詳細ではなく、記述されたとおりの列が表示されるようになりました。
+
+## v3.17.6
+
+**発売日:** 2026年10月30日
+
+### まとめ
+
+このリリースでは、SQL Server 2025 のサポートを追加し、SQL Server 2017 のサポートを終了しました。また、Consensus Commit におけるトランザクションの信頼性とエラー処理を改善し、ストレージアダプター操作の正確性と信頼性を向上させ、リソース管理を改善しました。さらに、認証および認可の修正、依存関係のアップグレード、脆弱性の緩和によってセキュリティを強化し、ScalarDB SQL におけるデータ比較と集計の問題に対処しました。
+
+### Community edition
+
+#### 改善点
+
+- JDBC データベースでの単一の put または delete 操作において、ロック待機タイムアウトやシリアライゼーション失敗などの競合エラーが再試行可能として分類されなかった問題を修正しました。その結果、Consensus Commit は、コミット中のそのような競合を `CommitException` や `UnknownTransactionStatusException` ではなく `CommitConflictException` として報告できるようになりました。 ([#3852](https://github.com/scalar-labs/scalardb/pull/3852))
+- Consensus Commit のレコードリカバリーを修正し、基盤となるストレージによって報告された競合エラーを再試行し、解消されない競合は競合として報告することで、トランザクションを再試行できるようにしました。 ([#3853](https://github.com/scalar-labs/scalardb/pull/3853))
+- SQL Server 2025 のサポートを追加し、SQL Server 2017 のサポートを終了しました。 ([#3998](https://github.com/scalar-labs/scalardb/pull/3998))
+- テーブルのインポートで、TEXT の照合順序に従えない列タイプ (SQL Server の `nchar`、`nvarchar`、`text`、`ntext`、Oracle の `NCHAR`、`NVARCHAR2`、Db2 の `GRAPHIC`、`VARGRAPHIC`、`DBCLOB`) を拒否するように変更しました。 ([#4051](https://github.com/scalar-labs/scalardb/pull/4051))
+- SQL Server JDBC ドライバーを 13.6.0 にアップグレードし、1582年10月15日より前の日付の TIMESTAMPTZ 値が SQL Server に最大10日ずれて保存される問題を修正しました。以前のバージョンの ScalarDB によって SQL Server に保存された、1582年10月15日より前の日付の TIMESTAMPTZ 値は、書き込まれた値より最大10日早い値として読み取られます。そのようなデータがある場合は、ずれを解消するために移行することを検討してください。 ([#3971](https://github.com/scalar-labs/scalardb/pull/3971))
+- S3 および Cloud Storage アダプターを改善し、テーブルの切り詰めまたは削除時に、一時的なエラーで失敗したオブジェクトの削除を再試行するようにしました。 ([#4077](https://github.com/scalar-labs/scalardb/pull/4077))
+- すべてのコンテナイメージの cacerts から影響を受ける emSign ルート CA を削除することで、[CVE-2026-91403](https://github.com/advisories/GHSA-9h75-rf66-wh3r "CVE-2026-91403") および [CVE-2026-114820](https://github.com/advisories/GHSA-255q-pwv4-fjj7 "CVE-2026-114820") (eMudhra CA の侵害) を緩和し、ScalarDB Schema Loader および ScalarDB Data Loader CLI コンテナイメージのベースイメージを Java 8 (Eclipse Temurin 8) から Java 21 (Eclipse Temurin 21) に更新しました。イメージにはデフォルトで JVM オプションが設定されていないため、この変更の影響を受けるのは、Java 8 固有の JVM オプション (例: `JAVA_TOOL_OPTIONS` を介した `-XX:+PrintGCDateStamps`) を渡しているユーザーのみです。そのようなオプションを渡すと、JVM の起動に失敗するようになります。 ([#4112](https://github.com/scalar-labs/scalardb/pull/4112))
+
+#### バグの修正
+
+- Cloud Storage アダプターの get 操作が同時書き込みを処理できるように修正しました。 ([#3851](https://github.com/scalar-labs/scalardb/pull/3851))
+- スキャナーが開いたままの Consensus Commit トランザクションをロールバックする際 (期限切れまたは削除されたトランザクションの自動ロールバックを含む)、IllegalArgumentException で失敗し、残りのスキャナーが開いたままになり、グループコミットスロットが解放されない可能性がある問題を修正しました。 ([#3867](https://github.com/scalar-labs/scalardb/pull/3867))
+- Cassandra アダプターを修正し、条件付き書き込みによって適用された更新が、同じレコードに対する直前の非条件付き書き込みと同じミリ秒内に実行された場合に、暗黙的に破棄されることがなくなりました。アダプターは、書き込みタイムスタンプをサーバーから取得し、パーティションに対するすべてのリクエストを同じレプリカに送信するようになりました。 ([#3890](https://github.com/scalar-labs/scalardb/pull/3890))
+- Consensus Commit が条件付きミューテーションの無効な条件を拒否せずに受け入れていた問題を修正しました。 ([#3871](https://github.com/scalar-labs/scalardb/pull/3871))
+- DynamoDB で、AWS SDK が再試行した単一の条件付き書き込みが、実際には適用されていたにもかかわらず未適用として報告される可能性がある問題を修正しました。そのような書き込みは、結果が不明であるものとして報告されるようになりました。また、DynamoDB 操作の一部の失敗が `ExecutionException` ではなく、チェックされない AWS SDK 例外としてスローされる問題も修正しました。 ([#3922](https://github.com/scalar-labs/scalardb/pull/3922))
+- Cassandra、Cosmos DB、DynamoDB、および Object Storage で、`!=`、`<`、または `<=` 演算子を持つスキャン条件が NULL の列値によって満たされる問題を修正しました。また、Cassandra、DynamoDB、および Consensus Commit の `PutIf` または `DeleteIf`、ならびに Consensus Commit の `UpdateIf` で、`!=` 条件が NULL の列値によって満たされる問題も修正しました。 ([#3930](https://github.com/scalar-labs/scalardb/pull/3930))
+- DynamoDB の `repairTable()` が、既存のグローバルセカンダリインデックスに対してオートスケーリングを有効にしない問題を修正しました。たとえば、`createTable()` または `createIndex()` がオートスケーリングを有効にする前に失敗した場合 (Application Auto Scaling の権限が不足していた場合など) です。また、`repairTable()` は、テーブルの既存のオートスケーリング範囲を、指定された、またはデフォルトのリクエストユニットにリセットするのではなく、維持するようになりました。そのため、`--ru` を指定せずに repair を実行しても、Coordinator テーブルを含む既存のテーブルの容量が下がらなくなりました。既存のテーブルのオートスケーリング範囲を変更するには、AWS コンソールまたは CLI を使用してください。オートスケーリングを有効にした `createTable()` または `createIndex()` が以前に失敗した場合は、アップグレード後に、そのインデックスを含むスキーマと、作成時と同じリクエストユニットを指定して、`repairTable()` を再度実行してください。`repairTable()` (または `--repair-all` を指定した Schema Loader) を以前に `--ru` なし、またはより小さいリクエストユニットで実行した場合は、`repairTable()` が既存のテーブルの範囲を変更しなくなったため、Coordinator テーブルを含む既存のテーブルのオートスケーリング範囲を確認し、AWS コンソールまたは CLI で復元してください。 ([#3949](https://github.com/scalar-labs/scalardb/pull/3949))
+- Amazon S3 を使用する Object Storage アダプターで、AWS SDK が再試行した条件付き書き込みが、実際には適用されていたにもかかわらず競合として報告される可能性がある問題を修正しました。そのような書き込みは、結果が不明であるものとして報告されるようになりました。 ([#3958](https://github.com/scalar-labs/scalardb/pull/3958))
+- Azure Blob Storage を使用する Object Storage アダプターで、Azure SDK が再試行した条件付き書き込みが、実際には適用されていたにもかかわらず競合として報告される可能性がある問題を修正しました。そのような書き込みは、結果が不明であるものとして報告されるようになりました。 ([#3964](https://github.com/scalar-labs/scalardb/pull/3964))
+- Google Cloud Storage を使用する Object Storage アダプターで、Cloud Storage クライアントが再試行した削除が、実際には適用されていたにもかかわらず競合として報告される可能性がある問題を修正しました。そのような削除は一度だけ送信されるようになり、条件が満たされない場合以外の失敗は、結果が不明であるものとして報告されるようになりました。 ([#3965](https://github.com/scalar-labs/scalardb/pull/3965))
+- アクティブなトランザクション管理がリクエストをまたいでスキャナーを保持している間に、クライアントがアクティブなスキャナーを放棄した場合、トランザクション外で開かれたスキャナーが閉じられない問題を修正しました。そのようなスキャナーは、データベース接続や開いているデータベーストランザクションなど、トランザクションとストレージのリソースを保持し続けていました。現在は、そのようなスキャナーは、アクティブなトランザクションの有効期限の間使用されなかった場合、またはアクティブなトランザクションの最大数を超える数のそのようなスキャナーが開いている場合に閉じられます。 ([#3992](https://github.com/scalar-labs/scalardb/pull/3992))
+- Netty ライブラリと Jackson ライブラリをアップグレードしてセキュリティ問題を修正しました: [CVE-2026-75595](https://github.com/advisories/GHSA-c4c3-7fpv-j4q5 "CVE-2026-75595")、[CVE-2026-89407](https://github.com/advisories/GHSA-p6pp-m3f8-5c89 "CVE-2026-89407")、[CVE-2026-89425](https://github.com/advisories/GHSA-7hhh-6rmp-j9qf "CVE-2026-89425")、[CVE-2026-68497](https://github.com/advisories/GHSA-q4xh-88c3-wmh7 "CVE-2026-68497")、[CVE-2026-91776](https://github.com/advisories/GHSA-wv8q-qhhj-9h54 "CVE-2026-91776")、および [CVE-2026-91777](https://github.com/advisories/GHSA-cxp5-3px4-pw24 "CVE-2026-91777") ([#3996](https://github.com/scalar-labs/scalardb/pull/3996))
+- Amazon S3 および Google Cloud Storage を使用する Object Storage アダプターで、テーブルの切り詰めまたは削除が、テーブルの一部のオブジェクトが削除されないまま成功する可能性がある問題を修正しました。そのような失敗は、エラーとして報告されるようになりました。 ([#4043](https://github.com/scalar-labs/scalardb/pull/4043))
+- S3 アダプターで、`scalar.db.s3.multipart_upload_max_concurrency` オプションが、マルチパートアップロードだけでなく、すべての S3 操作の同時リクエスト数を制限していた問題を修正しました。 ([#4061](https://github.com/scalar-labs/scalardb/pull/4061))
+
+### Enterprise edition
+
+#### バグの修正
+
+##### ScalarDB Cluster
+
+- 認証が有効な場合に、クライアントが、認証トークンの有効期限切れまたは失効後、あるいは READ 権限の失効後も、開いているスキャナーからの読み取りを続けられる問題を修正しました。スキャナーからのフェッチ時に READ 権限が再確認されるようになりました。OIDC クライアントの場合、スキャン中に JWT の有効期限が切れると、get や scan と同様に、次のフェッチで認証エラーが発生するようになりました。`OidcJwtAccessTokenHolder` を介して JWT を提供するクライアントは、新しい JWT を設定してスキャンを続行できます。
+- `associated_data_required` が有効で、プロジェクションにすべての主キー列が含まれていない場合に、暗号化された列を持つテーブルに対するバッチ `Get` および `Scan` 操作が `IllegalStateException` で失敗する問題を修正しました。
+- Jackson、Netty、および Bouncy Castle ライブラリをアップグレードしてセキュリティ問題を修正しました: [CVE-2026-8763](https://github.com/advisories/GHSA-9pwp-9qqc-pr26 "CVE-2026-8763")、[CVE-2026-13506](https://github.com/advisories/GHSA-qp49-qgx5-5m26 "CVE-2026-13506")、[CVE-2026-68497](https://github.com/advisories/GHSA-q4xh-88c3-wmh7 "CVE-2026-68497")、[CVE-2026-75595](https://github.com/advisories/GHSA-c4c3-7fpv-j4q5 "CVE-2026-75595")、[CVE-2026-89407](https://github.com/advisories/GHSA-p6pp-m3f8-5c89 "CVE-2026-89407")、[CVE-2026-89425](https://github.com/advisories/GHSA-7hhh-6rmp-j9qf "CVE-2026-89425")、[CVE-2026-91776](https://github.com/advisories/GHSA-wv8q-qhhj-9h54 "CVE-2026-91776")、および [CVE-2026-91777](https://github.com/advisories/GHSA-cxp5-3px4-pw24 "CVE-2026-91777")
+- grpc_health_probe バイナリをアップグレードしてセキュリティ問題を修正しました: [CVE-2026-56851](https://github.com/advisories/GHSA-gx9w-9qq8-m485 "CVE-2026-56851")、[CVE-2026-78667](https://github.com/advisories/GHSA-f4xw-m386-m277 "CVE-2026-78667")、CVE-2026-78669、[CVE-2026-84304](https://github.com/advisories/GHSA-vp52-pcj8-j9qc "CVE-2026-84304")、[CVE-2026-84445](https://github.com/advisories/GHSA-2v4p-qf9q-27wj "CVE-2026-84445")、および [CVE-2026-97031](https://github.com/advisories/GHSA-hq7w-2xrq-wp2j "CVE-2026-97031")
+- `direct-kubernetes` クライアントモードで ScalarDB Cluster クライアントを閉じる際に、スレッドと Kubernetes API サーバーへの接続が残される問題を修正しました。クライアントを繰り返し作成して閉じるアプリケーション (ScalarDB SQL JDBC ドライバー経由の場合を含む) では、最終的に新しいスレッドを作成できなくなる可能性がありました。
+- すべてのコンテナイメージの cacerts から影響を受ける emSign ルート CA を削除することで、[CVE-2026-91403](https://github.com/advisories/GHSA-9h75-rf66-wh3r "CVE-2026-91403") および [CVE-2026-114820](https://github.com/advisories/GHSA-255q-pwv4-fjj7 "CVE-2026-114820") (eMudhra CA の侵害)を緩和しました。
+
+##### ScalarDB SQL
+
+- ScalarDB SQL が自身で評価する BLOB の比較 (`ORDER BY`、`HAVING` の範囲条件、および結合後の `WHERE` の範囲条件) で、`0x80` 以上のバイトが `0x00` から `0x7F` までのバイトより小さいものとして扱われる問題を修正しました。
+- `FLOAT` 列および `DOUBLE` 列に対する `MIN` と `MAX` が、値に `NaN`、または `0.0` と `-0.0` の両方が含まれる場合に、行の順序に依存した結果を返す問題を修正しました。
+
+## v3.17.5
+
+**発売日:** 2026年9月2日
+
+### まとめ
+
+このリリースでは、Cosmos DB のエラー処理を改善し、スキーマ操作中の競合エラーに対するリトライ処理を追加し、ScalarDB SQL における二相コミットトランザクションのスレッドプール管理を改善し、セキュリティの脆弱性に対処するために AWS SDK と grpc_health_probe をアップグレードしました。
+
+### Community edition
+
+#### 改善点
+
+- Cosmos DB のエラーメッセージに Cosmos DB の診断情報が含まれていたため、メッセージが過度に大きくなり、エラー情報が失われる可能性があった問題を修正しました。 ([#3816](https://github.com/scalar-labs/scalardb/pull/3816))
+
+#### バグの修正
+
+- Oracle で SERIALIZABLE 分離レベルを使用する場合の `ORA-08177` など、競合エラーによりスキーマ操作が失敗する可能性がある問題を修正しました。競合エラーは再試行されるようになりました。 ([#3820](https://github.com/scalar-labs/scalardb/pull/3820))
+- AWS SDK をアップグレードしてセキュリティ問題を修正しました: [CVE-2026-54399](https://github.com/advisories/GHSA-hf6x-8p5f-cgmf "CVE-2026-54399") and [CVE-2026-54428](https://github.com/advisories/GHSA-v3jc-474w-2wm6 "CVE-2026-54428") ([#3838](https://github.com/scalar-labs/scalardb/pull/3838))
+
+### Enterprise edition
+
+#### 改善点
+
+##### ScalarDB SQL
+
+- 二段階コミットインターフェーストランザクション内のスレッドプール管理を改善し、Spring Data JDBC for ScalarDB での潜在的なスターベーション問題を回避しました。
+
+#### バグの修正
+
+##### ScalarDB Cluster
+
+- grpc_health_probe バイナリをアップグレードしてセキュリティ問題を修正しました: [CVE-2026-33818](https://github.com/advisories/GHSA-xc2p-8ggw-6cr5 "CVE-2026-33818"), [CVE-2026-39821](https://github.com/advisories/GHSA-w2q5-6q6x-x959 "CVE-2026-39821"), [CVE-2026-46600](https://github.com/advisories/GHSA-gg3m-vvp2-p2c5 "CVE-2026-46600"), [CVE-2026-56852](https://github.com/advisories/GHSA-jpjm-c3r5-q96r "CVE-2026-56852"), [CVE-2026-56853](https://github.com/advisories/GHSA-xphw-4f88-5f39 "CVE-2026-56853"), [CVE-2026-56858](https://github.com/advisories/GHSA-c974-w86c-vpfw "CVE-2026-56858"), [CVE-2026-56859](https://github.com/advisories/GHSA-76p8-fhrm-vpc7 "CVE-2026-56859"), [CVE-2026-56860](https://github.com/advisories/GHSA-25mv-j2qr-v5jq "CVE-2026-56860"), [CVE-2026-56862](https://github.com/advisories/GHSA-7qch-w8m5-g3h3 "CVE-2026-56862"), and [GHSA-hrxh-6v49-42gf](https://github.com/advisories/GHSA-hrxh-6v49-42gf "GHSA-hrxh-6v49-42gf")
+
+## v3.17.4
+
+**発売日:** 2026年8月2日
+
+### まとめ
+
+このリリースでは、非推奨ポリシーを更新し、`repairTable` の動作を改善し、Consensus Commit、クラスターのロールバック/一時停止、SQL メタデータキャッシュに関するいくつかの問題を修正し、Community エディションと Enterprise エディション全体でセキュリティの脆弱性に対処するために複数の依存関係をアップグレードしました。
+
+### Community edition
+
+#### 改善点
+
+- 非推奨ポリシーを変更し、API と設定に非推奨のマーク付けされたものは 5.0.0 ではなく 4.0.0 で削除されるようになりました。 ([#3520](https://github.com/scalar-labs/scalardb/pull/3520))
+- メタデータが既に最新の状態の場合にテーブルのメタデータの再書き込みをスキップする (Cosmos DB の場合は、コンテナーのインデックスポリシーが既に一致する場合にその更新もスキップする) ように `repairTable` を改善し、不要な書き込みを回避するようにしました。 ([#3613](https://github.com/scalar-labs/scalardb/pull/3613))
+
+#### バグの修正
+
+- 同じインデックス値を持つ別のレコードが同時に削除および挿入されている場合に、セカンダリインデックスを使用した `Get` 操作が `IllegalArgumentException` で失敗する可能性がある Consensus Commit の問題を修正しました。 ([#3607](https://github.com/scalar-labs/scalardb/pull/3607))
+- 読み取り専用でのコーディネーター書き込み省略が無効で、コーディネーターのグループコミットが有効な場合に、読み取り専用トランザクションが失敗する可能性がある Consensus Commit の問題を修正しました。 ([#3614](https://github.com/scalar-labs/scalardb/pull/3614))
+- コーディネーターのグループコミット機能が有効になっている場合に、`DistributedTransactionManager.rollback(String)` / `abort(String)` を使用して ID でインフライトのグループコミットされたトランザクションをアボートすると、その操作が失われる可能性があるバグを修正しました。 ([#3619](https://github.com/scalar-labs/scalardb/pull/3619))
+- lazy recovery 中に書き込みトランザクションが同時にコミットされたレコードの読み取りが、古い (コミット前の) 値を返す可能性がある Consensus Commit トランザクションマネージャーの問題を修正しました。 ([#3621](https://github.com/scalar-labs/scalardb/pull/3621))
+- Jackson、Netty、Azure Cosmos DB、および Azure Blob Storage ライブラリをアップグレードしてセキュリティ問題を修正しました: [CVE-2026-42579](https://github.com/advisories/GHSA-cm33-6792-r9fm), [CVE-2026-42583](https://github.com/advisories/GHSA-mj4r-2hfc-f8p6), [CVE-2026-42584](https://github.com/advisories/GHSA-57rv-r2g8-2cj3), [CVE-2026-42587](https://github.com/advisories/GHSA-f6hv-jmp6-3vwv), [CVE-2026-44249](https://github.com/advisories/GHSA-3qp7-7mw8-wx86), [CVE-2026-45416](https://github.com/advisories/GHSA-x4gw-5cx5-pgmh), [CVE-2026-45674](https://github.com/advisories/GHSA-676x-f7gg-47vc), [CVE-2026-47691](https://github.com/advisories/GHSA-5pvg-856g-cp85), [CVE-2026-50010](https://github.com/advisories/GHSA-c653-97m9-rcg9), [CVE-2026-54512](https://github.com/advisories/GHSA-j3rv-43j4-c7qm), [CVE-2026-54513](https://github.com/advisories/GHSA-rmj7-2vxq-3g9f), [CVE-2026-55831](https://github.com/advisories/GHSA-6jqx-86gh-f27w), [CVE-2026-55833](https://github.com/advisories/GHSA-mvh2-crg5-v77c), [CVE-2026-56745](https://github.com/advisories/GHSA-jppx-w49h-x2qq), [CVE-2026-59901](https://github.com/advisories/GHSA-558v-64gr-wgg4), and [GHSA-r7wm-3cxj-wff9](https://github.com/advisories/GHSA-r7wm-3cxj-wff9) ([#3754](https://github.com/scalar-labs/scalardb/pull/3754))
+- PostgreSQL JDBC ドライバーをアップグレードしてセキュリティ問題を修正しました: [CVE-2026-42198](https://github.com/advisories/GHSA-98qh-xjc8-98pq) and [CVE-2026-54291](https://github.com/advisories/GHSA-j92g-9f8w-j867) ([#3759](https://github.com/scalar-labs/scalardb/pull/3759))
+
+### Enterprise edition
+
+#### 改善点
+
+##### ScalarDB Cluster
+
+- 非推奨ポリシーを変更し、非推奨とマーク付けされた API は 5.0.0 ではなく 4.0.0 で削除されるようになりました。
+
+#### バグの修正
+
+##### ScalarDB Cluster
+
+- クラスターのリクエスト転送ホップ制限を超えた `rollback` が失敗を表面化する代わりにサイレントに成功として報告されるバグを修正しました。これにより、lazy recovery までレコードが prepared 状態のままになる可能性がありました。
+- クラスターノードまたはトランザクションコーディネーターの一時停止がノードが一時停止されていないにもかかわらず成功と報告されるレースコンディションを修正しました。これは、一時停止解除または別の一時停止リクエストが同時に発行された場合、および以前の一時停止がすでに成功した後に未処理リクエストを待機する一時停止がタイムアウトした場合に発生する可能性がありました。
+- Jackson、Netty、および LangChain4j ライブラリをアップグレードしてセキュリティ問題を修正しました: [CVE-2026-40682](https://github.com/advisories/GHSA-4v8g-86x5-3vrc), [CVE-2026-42027](https://github.com/advisories/GHSA-cx4m-2p55-rw7j), [CVE-2026-42440](https://github.com/advisories/GHSA-659w-93r5-9j6m), [CVE-2026-42583](https://github.com/advisories/GHSA-mj4r-2hfc-f8p6), [CVE-2026-42584](https://github.com/advisories/GHSA-57rv-r2g8-2cj3), [CVE-2026-42587](https://github.com/advisories/GHSA-f6hv-jmp6-3vwv), [CVE-2026-44249](https://github.com/advisories/GHSA-3qp7-7mw8-wx86), [CVE-2026-45416](https://github.com/advisories/GHSA-x4gw-5cx5-pgmh), [CVE-2026-50010](https://github.com/advisories/GHSA-c653-97m9-rcg9), [CVE-2026-54512](https://github.com/advisories/GHSA-j3rv-43j4-c7qm), [CVE-2026-54513](https://github.com/advisories/GHSA-rmj7-2vxq-3g9f), [CVE-2026-55405](https://github.com/advisories/GHSA-2mfg-cc43-9pcj), [CVE-2026-55831](https://github.com/advisories/GHSA-6jqx-86gh-f27w), [CVE-2026-55833](https://github.com/advisories/GHSA-mvh2-crg5-v77c), [CVE-2026-56745](https://github.com/advisories/GHSA-jppx-w49h-x2qq), [CVE-2026-59901](https://github.com/advisories/GHSA-558v-64gr-wgg4), and [GHSA-r7wm-3cxj-wff9](https://github.com/advisories/GHSA-r7wm-3cxj-wff9)
+- Bouncy Castle ライブラリおよび grpc_health_probe バイナリをアップグレードしてセキュリティ問題を修正しました: [CVE-2025-14813](https://github.com/advisories/GHSA-574f-3g2m-x479), [CVE-2026-5598](https://github.com/advisories/GHSA-p93r-85wp-75v3), [CVE-2026-25681](https://github.com/advisories/GHSA-w9p8-pvxh-rxpj), [CVE-2026-27136](https://github.com/advisories/GHSA-m9x8-m34x-fj9q), [CVE-2026-27145](https://github.com/advisories/GHSA-4279-q6mj-392r), [CVE-2026-33811](https://github.com/advisories/GHSA-497x-jcxf-m478), CVE-2026-33814, [CVE-2026-39820](https://github.com/advisories/GHSA-p9h5-jm8x-mjm5), [CVE-2026-39821](https://github.com/advisories/GHSA-w2q5-6q6x-x959), [CVE-2026-39822](https://github.com/advisories/GHSA-xcgv-8mv7-v8c7), [CVE-2026-39836](https://github.com/advisories/GHSA-8g2r-hhvj-mv99), [CVE-2026-42499](https://github.com/advisories/GHSA-xq5j-9r39-c3vf), and [CVE-2026-42504](https://github.com/advisories/GHSA-h524-452v-82p9)
+
+##### ScalarDB SQL
+
+- `CachedMetadata#invalidateNamespaceNamesCache()` が実際に名前空間のキャッシュリストを無効にしなかった問題を修正しました。これにより `SHOW NAMESPACES` および関連操作がキャッシュ TTL が期限切れになるまで古い結果を返す可能性がありました。
+
 ## v3.17.3
 
 **発売日:** 2026年4月15日
@@ -21,6 +207,13 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 ### まとめ
 
 このリリースには、いくつかの改善点とバグ修正が含まれています。
+
+:::warning 破壊的変更
+
+- **既存のテーブルは、新しい before-image セカンダリインデックスを作成するために `repairTable()` が必要です。** Consensus Commit のインデックスベースの `Get`、`Scan`、`ScanAll` 操作は、コンパニオンの `before_<col>` インデックスに依存するようになりました。既存のテーブルそれぞれで `repairTable()` を実行するまで、ScalarDB はスタートアップ時に警告をログに出力し、インデックスベースの読み取りは以前の動作にフォールバックします。これにより、インデックス列が同時に更新されているレコードを見落とす可能性があります。設定 `scalar.db.consensus_commit.index.eventually_consistent_read.enabled` はオプトアウト用に提供されていますが、新しいワークロードにはお勧めしません。
+- **MySQL Connector/J が MariaDB Connector/J に置き換わりました。** SSL はデフォルトで有効になりません。MySQL 8.0 以降に `caching_sha2_password` 認証で接続する場合は、JDBC URL に `sslMode=REQUIRED` または `allowPublicKeyRetrieval=true` を追加してください。`jdbc:mysql://` URL の場合、ScalarDB が互換性のために自動的に `permitMysqlScheme` を追加するため、操作は不要です。
+
+:::
 
 ### Community edition
 
@@ -161,6 +354,12 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 ### まとめ
 
 このリリースには、多くの機能強化、改善、セキュリティ問題の修正、およびバグ修正が含まれています。
+
+:::warning 破壊的変更
+
+- **SERIALIZABLE 分離レベルでセカンダリインデックスを使用した `Get` および `Scan` 操作は、`IllegalArgumentException` をスロー**するようになりました。これらの操作は SERIALIZABLE が要求する厳密な一貫性を保証できないためです。インデックスベースの読み取りの SERIALIZABLE サポートを復元するには、3.17.3以降にアップグレードしてください。このバージョンでは、コンパニオンの before-image セカンダリインデックスを介して機能が復元されます。または、非 SERIALIZABLE な分離レベルに切り替え (読み取りは結果整合性になり、わずかに古いデータを返す可能性があります) るか、プライマリキーを使用する操作に書き直してください。
+
+:::
 
 ### Community edition
 

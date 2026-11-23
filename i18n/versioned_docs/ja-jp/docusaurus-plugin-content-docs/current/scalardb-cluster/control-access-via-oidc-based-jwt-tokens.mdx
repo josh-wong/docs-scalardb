@@ -104,11 +104,20 @@ ABAC の詳細については、[ユーザーアクセスをきめ細かく制�
 
 :::note
 
-`OidcJwtAccessTokenHolder` を使用してプログラム的に JWT アクセストークンを渡すことができ、これは多くの OIDC ユーザーを処理する場合に推奨されるオプションです。あるいは、アクセストークンプロパティ (プリミティブインターフェースの場合は `scalar.db.cluster.client.auth.oidc_jwt.access_token`、SQL インターフェースの場合は `scalar.db.sql.cluster_mode.auth.oidc_jwt.access_token`) でトークンを提供することもでき、これは特に SQL CLI などのツールでテストする場合に簡単に開始できます。ただし、トークンは初期化時に設定されるため、リフレッシュはできません。
+`OidcJwtAccessTokenHolder` を使用してプログラム的に JWT アクセストークンを渡すことができ、これは多くの OIDC ユーザーを処理する場合に推奨されるオプションです。あるいは、アクセストークンプロパティ (プリミティブインターフェースの場合は `scalar.db.cluster.client.auth.oidc_jwt.access_token`、SQL インターフェースの場合は `scalar.db.sql.cluster_mode.auth.oidc_jwt.access_token`) でトークンを提供することもでき、これは特に SQL CLI などのツールでテストする場合に簡単に開始できます。ただし、トークンは初期化時に設定されるため、リフレッシュはできません。また、オペレーション属性を使用して、特定のトランザクション、操作、または SQL ステートメントにトークンを渡すこともできます。詳細については、[JWT アクセストークンをプログラムで渡す](#jwt-アクセストークンをプログラムで渡す)を参照してください。
 
 :::
 
 追加のクライアント側設定については、ScalarDB Cluster 設定の[プリミティブインターフェース](./scalardb-cluster-configurations.mdx#configurations-for-the-primitive-interface)および [SQL インターフェース](./scalardb-cluster-configurations.mdx#configurations-for-the-sql-interface)の設定を参照してください。
+
+## JWT アクセストークンをプログラムで渡す
+
+設定プロパティに JWT アクセストークンを設定する代わりに、以下の方法でプログラムで渡すことができます:
+
+- **スレッドごと:** `OidcJwtAccessTokenHolder` を使用して、コードブロックの実行中に現在のスレッドのトークンを設定します。
+- **トランザクション、操作、または SQL ステートメントごと:** auth 属性 `auth-type` と `auth-oidc-jwt-access-token` を使用します。
+
+どちらのメカニズムも `userpass` および `oidc_jwt` 認証タイプで同じように機能し、認証と認可ガイドの[クレデンシャルをプログラムで渡す](./scalardb-auth-with-sql.mdx#クレデンシャルをプログラムで渡す)で説明されています。`OidcJwtAccessTokenHolder` を使用した完全なアプリケーション例については、以下のチュートリアルの [7. Java クライアントでの接続](#7-java-クライアントでの接続)を参照してください。
 
 ## チュートリアル - OIDC と ABAC でアクセス制御
 
@@ -171,7 +180,7 @@ scalar.db.cluster.node.licensing.license_check_cert_pem=<LICENSE_CHECK_CERT_PEM>
 
 ### 2. Docker Compose ファイルの作成
 
-`docker-compose.yaml` という名前の設定ファイルを作成し、以下の設定を追加します。
+`docker-compose.yaml` という名前の設定ファイルを作成し、以下の設定を追加します。`<X.Y.Z>` は使用したい ScalarDB Cluster のバージョンに置き換えてください。
 
 ```yaml
 services:
@@ -206,7 +215,7 @@ services:
 
   scalardb-cluster-standalone:
     container_name: "scalardb-cluster-node"
-    image: "ghcr.io/scalar-labs/scalardb-cluster-node-with-abac-byol-premium:3.18.0"
+    image: "ghcr.io/scalar-labs/scalardb-cluster-node-with-abac-byol-premium:<X.Y.Z>"
     ports:
       - 60053:60053
       - 9080:9080
@@ -239,7 +248,7 @@ docker compose ps
 
 ### 4. ABAC ポリシーの設定と OIDC ユーザーの作成
 
-ScalarDB Cluster に接続するため、このチュートリアルでは SQL CLI を使用します。SQL CLI は ScalarDB Cluster に接続して SQL クエリを実行するツールです。SQL CLI は [ScalarDB リリースページ](https://github.com/scalar-labs/scalardb/releases)からダウンロードできます。
+ScalarDB Cluster に接続するため、このチュートリアルでは SQL CLI を使用します。SQL CLI は ScalarDB Cluster に接続して SQL クエリを実行するツールです。使用している ScalarDB Cluster のバージョンに一致する SQL CLI を [ScalarDB リリースページ](https://github.com/scalar-labs/scalardb/releases)からダウンロードしてください。
 
 `scalardb-cluster-sql-cli.properties` という名前の設定ファイルを作成し、以下の設定を追加します。
 
@@ -251,10 +260,10 @@ scalar.db.sql.cluster_mode.contact_points=indirect:localhost
 scalar.db.cluster.auth.enabled=true
 ```
 
-以下のコマンドを実行して SQL CLI を開始します。プロンプトが表示されたら、ユーザー名とパスワードをそれぞれ `admin` と `admin` として入力します。
+以下のコマンドを実行して SQL CLI を開始します。`<X.Y.Z>` は事前にダウンロードしたバージョンに置き換えてください。プロンプトが表示されたら、ユーザー名とパスワードをそれぞれ `admin` と `admin` として入力します。
 
 ```console
-java -jar scalardb-cluster-sql-cli-3.18.0-all.jar --config scalardb-cluster-sql-cli.properties
+java -jar scalardb-cluster-sql-cli-<X.Y.Z>-all.jar --config scalardb-cluster-sql-cli.properties
 ```
 
 次に、以下の SQL 文を実行して ABAC ポリシーを設定し、OIDC ユーザーを作成します。
@@ -633,12 +642,12 @@ Java コードで OIDC プロバイダーから JWT アクセストークンを�
 
 #### ビルド設定
 
-ScalarDB Cluster Java Client SDK をプロジェクトの依存関係に追加します。例えば、Gradle の場合:
+ScalarDB Cluster Java Client SDK をプロジェクトの依存関係に追加します。`<X.Y.Z>` は使用したいバージョンに置き換えてください。例えば、Gradle の場合:
 
 ```groovy
 dependencies {
-    implementation 'com.scalar-labs:scalardb-cluster-java-client-sdk:3.18.0'
-    implementation 'com.scalar-labs:scalardb-sql-jdbc:3.18.0'
+    implementation 'com.scalar-labs:scalardb-cluster-java-client-sdk:<X.Y.Z>'
+    implementation 'com.scalar-labs:scalardb-sql-jdbc:<X.Y.Z>'
 }
 ```
 

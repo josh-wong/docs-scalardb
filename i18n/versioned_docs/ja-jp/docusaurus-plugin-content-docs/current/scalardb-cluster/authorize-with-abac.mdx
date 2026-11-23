@@ -1,7 +1,7 @@
 ---
 tags:
   - Enterprise Premium Option
-  - Private Preview
+  - Public Preview
 displayed_sidebar: docsJapanese
 ---
 
@@ -329,25 +329,25 @@ flowchart LR
 `SELECT` の場合:
 
 ```sql
-SELECT * FROM table_name WHERE ... WITH ABAC_READ_TAG '<READ_TAG>' FOR POLICY '<POLICY_NAME>';
+SELECT * FROM table_name WHERE ... WITH ABAC_READ_TAG '<READ_TAG>' FOR POLICY <POLICY_NAME>;
 ```
 
 `UPSERT` の場合:
 
 ```sql
-UPSERT INTO table_name (column1, column2, column3, ...) VALUES (value1, value2, value3, ...) WITH ABAC_READ_TAG '<READ_TAG>' FOR POLICY '<POLICY_NAME>';
+UPSERT INTO table_name (column1, column2, column3, ...) VALUES (value1, value2, value3, ...) WITH ABAC_READ_TAG '<READ_TAG>' FOR POLICY <POLICY_NAME>;
 ```
 
 `UPDATE` の場合:
 
 ```sql
-UPDATE table_name SET column1 = value1, column2 = value2, column3 = value3, ... WHERE ... WITH ABAC_READ_TAG '<READ_TAG>' FOR POLICY '<POLICY_NAME>';
+UPDATE table_name SET column1 = value1, column2 = value2, column3 = value3, ... WHERE ... WITH ABAC_READ_TAG '<READ_TAG>' FOR POLICY <POLICY_NAME>;
 ```
 
 `DELETE` の場合:
 
 ```sql
-DELETE FROM table_name WHERE ... WITH ABAC_READ_TAG '<READ_TAG>' FOR POLICY '<POLICY_NAME>';
+DELETE FROM table_name WHERE ... WITH ABAC_READ_TAG '<READ_TAG>' FOR POLICY <POLICY_NAME>;
 ```
 
 #### 書き込みタグを調整する
@@ -361,20 +361,32 @@ DELETE FROM table_name WHERE ... WITH ABAC_READ_TAG '<READ_TAG>' FOR POLICY '<PO
 `UPSERT` の場合:
 
 ```sql
-UPSERT INTO table_name (column1, column2, column3, ...) VALUES (value1, value2, value3, ...) WITH ABAC_WRITE_TAG '<WRITE_TAG>' FOR POLICY '<POLICY_NAME>';
+UPSERT INTO table_name (column1, column2, column3, ...) VALUES (value1, value2, value3, ...) WITH ABAC_WRITE_TAG '<WRITE_TAG>' FOR POLICY <POLICY_NAME>;
 ```
 
 `UPDATE` の場合:
 
 ```sql
-UPDATE table_name SET column1 = value1, column2 = value2, column3 = value3, ... WHERE ... WITH ABAC_WRITE_TAG '<WRITE_TAG>' FOR POLICY '<POLICY_NAME>';
+UPDATE table_name SET column1 = value1, column2 = value2, column3 = value3, ... WHERE ... WITH ABAC_WRITE_TAG '<WRITE_TAG>' FOR POLICY <POLICY_NAME>;
 ```
 
 `DELETE` の場合:
 
 ```sql
-DELETE FROM table_name WHERE ... WITH ABAC_WRITE_TAG '<WRITE_TAG>' FOR POLICY '<POLICY_NAME>';
+DELETE FROM table_name WHERE ... WITH ABAC_WRITE_TAG '<WRITE_TAG>' FOR POLICY <POLICY_NAME>;
 ```
+
+#### トランザクションレベルで読み取りタグと書き込みタグを設定する
+
+各オペレーションに読み取りタグや書き込みタグを指定する代わりに、`BEGIN` または `START TRANSACTION` の `WITH` 句を使用して、トランザクションの開始時に一度だけ指定できます。指定したタグはトランザクション内で発行されるすべてのオペレーションにマージされます。オペレーションに同じポリシーのタグがすでに設定されている場合は、オペレーション側のタグが優先されます。
+
+トランザクションレベルでタグを設定する構文は次のとおりです。
+
+```sql
+BEGIN WITH ABAC_READ_TAG '<READ_TAG>' FOR POLICY <POLICY_NAME> AND ABAC_WRITE_TAG '<WRITE_TAG>' FOR POLICY <POLICY_NAME>;
+```
+
+構文の詳細については、ScalarDB SQL 文法の [BEGIN](../scalardb-sql/grammar.mdx#begin) セクションを参照してください。
 
 #### 行タグを調整する
 
@@ -497,7 +509,7 @@ scalar.db.cluster.node.licensing.license_check_cert_pem=<LICENSE_CHECK_CERT_PEM>
 
 ### 2. Docker Compose ファイルを作成する
 
-次の設定ファイルを `docker-compose.yaml` として作成します。
+次の設定ファイルを `docker-compose.yaml` として作成します。`<X.Y.Z>` は使用したい ScalarDB Cluster のバージョンに置き換えてください。
 
 ```yaml
 services:
@@ -517,7 +529,7 @@ services:
 
   scalardb-cluster-standalone:
     container_name: "scalardb-cluster-node"
-    image: "ghcr.io/scalar-labs/scalardb-cluster-node-with-abac-byol-premium:3.18.0"
+    image: "ghcr.io/scalar-labs/scalardb-cluster-node-with-abac-byol-premium:<X.Y.Z>"
     ports:
       - 60053:60053
       - 9080:9080
@@ -546,7 +558,7 @@ ScalarDB Cluster が完全に起動するまでに数分かかる場合があり
 
 ### 4. スーパーユーザーとして ScalarDB Cluster に接続する
 
-ScalarDB Cluster に接続するには、このチュートリアルでは SQL CLI を使用します。SQL CLI は、ScalarDB Cluster に接続して SQL クエリを実行するためのツールです。SQL CLI は [ScalarDB リリースページ](https://github.com/scalar-labs/scalardb/releases)からダウンロードできます。
+ScalarDB Cluster に接続するには、このチュートリアルでは SQL CLI を使用します。SQL CLI は、ScalarDB Cluster に接続して SQL クエリを実行するためのツールです。使用している ScalarDB Cluster のバージョンに一致する SQL CLI を [ScalarDB リリースページ](https://github.com/scalar-labs/scalardb/releases)からダウンロードしてください。
 
 `scalardb-cluster-sql-cli.properties` という名前の設定ファイルを作成します。このファイルは、SQL CLI を使用して ScalarDB Cluster に接続するために使用されます。
 
@@ -558,10 +570,10 @@ scalar.db.sql.cluster_mode.contact_points=indirect:localhost
 scalar.db.cluster.auth.enabled=true
 ```
 
-次に、以下のコマンドを実行して SQL CLI を起動します。
+次に、以下のコマンドを実行して SQL CLI を起動します。`<X.Y.Z>` は事前にダウンロードしたバージョンに置き換えてください。
 
 ```console
-java -jar scalardb-cluster-sql-cli-3.18.0-all.jar --config scalardb-cluster-sql-cli.properties
+java -jar scalardb-cluster-sql-cli-<X.Y.Z>-all.jar --config scalardb-cluster-sql-cli.properties
 ```
 
 ユーザー名とパスワードとして、それぞれ `admin` と `admin` を入力します。
@@ -753,7 +765,7 @@ SELECT id, col, data_tag FROM n.t;
 SQL CLI を終了します。次に、以下のコマンドを実行して SQL CLI を再起動します。
 
 ```console
-java -jar scalardb-cluster-sql-cli-3.18.0-all.jar --config scalardb-cluster-sql-cli.properties
+java -jar scalardb-cluster-sql-cli-<X.Y.Z>-all.jar --config scalardb-cluster-sql-cli.properties
 ```
 
 ユーザー名とパスワードとして、それぞれ `user1` と `user1` を入力します。
@@ -773,7 +785,7 @@ SELECT id, col, data_tag FROM n.t;
 SQL CLI を終了します。次に、以下のコマンドを実行して SQL CLI を再起動します。
 
 ```console
-java -jar scalardb-cluster-sql-cli-3.18.0-all.jar --config scalardb-cluster-sql-cli.properties
+java -jar scalardb-cluster-sql-cli-<X.Y.Z>-all.jar --config scalardb-cluster-sql-cli.properties
 ```
 
 ユーザー名とパスワードとして、それぞれ `user2` と `user2` を入力します。
@@ -793,7 +805,7 @@ SELECT id, col, data_tag FROM n.t;
 SQL CLI を終了します。次に、以下のコマンドを実行して SQL CLI を再起動します。
 
 ```console
-java -jar scalardb-cluster-sql-cli-3.18.0-all.jar --config scalardb-cluster-sql-cli.properties
+java -jar scalardb-cluster-sql-cli-<X.Y.Z>-all.jar --config scalardb-cluster-sql-cli.properties
 ```
 
 ユーザー名とパスワードとして、それぞれ `user3` と `user3` を入力します。
@@ -813,7 +825,7 @@ SELECT id, col, data_tag FROM n.t;
 SQL CLI を終了します。次に、以下のコマンドを実行して SQL CLI を再起動します。
 
 ```console
-java -jar scalardb-cluster-sql-cli-3.18.0-all.jar --config scalardb-cluster-sql-cli.properties
+java -jar scalardb-cluster-sql-cli-<X.Y.Z>-all.jar --config scalardb-cluster-sql-cli.properties
 ```
 
 ユーザー名とパスワードとして、それぞれ `user2` と `user2` を入力します。
@@ -833,7 +845,7 @@ UPDATE n.t SET col = 10 WHERE id = 3;
 SQL CLI を終了します。次に、以下のコマンドを実行して SQL CLI を再起動します。
 
 ```console
-java -jar scalardb-cluster-sql-cli-3.18.0-all.jar --config scalardb-cluster-sql-cli.properties
+java -jar scalardb-cluster-sql-cli-<X.Y.Z>-all.jar --config scalardb-cluster-sql-cli.properties
 ```
 
 ユーザー名とパスワードとして、それぞれ `user3` と `user3` を入力します。
@@ -856,4 +868,4 @@ SELECT id, col, data_tag FROM n.t;
 
 ## 追加の詳細
 
-ABAC 機能は現在、プライベートプレビュー中です。詳細については、[お問い合わせ](https://www.scalar-labs.com/contact)いただくか、この機能が将来のバージョンで一般公開されるまでお待ちください。
+ABAC 機能は現在、Public Preview です。詳細については、[お問い合わせ](https://www.scalar-labs.com/contact)いただくか、この機能が一般提供 (GA) になるまでお待ちください。
