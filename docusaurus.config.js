@@ -115,13 +115,13 @@ const config = {
               },
             },
           },
-          googleTagManager: {
-            containerId: 'GTM-WL9C9L5',
-          },
-          gtag: {
-            trackingID: 'G-Q4TKS77KCP',
-            anonymizeIP: true,
-          },
+          // googleTagManager: {
+          //   containerId: 'GTM-WL9C9L5',
+          // },
+          // gtag: {
+          //   trackingID: 'G-Q4TKS77KCP',
+          //   anonymizeIP: true,
+          // },
         // Maybe we can use this later.
         /*
         blog: {
