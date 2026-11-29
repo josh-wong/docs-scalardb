@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "kind": "scalardb-inspector-rule-pack",
+  "version": "3.20.2",
+  "edition": "core",
+  "reviewedOn": "2026-11-19",
+  "rules": {
+    "jdbcSchemes": ["jdbc:mysql:", "jdbc:postgresql:", "jdbc:oracle:", "jdbc:sqlserver:", "jdbc:sqlite:", "jdbc:yugabytedb:", "jdbc:mariadb:", "jdbc:db2:", "jdbc:cloudspanner:", "jdbc:spanner:"],
+    "awsWrapperTargets": ["jdbc:mysql:", "jdbc:postgresql:"],
+    "parallelBatchGet": true,
+    "partitionKeyError": {
+      "code": "DB-SCHEMA-LOADER-10001",
+      "message": "The partition keys for the table %s.%s were modified, but altering partition keys is not supported",
+      "docsPage": "scalardb-schema-loader-status-codes/",
+      "anchor": "db-schema-loader-10001",
+      "sourcePath": "schema-loader/src/main/java/com/scalar/db/schemaloader/SchemaLoaderError.java"
+    }
+  }
+}

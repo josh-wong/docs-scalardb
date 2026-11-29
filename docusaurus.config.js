@@ -155,6 +155,7 @@ const config = {
   },
 
   plugins: [
+    './src/plugins/inspector-docs-index.js',
     './src/plugins/copy-page-source.js',
     [
       '@docusaurus/plugin-client-redirects',

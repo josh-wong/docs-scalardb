@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "kind": "scalardb-inspector-pack-index",
+  "packs": [
+    {
+      "version": "3.20.2",
+      "schema": 1,
+      "sha256": "75b8fa74c575dbfb3d3fb18778d01da1458324fe3110a91ec82fd4935e4cdbc8",
+      "bytes": 832
+    },
+    {
+      "version": "3.21.0",
+      "schema": 1,
+      "sha256": "7acf286411ca7a6bb7c806624efc95527772921968ea302fcf73dd979e9480b7",
+      "bytes": 832
+    }
+  ],
+  "releases": [
+    "3.20.2",
+    "3.21.0",
+    "3.21.1"
+  ]
+}
