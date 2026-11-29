@@ -5,7 +5,7 @@
 // See: https://docusaurus.io/docs/api/docusaurus-config
 
 import {themes as prismThemes} from 'prism-react-renderer';
-import { getNotifications } from './src/data/notifications';
+import { getNotifications } from './src/data/notifications.js';
 import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
@@ -81,30 +81,30 @@ const config = {
                 label: '3.20',
                 path: 'latest', // When a new version is released and this is no longer the current version, change this to the version number and then delete this comment.
                 banner: 'none',
-                className: '3.20.1',
+                className: '3.20.2',
               },
               '3.19': { // When a new version is released and this is no longer the current version, change this to the version number and then delete this comment.
                 label: '3.19',
                 path: '3.19', // When a new version is released and this is no longer the current version, change this to the version number and then delete this comment.
                 banner: 'none',
-                className: '3.19.3',
+                className: '3.19.4',
               },
              "3.18": { // When a new version is released and this is no longer the current version, change this to the version number and then delete this comment.
                 label: '3.18',
                 path: '3.18', // When a new version is released and this is no longer the current version, change this to the version number and then delete this comment.
                 banner: 'none',
-                className: '3.18.4',
+                className: '3.18.5',
               },
               "3.17": {
                 label: '3.17',
                 path: '3.17',
                 banner: 'none',
-                className: '3.17.7',
+                className: '3.17.8',
               },
               "3.16": {
                 label: '3.16',
                 path: '3.16',
-                banner: 'none',
+                banner: 'unmaintained',
                 className: '3.16.9',
               },
               "3.15": {
@@ -183,7 +183,6 @@ const config = {
     [
       '@docusaurus/plugin-pwa',
       {
-        debug: true,
         offlineModeActivationStrategies: [
           'appInstalled',
           'standalone',
