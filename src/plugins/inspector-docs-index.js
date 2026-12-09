@@ -11,18 +11,27 @@ module.exports = function inspectorDocsIndex({ siteConfig, siteDir, i18n }) {
       const archives = JSON.parse(await readFile(path.join(siteDir, 'versions.json'), 'utf8'));
       const currentMinor = docs.versions[docs.lastVersion].label;
       const routes = {};
+      const latestVersions = {};
+      let releaseCount = 0;
       for (const key of new Set(['current', ...archives])) {
-        const { label, path: segment } = docs.versions[key];
+        const { label, path: segment, className } = docs.versions[key];
         if (!/^(0|[1-9]\d{0,3})\.(0|[1-9]\d{0,3})$/.test(label) ||
             segment !== (key === docs.lastVersion ? 'latest' : label) || Object.hasOwn(routes, label)) {
           throw new Error(`Invalid Inspector documentation route for ${key}`);
         }
+        if (typeof className !== 'string' || !/^(0|[1-9]\d{0,3})\.(0|[1-9]\d{0,3})\.(0|[1-9]\d{0,3})$/.test(className) ||
+            !className.startsWith(label + '.')) {
+          throw new Error(`Invalid Inspector patch version for ${key}`);
+        }
+        releaseCount += Number(className.split('.')[2]) + 1;
+        if (releaseCount > 10000) throw new Error('Inspector docs index exceeds 10000 releases');
+        latestVersions[label] = className;
         routes[label] = `/docs/${segment}/`;
       }
       const directory = path.join(outDir, 'inspector');
       await mkdir(directory, { recursive: true });
       await writeFile(path.join(directory, 'docs-index.json'),
-        JSON.stringify({ schema: 1, currentMinor, routes }, null, 2) + '\n');
+        JSON.stringify({ schema: 2, currentMinor, routes, latestVersions }, null, 2) + '\n');
     },
   };
 };
