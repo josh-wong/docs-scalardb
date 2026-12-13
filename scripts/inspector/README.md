@@ -6,13 +6,15 @@ The Pages workflow tests the publisher on a separate runner without installing s
 
 Use the [Inspector review process](https://github.com/josh-wong/scalardb-inspector/blob/main/docs/_internal/rule-pack-format.md#demo-publication) to compare tagged sources and generate `reviewed.json`. Review the generated changes and update the approved SHA-256 in `publish.mjs` together. Use LF line endings. The publisher signs only that file's pack set and leaves release discovery to the generated docs index.
 
-Run `node --test scripts/inspector/publish.test.mjs` with Node.js 24. The test generates an in-memory Ed25519 key and checks the signed bytes, paths, expiration, and pack identities.
+Run `node --test scripts/inspector/*.test.mjs` with Node.js 24, `zip`, and `unzip` on Linux or macOS. The tests generate temporary Ed25519 keys and check the signed bytes, paths, expiration, pack identities, and rollover between deployments.
 
 ## Enable the demo
 
 Only the demo publisher should hold the private key. Use a dedicated Ed25519 key, separate from test and production keys. Set the Actions secret `INSPECTOR_DEMO_SIGNING_KEY` to the PKCS#8 PEM and then set the repository variable `INSPECTOR_DEMO_PUBLIC_KEY` to the public JWK's base64url `x` value. Restrict publishing and changes to the signing workflow to trusted maintainers.
 
 Once enabled, only the demo fork's main branch can publish. A missing or mismatched private key stops deployment. The signing job uploads only content-addressed packs, the signature, and the index. The site build replaces the fixtures in its output before Pages uploads the whole site.
+
+Keep the `signed-inspector-packs` Actions artifacts for 16 days. Each build checks earlier signatures and pack digests from the demo fork's main branch. It retains those files through each index's 14-day lifetime and Inspector's one-day clock allowance. This lets a client finish downloading a previous index across deployments. Only the latest index lists the active packs.
 
 The workflow checks the current main commit before signing and before deployment. To retry a signed deployment, run the full workflow on the current main commit. Rerunning only the failed build or deployment would reuse an earlier signature.
 

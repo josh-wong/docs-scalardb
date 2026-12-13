@@ -17,6 +17,7 @@ jobs:
   inspector:
     name: Check and stage Inspector packs
     outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
       signed_attempt: ${{ steps.sign.outputs.attempt }}
     runs-on: ubuntu-latest
     permissions:
@@ -30,7 +31,7 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - run: node --test scripts/inspector/publish.test.mjs
+      - run: node --test scripts/inspector/*.test.mjs
       - name: Check demo publishing target
         if: vars.INSPECTOR_DEMO_PUBLIC_KEY != ''
         env:
@@ -54,16 +55,20 @@ jobs:
           INSPECTOR_DEMO_PUBLIC_KEY: ${{ vars.INSPECTOR_DEMO_PUBLIC_KEY }}
           INSPECTOR_DEMO_SIGNING_KEY: ${{ secrets.INSPECTOR_DEMO_SIGNING_KEY }}
       - uses: actions/upload-artifact@v4
+        id: upload
         if: vars.INSPECTOR_DEMO_PUBLIC_KEY != ''
         with:
           name: signed-inspector-packs
           path: signed-packs
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 16
 
   build:
     name: Build Docusaurus
     needs: inspector
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -89,6 +94,13 @@ jobs:
         with:
           name: signed-inspector-packs
           path: signed-packs
+      - name: Retain previous signatures and packs during rollover
+        if: vars.INSPECTOR_DEMO_PUBLIC_KEY != ''
+        run: node scripts/inspector/retain.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURRENT_ARTIFACT_ID: ${{ needs.inspector.outputs.artifact_id }}
+          INSPECTOR_DEMO_PUBLIC_KEY: ${{ vars.INSPECTOR_DEMO_PUBLIC_KEY }}
       - name: Replace the unsigned fixtures with the signed demo feed
         if: vars.INSPECTOR_DEMO_PUBLIC_KEY != ''
         run: |
