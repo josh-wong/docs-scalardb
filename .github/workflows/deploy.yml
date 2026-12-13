@@ -8,54 +8,52 @@ on:
     # https://docs.github.com/en/actions/using-workflows/workflow-syntax-for-github-actions#on
   workflow_dispatch:
 
-concurrency:
-  group: pages
-  cancel-in-progress: true
+# The called workflow narrows these permissions separately for each job.
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
 
 jobs:
-  build:
-    name: Build Docusaurus
+  unsigned:
+    if: vars.INSPECTOR_DEMO_PUBLIC_KEY == ''
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    uses: ./.github/workflows/publish-pages.yml
+
+  eligibility:
+    name: Check main before queuing a signed deployment
+    if: vars.INSPECTOR_DEMO_PUBLIC_KEY != ''
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-      - name: Install Python dependencies
-        run: |
-          python3 -m pip install --user gitingest
-      - name: Build website
-        run: npm run build
-        env:
-          NODE_OPTIONS: --max-old-space-size=4096
-
-      - name: Upload Build Artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: build
-
-  deploy:
-    name: Deploy to GitHub Pages
-    needs: build
-
-    # Grant GITHUB_TOKEN the permissions required to make a Pages deployment
     permissions:
-      pages: write # to deploy to Pages
-      id-token: write # to verify the deployment originates from an appropriate source
-
-    # Deploy to the github-pages environment
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
-    runs-on: ubuntu-latest
+      contents: read
+    outputs:
+      attempt: ${{ steps.check.outputs.attempt }}
     steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$GITHUB_REPOSITORY" = josh-wong/docs-scalardb
+          test "$GITHUB_REF" = refs/heads/main
+          main=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ "$GITHUB_SHA" != "$main" ]; then
+            echo "::error::Only the current main commit can queue a signed deployment."
+            exit 1
+          fi
+          echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+
+  signed:
+    needs: eligibility
+    # A partial rerun can reuse a successful check from a different attempt.
+    if: needs.eligibility.outputs.attempt == github.run_attempt
+    concurrency:
+      # Isolate signed runs from tag restores and keep eligible runs if main advances
+      # between the check and queue admission. Recheck main before signing and deploying.
+      group: signed-pages
+      queue: max
+    uses: ./.github/workflows/publish-pages.yml
+    secrets:
+      INSPECTOR_DEMO_SIGNING_KEY: ${{ secrets.INSPECTOR_DEMO_SIGNING_KEY }}
