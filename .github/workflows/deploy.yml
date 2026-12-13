@@ -10,11 +10,14 @@ on:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  # A stale rerun must not cancel an in-progress signed deployment.
+  cancel-in-progress: ${{ vars.INSPECTOR_DEMO_PUBLIC_KEY == '' }}
 
 jobs:
   inspector:
     name: Check and stage Inspector packs
+    outputs:
+      signed_attempt: ${{ steps.sign.outputs.attempt }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -30,10 +33,23 @@ jobs:
       - run: node --test scripts/inspector/publish.test.mjs
       - name: Check demo publishing target
         if: vars.INSPECTOR_DEMO_PUBLIC_KEY != ''
-        run: test "$GITHUB_REPOSITORY" = josh-wong/docs-scalardb && test "$GITHUB_REF" = refs/heads/main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$GITHUB_REPOSITORY" = josh-wong/docs-scalardb
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          main=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ "$GITHUB_SHA" != "$main" ]; then
+            echo "::error::Only the current main commit can sign Inspector packs."
+            exit 1
+          fi
       - name: Sign reviewed demo packs
+        id: sign
         if: vars.INSPECTOR_DEMO_PUBLIC_KEY != ''
-        run: node scripts/inspector/publish.mjs
+        run: |
+          node scripts/inspector/publish.mjs
+          echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
         env:
           INSPECTOR_DEMO_PUBLIC_KEY: ${{ vars.INSPECTOR_DEMO_PUBLIC_KEY }}
           INSPECTOR_DEMO_SIGNING_KEY: ${{ secrets.INSPECTOR_DEMO_SIGNING_KEY }}
@@ -89,10 +105,11 @@ jobs:
 
   deploy:
     name: Deploy to GitHub Pages
-    needs: build
+    needs: [inspector, build]
 
     # Grant GITHUB_TOKEN the permissions required to make a Pages deployment
     permissions:
+      contents: read
       pages: write # to deploy to Pages
       id-token: write # to verify the deployment originates from an appropriate source
 
@@ -103,6 +120,17 @@ jobs:
 
     runs-on: ubuntu-latest
     steps:
+      - name: Reject stale signed deployments
+        if: vars.INSPECTOR_DEMO_PUBLIC_KEY != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNED_ATTEMPT: ${{ needs.inspector.outputs.signed_attempt }}
+        run: |
+          main=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ "$GITHUB_SHA" != "$main" ] || [ "$SIGNED_ATTEMPT" != "$GITHUB_RUN_ATTEMPT" ]; then
+            echo "::error::Run the full workflow on the current main commit to publish Inspector packs."
+            exit 1
+          fi
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

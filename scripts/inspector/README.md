@@ -14,4 +14,8 @@ Only the demo publisher should hold the private key. Use a dedicated Ed25519 key
 
 Once enabled, only the demo fork's main branch can publish. A missing or mismatched private key stops deployment. The signing job uploads only content-addressed packs, the signature, and the index. The site build replaces the fixtures in its output before Pages uploads the whole site.
 
+The workflow checks the current main commit before signing and before deployment. To retry a signed deployment, run the full workflow on the current main commit. Rerunning only the failed build or deployment would reuse an earlier signature.
+
+While signing is enabled, **Restore site from tag** stops before building or deploying a tag. To restore documentation, apply the desired documentation changes from the tag to main through a pull request. Keep the current publisher and reviewed packs so the Pages workflow can publish the feed alongside the restored docs.
+
 Verify the deployed feed using the matching public key in the demo Inspector build. Each index expires after 14 days. Until [weekly renewal](https://github.com/josh-wong/scalardb-inspector/issues/46) is enabled, run the Pages workflow on main every seven days and verify the new issue time.
