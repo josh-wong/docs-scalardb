@@ -1,0 +1,17 @@
+# Inspector demo publishing
+
+The Pages workflow tests the publisher on a separate runner without installing site dependencies. With no demo public key configured, the site still serves the unsigned fixtures from `static/inspector/`. Inspector can discover documented patches independently.
+
+## Review a patch
+
+Use the [Inspector review process](https://github.com/josh-wong/scalardb-inspector/blob/main/docs/_internal/rule-pack-format.md#demo-publication) to compare tagged sources and generate `reviewed.json`. Review the generated changes and update the approved SHA-256 in `publish.mjs` together. Use LF line endings. The publisher signs only that file's pack set and leaves release discovery to the generated docs index.
+
+Run `node --test scripts/inspector/publish.test.mjs` with Node.js 24. The test generates an in-memory Ed25519 key and checks the signed bytes, paths, expiration, and pack identities.
+
+## Enable the demo
+
+Only the demo publisher should hold the private key. Use a dedicated Ed25519 key, separate from test and production keys. Set the Actions secret `INSPECTOR_DEMO_SIGNING_KEY` to the PKCS#8 PEM and then set the repository variable `INSPECTOR_DEMO_PUBLIC_KEY` to the public JWK's base64url `x` value. Restrict publishing and changes to the signing workflow to trusted maintainers.
+
+Once enabled, only the demo fork's main branch can publish. A missing or mismatched private key stops deployment. The signing job uploads only content-addressed packs, the signature, and the index. The site build replaces the fixtures in its output before Pages uploads the whole site.
+
+Verify the deployed feed using the matching public key in the demo Inspector build. Each index expires after 14 days. Until [weekly renewal](https://github.com/josh-wong/scalardb-inspector/issues/46) is enabled, run the Pages workflow on main every seven days and verify the new issue time.

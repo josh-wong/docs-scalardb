@@ -13,8 +13,41 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  inspector:
+    name: Check and stage Inspector packs
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/inspector
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node --test scripts/inspector/publish.test.mjs
+      - name: Check demo publishing target
+        if: vars.INSPECTOR_DEMO_PUBLIC_KEY != ''
+        run: test "$GITHUB_REPOSITORY" = josh-wong/docs-scalardb && test "$GITHUB_REF" = refs/heads/main
+      - name: Sign reviewed demo packs
+        if: vars.INSPECTOR_DEMO_PUBLIC_KEY != ''
+        run: node scripts/inspector/publish.mjs
+        env:
+          INSPECTOR_DEMO_PUBLIC_KEY: ${{ vars.INSPECTOR_DEMO_PUBLIC_KEY }}
+          INSPECTOR_DEMO_SIGNING_KEY: ${{ secrets.INSPECTOR_DEMO_SIGNING_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: vars.INSPECTOR_DEMO_PUBLIC_KEY != ''
+        with:
+          name: signed-inspector-packs
+          path: signed-packs
+          if-no-files-found: error
+          retention-days: 1
+
   build:
     name: Build Docusaurus
+    needs: inspector
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,6 +67,20 @@ jobs:
         run: npm run build
         env:
           NODE_OPTIONS: --max-old-space-size=4096
+
+      - uses: actions/download-artifact@v4
+        if: vars.INSPECTOR_DEMO_PUBLIC_KEY != ''
+        with:
+          name: signed-inspector-packs
+          path: signed-packs
+      - name: Replace the unsigned fixtures with the signed demo feed
+        if: vars.INSPECTOR_DEMO_PUBLIC_KEY != ''
+        run: |
+          test -s build/inspector/docs-index.json
+          test -s signed-packs/index.json
+          mv build/inspector/packs "$RUNNER_TEMP/unsigned-packs"
+          mv build/inspector/README.txt "$RUNNER_TEMP/fixture-readme.txt"
+          mv signed-packs build/inspector/packs
 
       - name: Upload Build Artifact
         uses: actions/upload-pages-artifact@v3
