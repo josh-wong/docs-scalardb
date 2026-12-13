@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash, generateKeyPairSync, verify } from 'node:crypto';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -34,10 +34,9 @@ test('the signed index covers only reviewed demo packs and expires after 14 days
   await assert.rejects(publish(directory, privateKey, trusted), { code: 'EEXIST' });
 });
 
-test('the publisher CLI requires a key and writes a signed index', async t => {
+async function checkPublisherCli(t, script) {
   const cwd = await mkdtemp(join(tmpdir(), 'inspector-cli-'));
   t.after(() => rm(cwd, { recursive: true, force: true }));
-  const script = join(import.meta.dirname, 'publish.mjs');
   const run = env => spawnSync(process.execPath, [script], { cwd, env, encoding: 'utf8', timeout: 10000 });
 
   const missing = run({ INSPECTOR_DEMO_PUBLIC_KEY: trusted });
@@ -52,4 +51,20 @@ test('the publisher CLI requires a key and writes a signed index', async t => {
   const index = await readFile(join(directory, 'index.json'));
   const signature = await readFile(join(directory, 'signatures', digest(index) + '.sig'));
   assert.ok(verify(null, index, publicKey, signature));
+}
+
+const publisher = join(import.meta.dirname, 'publish.mjs');
+test('the publisher CLI requires a key and writes a signed index', t => checkPublisherCli(t, publisher));
+
+test('the publisher CLI also checks and signs through a symlink', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'inspector-link-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const link = join(root, 'publish.mjs');
+  try {
+    await symlink(publisher, link);
+  } catch (error) {
+    if (process.platform === 'win32' && error.code === 'EPERM') return t.skip('File symlinks require Windows privileges');
+    throw error;
+  }
+  await checkPublisherCli(t, link);
 });

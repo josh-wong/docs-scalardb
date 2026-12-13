@@ -1,8 +1,8 @@
 // The demo publisher runs independently of Docusaurus and its dependencies.
 import { createHash, createPrivateKey, createPublicKey, sign } from 'node:crypto';
+import { existsSync, realpathSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 // Review this digest alongside reviewed.json from Inspector's scripts/prepare-demo-packs.mjs.
 // Never sign files from the static fixtures or the documentation build.
@@ -41,7 +41,15 @@ export async function publish(directory, privateKey, publicKey, now = Date.now()
   await writeFile(join(directory, 'index.json'), index);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+function isMain() {
+  if (import.meta.main !== undefined) return import.meta.main;
+
+  // Node.js 24.0 and 24.1 keep symlinks in argv but resolve them in the module URL.
+  const entry = process.argv[1];
+  return entry !== undefined && existsSync(entry) && realpathSync(entry) === realpathSync(import.meta.filename);
+}
+
+if (isMain()) {
   const privateKey = createPrivateKey(process.env.INSPECTOR_DEMO_SIGNING_KEY);
   await publish('signed-packs', privateKey, process.env.INSPECTOR_DEMO_PUBLIC_KEY);
 }
