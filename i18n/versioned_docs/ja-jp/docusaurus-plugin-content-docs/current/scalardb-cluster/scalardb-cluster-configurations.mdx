@@ -160,7 +160,7 @@ Consensus Commit トランザクションマネージャーでは、次のパフ
 ##### `parallel_executor_count`
 
 - **フィールド:** `scalar.db.consensus_commit.parallel_executor_count`
-- **説明:** 並列実行のためのエグゼキュータ (スレッド) の数。この数値は、ScalarDB Cluster ノード内または ScalarDB Core プロセス内のトランザクション全体のスレッド数の合計を示します。
+- **説明:** 並列実行のためのエグゼキュータ (スレッド) の数。この数値は、ScalarDB Cluster ノード内または ScalarDB Core プロセス内のトランザクション全体のスレッド数の合計を示します。非同期コミットまたは非同期ロールバックが有効な場合、同じ数値が、それらのフェーズを非同期で実行するスレッド数の上限にもなります。これらのスレッドは、並列実行のためのスレッドに加えて使用されます。その数のフェーズが非同期で実行されている間、トランザクションはコミットフェーズまたはロールバックフェーズを非同期では実行せず、フェーズの実行を終えてから戻ります。
 - **デフォルト値:** `128`
 
 ##### `parallel_preparation.enabled`
@@ -190,13 +190,13 @@ Consensus Commit トランザクションマネージャーでは、次のパフ
 ##### `async_commit.enabled`
 
 - **フィールド:** `scalar.db.consensus_commit.async_commit.enabled`
-- **説明:** コミットフェーズが非同期で実行されるかどうか。
+- **説明:** コミットフェーズが非同期で実行されるかどうか。フェーズを非同期で実行するスレッド数の上限は `scalar.db.consensus_commit.parallel_executor_count` で決まります。
 - **デフォルト値:** `false`
 
 ##### `async_rollback.enabled`
 
 - **フィールド:** `scalar.db.consensus_commit.async_rollback.enabled`
-- **説明:** ロールバックフェーズが非同期に実行されるかどうか。
+- **説明:** ロールバックフェーズが非同期に実行されるかどうか。フェーズを非同期で実行するスレッド数の上限は `scalar.db.consensus_commit.parallel_executor_count` で決まります。
 - **デフォルト値:** `scalar.db.consensus_commit.async_commit.enabled` の値
 
 ##### `parallel_implicit_pre_read.enabled`
@@ -204,6 +204,18 @@ Consensus Commit トランザクションマネージャーでは、次のパフ
 - **フィールド:** `scalar.db.consensus_commit.parallel_implicit_pre_read.enabled`
 - **説明:** 暗黙的な事前読み取りが並列で実行されるかどうか。
 - **デフォルト値:** `true`
+
+##### `parallel_batch_get.enabled`
+
+- **フィールド:** `scalar.db.consensus_commit.parallel_batch_get.enabled`
+- **説明:** Batch 操作内の連続する `Get` 操作が並列で実行されるかどうか。セカンダリインデックスを使用する `Get` 操作は並列では実行されません。
+- **デフォルト値:** `true`
+
+##### `parallel_batch_get.max_concurrency_per_batch`
+
+- **フィールド:** `scalar.db.consensus_commit.parallel_batch_get.max_concurrency_per_batch`
+- **説明:** 単一の Batch 操作内の `Get` 操作を並列で実行するスレッドの最大数。この数値には、Batch 操作を実行するスレッドが含まれます。それ以外のスレッドには、並列実行のためのスレッドが使用されます。並列実行のためのスレッドの数は `scalar.db.consensus_commit.parallel_executor_count` で指定します。
+- **デフォルト値:** `16`
 
 ##### `one_phase_commit.enabled`
 
@@ -984,7 +996,7 @@ ABAC 機能を有効にする場合は、認証と認可を有効にする必要
 #### `auth.pepper`
 
 - **フィールド:** `scalar.db.cluster.auth.pepper`
-- **説明:** ハッシュ化の前にパスワードに追加される秘密値。指定されていない場合、パスワードはペッパーなしでハッシュ化されます。
+- **説明:** ハッシュ化の前にパスワードに追加される秘密値。指定されていない場合、パスワードはペッパーなしでハッシュ化されます。ペッパーは、UTF-8 でエンコードしたときに32バイト以下である必要があります。詳細については、[パスワードとペッパー](./scalardb-auth-with-sql.mdx#パスワードとペッパー)を参照してください。
 - **デフォルト値:** empty
 
 ### OIDC 設定

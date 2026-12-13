@@ -1,5 +1,6 @@
 ---
 tags:
+  - Community
   - Enterprise Option
 displayed_sidebar: docsJapanese
 ---
@@ -34,7 +35,7 @@ ScalarDB Analytics は ScalarDB Analytics server と統合するために特定�
 ScalarDB Analytics を Spark で使用するには、以下を設定する必要があります:
 
 1. **ScalarDB Analytics パッケージ:** Spark と Scala のバージョンに一致する JAR 依存関係を追加
-2. **メータリングリスナー:** 課金のためのリソース使用状況を追跡するリスナーを登録
+2. **メータリングリスナー (Enterprise Option のみ):** 課金のためのリソース使用状況を追跡するリスナーを登録
 3. **カタログ登録:** ScalarDB Analytics サーバーに接続する Spark カタログを登録
 
 Spark を設定する際は、ScalarDB Analytics サーバー上で作成されたカタログと一致するカタログ名を指定する必要があります。これにより、Spark がそのカタログで管理されているデータソースに正しくアクセスできるようになります。
@@ -43,19 +44,44 @@ Spark を設定する際は、ScalarDB Analytics サーバー上で作成され�
 
 以下は完全な設定例です:
 
+<Tabs groupId="edition" queryString>
+  <TabItem value="community" label="Community" default>
+
 ```conf
-# 1. ScalarDB Analytics パッケージ
+# ScalarDB Analytics パッケージ
 spark.jars.packages com.scalar-labs:scalardb-analytics-spark-all-<SPARK_VERSION>_<SCALA_VERSION>:<SCALARDB_ANALYTICS_VERSION>
 
-# 2. メータリングリスナー
-spark.extraListeners com.scalar.db.analytics.spark.metering.ScalarDbAnalyticsListener
-
-# 3. カタログ登録
+# カタログ登録
 spark.sql.catalog.myanalytics com.scalar.db.analytics.spark.ScalarDbAnalyticsCatalog
+spark.sql.catalog.myanalytics.server.host analytics-server.example.com
+spark.sql.catalog.myanalytics.server.catalog.port 11051
+```
+
+  </TabItem>
+  <TabItem value="enterprise" label="Enterprise Option">
+
+```conf
+# ScalarDB Analytics パッケージ
+spark.jars.packages com.scalar-labs:scalardb-analytics-enterprise-spark-all-<SPARK_VERSION>_<SCALA_VERSION>:<SCALARDB_ANALYTICS_VERSION>
+
+# メータリングリスナー
+spark.extraListeners com.scalar.db.analytics.spark.enterprise.metering.ScalarDbAnalyticsListener
+
+# カタログ登録
+spark.sql.catalog.myanalytics com.scalar.db.analytics.spark.enterprise.ScalarDbAnalyticsCatalogEnterprise
 spark.sql.catalog.myanalytics.server.host analytics-server.example.com
 spark.sql.catalog.myanalytics.server.catalog.port 11051
 spark.sql.catalog.myanalytics.server.metering.port 11052
 ```
+
+:::important
+
+`ScalarDbAnalyticsCatalogEnterprise` を使用するには、`spark.extraListeners` にメータリングリスナーを登録する必要があります。また、Enterprise Option のサーバー内で動作するメータリングサービス (デフォルトポート: `11052`) に Spark から接続できる必要があります。いずれかの要件を満たしていない場合、カタログの初期化に失敗し、クエリを実行できません。詳細については、[ScalarDB Analytics での使用量メータリングのセットアップ](./set-up-metering.mdx)を参照してください。
+
+:::
+
+  </TabItem>
+</Tabs>
 
 プレースホルダーを置き換えてください:
 
@@ -93,7 +119,8 @@ dependencies {
 
 :::note
 
-Gradle Shadow や Maven Shade などのプラグインを使用してアプリケーションを fat JAR にバンドルする場合は、`provided` や `shadow` などの設定を使用して fat JAR から ScalarDB Analytics を除外してください。
+- このガイドのアーティファクト名は Community エディション用です。Enterprise Option を使用する場合は、すべての例で代わりに `scalardb-analytics-enterprise-spark-all-<SPARK_VERSION>_<SCALA_VERSION>` を使用してください。
+- Gradle Shadow や Maven Shade などのプラグインを使用してアプリケーションを fat JAR にバンドルする場合は、`provided` や `shadow` などの設定を使用して fat JAR から ScalarDB Analytics を除外してください。
 
 :::
 

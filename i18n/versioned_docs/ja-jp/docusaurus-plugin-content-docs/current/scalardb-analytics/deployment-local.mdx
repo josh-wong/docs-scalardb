@@ -182,6 +182,8 @@ ScalarDB Analytics サーバー Helm Chart 用のカスタム値ファイル (`a
 ```shell
 cat <<EOF > analytics-server-custom-values.yaml
 scalarDbAnalyticsServer:
+  image:
+    repository: ghcr.io/scalar-labs/scalardb-analytics-enterprise-server
   properties: |
     scalar.db.analytics.server.catalog.port=11051
     scalar.db.analytics.server.metering.port=11052
@@ -446,14 +448,14 @@ cd spark-${VERSION}-bin-hadoop3
 
 ```shell
 cat <<EOF > ./conf/spark-defaults.conf
-spark.jars.packages com.scalar-labs:scalardb-analytics-spark-all-<SPARK_VERSION>_<SCALA_VERSION>:<SCALARDB_ANALYTICS_VERSION>
+spark.jars.packages com.scalar-labs:scalardb-analytics-enterprise-spark-all-<SPARK_VERSION>_<SCALA_VERSION>:<SCALARDB_ANALYTICS_VERSION>
 
-spark.sql.catalog.<CATALOG_NAME> com.scalar.db.analytics.spark.ScalarDbAnalyticsCatalog
+spark.sql.catalog.<CATALOG_NAME> com.scalar.db.analytics.spark.enterprise.ScalarDbAnalyticsCatalogEnterprise
 spark.sql.catalog.<CATALOG_NAME>.server.host <ANALYTICS_SERVER_HOST>
 spark.sql.catalog.<CATALOG_NAME>.server.catalog.port 11051
 spark.sql.catalog.<CATALOG_NAME>.server.metering.port 11052
 
-spark.extraListeners com.scalar.db.analytics.spark.metering.ScalarDbAnalyticsListener
+spark.extraListeners com.scalar.db.analytics.spark.enterprise.metering.ScalarDbAnalyticsListener
 EOF
 ```
 

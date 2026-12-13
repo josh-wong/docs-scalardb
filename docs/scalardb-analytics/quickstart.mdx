@@ -1,12 +1,11 @@
 ---
 tags:
+  - Community
   - Enterprise Option
 displayed_sidebar: docsEnglish
 ---
 
 # Getting Started with ScalarDB Analytics
-
-import WarningLicenseKeyContact from "../components/_warning-license-key-contact.mdx";
 
 This getting-started tutorial guide explains how to set up ScalarDB Analytics and run federated queries across different databases, including PostgreSQL, MySQL, and Cassandra. For an overview of ScalarDB Analytics and its key benefits, refer to the [ScalarDB Overview](../overview.mdx) and [ScalarDB Design](../design.mdx) pages.
 
@@ -24,8 +23,6 @@ You'll run analytical queries that join data across all three databases to gain 
 
 - [Docker](https://www.docker.com/get-started/) 20.10 or later with [Docker Compose](https://docs.docker.com/compose/install/) V2 or later
 
-<WarningLicenseKeyContact product="ScalarDB Analytics" />
-
 ## Step 1: Set up the environment
 
 This section describes how to set up a ScalarDB Analytics environment.
@@ -37,16 +34,6 @@ Open **Terminal**, and clone the ScalarDB samples repository:
 ```console
 git clone https://github.com/scalar-labs/scalardb-samples
 cd scalardb-samples/scalardb-analytics-sample
-```
-
-### Configure your license
-
-To add your ScalarDB Analytics license, open `config/scalardb-analytics-server.properties`. Then, uncomment and update the license configuration lines, replacing `<YOUR_LICENSE_KEY>` and `<YOUR_LICENSE_CERT_PEM>` with your actual license information:
-
-```properties
-# License configuration (required for production)
-scalar.db.analytics.server.licensing.license_key=<YOUR_LICENSE_KEY>
-scalar.db.analytics.server.licensing.license_check_cert_pem=<YOUR_LICENSE_CERT_PEM>
 ```
 
 ## Step 2: Set up the sample databases

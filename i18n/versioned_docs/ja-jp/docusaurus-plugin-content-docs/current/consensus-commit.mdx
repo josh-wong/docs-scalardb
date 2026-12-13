@@ -219,7 +219,7 @@ Consensus Commit プロトコルは、いくつかのパフォーマンス最適
 
 Consensus Commit は、正確性を犠牲にすることなく、トランザクション内並列処理を使用してアトミックコミットメントプロトコルの各フェーズを並列に実行します。具体的には、PREPARED 状態でレコードを書き込むことにより、レコード準備フェーズを並列に実行しようとします。同様に、レコード検証フェーズ、レコードコミットフェーズ、およびロールバックプロセスにも同様の並列実行を使用します。
 
-以下のパラメータを使用して、それぞれの並列実行を有効にできます:
+並列実行はデフォルトで有効になっています。以下のパラメータを使用して、それぞれの並列実行を無効にできます:
 
 - レコード準備フェーズ
   - `scalar.db.consensus_commit.parallel_preparation.enabled`
@@ -229,6 +229,15 @@ Consensus Commit は、正確性を犠牲にすることなく、トランザク
   - `scalar.db.consensus_commit.parallel_commit.enabled`
 - ロールバック処理
   - `scalar.db.consensus_commit.parallel_rollback.enabled`
+
+さらに、Consensus Commit は、[Batch 操作](api-guide.mdx#batch-操作)内の連続する `Get` 操作を並列に実行します。ただし、セカンダリインデックスを使用する `Get` 操作は除きます。また、トランザクションのコミット時に、暗黙的な事前読み取りも並列に実行します。暗黙的な事前読み取りとは、トランザクションがレコードを読み取らずに更新または削除する場合に、ScalarDB がアプリケーションに代わってそのレコードを読み取ることです。
+
+並列実行はデフォルトで有効になっています。以下のパラメータを使用して、それぞれの並列実行を無効にできます:
+
+- Batch 操作内の `Get` 操作
+  - `scalar.db.consensus_commit.parallel_batch_get.enabled`
+- 暗黙的な事前読み取り
+  - `scalar.db.consensus_commit.parallel_implicit_pre_read.enabled`
 
 また、以下のパラメータを使用して実行の並列性を設定できます:
 

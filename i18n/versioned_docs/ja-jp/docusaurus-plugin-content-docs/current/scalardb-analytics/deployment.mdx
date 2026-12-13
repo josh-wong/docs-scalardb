@@ -61,9 +61,9 @@ ScalarDB Analytics を有効にするには、EMR クラスターを起動する
   {
     "Classification": "spark-defaults",
     "Properties": {
-      "spark.jars.packages": "com.scalar-labs:scalardb-analytics-spark-all-<SPARK_VERSION>_<SCALA_VERSION>:<SCALARDB_ANALYTICS_VERSION>",
-      "spark.extraListeners": "com.scalar.db.analytics.spark.metering.ScalarDbAnalyticsListener",
-      "spark.sql.catalog.<CATALOG_NAME>": "com.scalar.db.analytics.spark.ScalarDbAnalyticsCatalog",
+      "spark.jars.packages": "com.scalar-labs:scalardb-analytics-enterprise-spark-all-<SPARK_VERSION>_<SCALA_VERSION>:<SCALARDB_ANALYTICS_VERSION>",
+      "spark.extraListeners": "com.scalar.db.analytics.spark.enterprise.metering.ScalarDbAnalyticsListener",
+      "spark.sql.catalog.<CATALOG_NAME>": "com.scalar.db.analytics.spark.enterprise.ScalarDbAnalyticsCatalogEnterprise",
       "spark.sql.catalog.<CATALOG_NAME>.server.host": "<CATALOG_SERVER_HOST>",
       "spark.sql.catalog.<CATALOG_NAME>.server.catalog.port": "11051",
       "spark.sql.catalog.<CATALOG_NAME>.server.metering.port": "11052"
@@ -109,7 +109,7 @@ set -eu -o pipefail
 
 cd /var/lib/spark
 
-sudo -u spark /usr/lib/spark/sbin/start-connect-server.sh --packages org.apache.spark:spark-connect_<SCALA_VERSION>:<SPARK_FULL_VERSION>,com.scalar-labs:scalardb-analytics-spark-all-<SPARK_VERSION>_<SCALA_VERSION>:<SCALARDB_ANALYTICS_VERSION>
+sudo -u spark /usr/lib/spark/sbin/start-connect-server.sh --packages org.apache.spark:spark-connect_<SCALA_VERSION>:<SPARK_FULL_VERSION>,com.scalar-labs:scalardb-analytics-enterprise-spark-all-<SPARK_VERSION>_<SCALA_VERSION>:<SCALARDB_ANALYTICS_VERSION>
 ```
 
 括弧内の内容は以下のように変更してください:
@@ -174,10 +174,10 @@ Databricks は Apache Spark の修正版を提供しており、オリジナル�
 <h3>ScalarDB Analytics ライブラリ JAR を読み込むための init script の準備</h3>
 
 1. Maven リポジトリから ScalarDB Analytics ライブラリ JAR ファイルをダウンロードします。Spark、Scala、ScalarDB のバージョンに基づいて適切な JAR ファイルを選択してください:
-   - [scalardb-analytics-spark-all-3.4_2.13 (Spark v3.4, Scala v2.13)](https://repo1.maven.org/maven2/com/scalar-labs/scalardb-analytics-spark-all-3.4_2.13/)
-   - [scalardb-analytics-spark-all-3.5_2.13 (Spark v3.5, Scala v2.13)](https://repo1.maven.org/maven2/com/scalar-labs/scalardb-analytics-spark-all-3.5_2.13/)
-   - [scalardb-analytics-spark-all-3.4_2.12 (Spark v3.4, Scala v2.12)](https://repo1.maven.org/maven2/com/scalar-labs/scalardb-analytics-spark-all-3.4_2.12/)
-   - [scalardb-analytics-spark-all-3.5_2.12 (Spark v3.5, Scala v2.12)](https://repo1.maven.org/maven2/com/scalar-labs/scalardb-analytics-spark-all-3.5_2.12/)
+   - [scalardb-analytics-enterprise-spark-all-3.4_2.13 (Spark v3.4, Scala v2.13)](https://repo1.maven.org/maven2/com/scalar-labs/scalardb-analytics-enterprise-spark-all-3.4_2.13/)
+   - [scalardb-analytics-enterprise-spark-all-3.5_2.13 (Spark v3.5, Scala v2.13)](https://repo1.maven.org/maven2/com/scalar-labs/scalardb-analytics-enterprise-spark-all-3.5_2.13/)
+   - [scalardb-analytics-enterprise-spark-all-3.4_2.12 (Spark v3.4, Scala v2.12)](https://repo1.maven.org/maven2/com/scalar-labs/scalardb-analytics-enterprise-spark-all-3.4_2.12/)
+   - [scalardb-analytics-enterprise-spark-all-3.5_2.12 (Spark v3.5, Scala v2.12)](https://repo1.maven.org/maven2/com/scalar-labs/scalardb-analytics-enterprise-spark-all-3.5_2.12/)
 2. JAR ファイルを Databricks ワークスペースにアップロードします。
 3. 以下のような init script を作成し、`<PATH_TO_YOUR_JAR_FILE_IN_WORKSPACE>` を Databricks ワークスペース内の JAR ファイルのパスに置き換えてください:
 
@@ -208,8 +208,8 @@ ScalarDB Analytics は Databricks の汎用コンピュートで動作します�
 5. `Advanced` セクションで、`Spark` タブを選択し、`Spark config` に以下の設定を入力します:
 
     ```
-    spark.extraListeners com.scalar.db.analytics.spark.metering.ScalarDbAnalyticsListener
-    spark.sql.catalog.<CATALOG_NAME> com.scalar.db.analytics.spark.ScalarDbAnalyticsCatalog
+    spark.extraListeners com.scalar.db.analytics.spark.enterprise.metering.ScalarDbAnalyticsListener
+    spark.sql.catalog.<CATALOG_NAME> com.scalar.db.analytics.spark.enterprise.ScalarDbAnalyticsCatalogEnterprise
     spark.sql.catalog.<CATALOG_NAME>.server.host <CATALOG_SERVER_HOST>
     spark.sql.catalog.<CATALOG_NAME>.server.catalog.port 11051
     spark.sql.catalog.<CATALOG_NAME>.server.metering.port 11052
@@ -316,9 +316,9 @@ ScalarDB Analytics を有効にするには、Synapse Studio の Spark プール
 3. 以下のプロパティで新しい設定を作成するか、既存のものを編集します。
 
    ```text
-   spark.jars.packages com.scalar-labs:scalardb-analytics-spark-all-<SPARK_VERSION>_<SCALA_VERSION>:<SCALARDB_ANALYTICS_VERSION>
-   spark.extraListeners com.scalar.db.analytics.spark.metering.ScalarDbAnalyticsListener
-   spark.sql.catalog.<CATALOG_NAME> com.scalar.db.analytics.spark.ScalarDbAnalyticsCatalog
+   spark.jars.packages com.scalar-labs:scalardb-analytics-enterprise-spark-all-<SPARK_VERSION>_<SCALA_VERSION>:<SCALARDB_ANALYTICS_VERSION>
+   spark.extraListeners com.scalar.db.analytics.spark.enterprise.metering.ScalarDbAnalyticsListener
+   spark.sql.catalog.<CATALOG_NAME> com.scalar.db.analytics.spark.enterprise.ScalarDbAnalyticsCatalogEnterprise
    spark.sql.catalog.<CATALOG_NAME>.server.host <CATALOG_SERVER_IP>
    spark.sql.catalog.<CATALOG_NAME>.server.catalog.port 11051
    spark.sql.catalog.<CATALOG_NAME>.server.metering.port 11052
@@ -636,7 +636,7 @@ Cloud SQL Auth Proxy を使用する場合、データベースへの接続は s
 ```yaml
 scalarDbAnalyticsServer:
   image:
-    repository: ghcr.io/scalar-labs/scalardb-analytics-server-byol
+    repository: ghcr.io/scalar-labs/scalardb-analytics-enterprise-server
   properties: |
     # ライセンス設定
     scalar.db.analytics.server.licensing.license_key=<YOUR_LICENSE_KEY>
@@ -649,9 +649,7 @@ scalarDbAnalyticsServer:
 
     # メータリングストレージ設定
     scalar.db.analytics.server.metering.storage.provider=google-cloud-storage
-    scalar.db.analytics.server.metering.storage.bucket_name=<BUCKET_NAME>
-    scalar.db.analytics.server.metering.storage.accessKeyId=<GCS_ACCESS_KEY>
-    scalar.db.analytics.server.metering.storage.secretAccessKey=<GCS_SECRET_KEY>
+    scalar.db.analytics.server.metering.storage.containerName=<BUCKET_NAME>
   serviceAccount:
     serviceAccountName: scalardb-analytics-server
 ```
@@ -664,8 +662,6 @@ scalarDbAnalyticsServer:
 - `<DB_USERNAME>`: データベースのユーザー名
 - `<DB_PASSWORD>`: データベースのパスワード
 - `<BUCKET_NAME>`: メータリング情報を保存する Cloud Storage のバケット名。バケットの作成方法については、[バケットの作成](https://cloud.google.com/storage/docs/creating-buckets)を参照してください。
-- `<GCS_ACCESS_KEY>`: Cloud Storage の HMAC アクセスキー
-- `<GCS_SECRET_KEY>`: Cloud Storage の HMAC シークレットキー。HMAC キーの作成方法については、[HMAC キーの管理](https://cloud.google.com/storage/docs/authentication/managing-hmackeys)を参照してください。
 
 **5. ScalarDB Analytics サーバーのホストアドレスを確認する**
 
@@ -692,9 +688,9 @@ scalardb-analytics-server   LoadBalancer   10.98.116.121   203.0.113.10    11051
 gcloud dataproc clusters create <CLUSTER_NAME> \
   --region=<REGION> \
   --subnet=projects/<PROJECT_ID>/regions/<REGION>/subnetworks/<SUBNET_NAME> \
-  --properties=spark:spark.jars.packages=com.scalar-labs:scalardb-analytics-spark-all-<SPARK_VERSION>_<SCALA_VERSION>:<SCALARDB_ANALYTICS_VERSION> \
-  --properties=spark:spark.extraListeners=com.scalar.db.analytics.spark.metering.ScalarDbAnalyticsListener \
-  --properties=spark:spark.sql.catalog.<CATALOG_NAME>=com.scalar.db.analytics.spark.ScalarDbAnalyticsCatalog \
+  --properties=spark:spark.jars.packages=com.scalar-labs:scalardb-analytics-enterprise-spark-all-<SPARK_VERSION>_<SCALA_VERSION>:<SCALARDB_ANALYTICS_VERSION> \
+  --properties=spark:spark.extraListeners=com.scalar.db.analytics.spark.enterprise.metering.ScalarDbAnalyticsListener \
+  --properties=spark:spark.sql.catalog.<CATALOG_NAME>=com.scalar.db.analytics.spark.enterprise.ScalarDbAnalyticsCatalogEnterprise \
   --properties=spark:spark.sql.catalog.<CATALOG_NAME>.server.host=<CATALOG_SERVER_HOST> \
   --properties=spark:spark.sql.catalog.<CATALOG_NAME>.server.catalog.port=11051 \
   --properties=spark:spark.sql.catalog.<CATALOG_NAME>.server.metering.port=11052 \
@@ -782,15 +778,15 @@ spark = (
     .dataprocSessionConfig(session_config)
     .config(
         "spark.jars.packages",
-        "com.scalar-labs:scalardb-analytics-spark-all-<SPARK_VERSION>_<SCALA_VERSION>:<SCALARDB_ANALYTICS_VERSION>",
+        "com.scalar-labs:scalardb-analytics-enterprise-spark-all-<SPARK_VERSION>_<SCALA_VERSION>:<SCALARDB_ANALYTICS_VERSION>",
     )
     .config(
         "spark.extraListeners",
-        "com.scalar.db.analytics.spark.metering.ScalarDbAnalyticsListener",
+        "com.scalar.db.analytics.spark.enterprise.metering.ScalarDbAnalyticsListener",
     )
     .config(
         "spark.sql.catalog.<CATALOG_NAME>",
-        "com.scalar.db.analytics.spark.ScalarDbAnalyticsCatalog",
+        "com.scalar.db.analytics.spark.enterprise.ScalarDbAnalyticsCatalogEnterprise",
     )
     .config("spark.sql.catalog.<CATALOG_NAME>.server.host", "<CATALOG_SERVER_HOST>")
     .config("spark.sql.catalog.<CATALOG_NAME>.server.catalog.port", "11051")

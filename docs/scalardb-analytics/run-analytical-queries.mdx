@@ -1,5 +1,6 @@
 ---
 tags:
+  - Community
   - Enterprise Option
 displayed_sidebar: docsEnglish
 ---
@@ -31,7 +32,7 @@ ScalarDB Analytics requires specific Spark configurations to integrate with Scal
 To use ScalarDB Analytics with Spark, you need to configure:
 
 1. **ScalarDB Analytics package**: Add the JAR dependency that matches your Spark and Scala versions
-2. **Metering listener**: Register the listener to track resource usage for billing
+2. **Metering listener (Enterprise Option only)**: Register the listener to track resource usage for billing
 3. **Catalog registration**: Register a Spark catalog that connects to your ScalarDB Analytics server
 
 When configuring Spark, you must specify a catalog name that matches the catalog created on your ScalarDB Analytics server. This ensures Spark can correctly access the data sources managed by that catalog.
@@ -40,19 +41,44 @@ When configuring Spark, you must specify a catalog name that matches the catalog
 
 The following is a complete example configuration:
 
+<Tabs groupId="edition" queryString>
+  <TabItem value="community" label="Community" default>
+
 ```conf
-# 1. ScalarDB Analytics package
+# ScalarDB Analytics package
 spark.jars.packages com.scalar-labs:scalardb-analytics-spark-all-<SPARK_VERSION>_<SCALA_VERSION>:<SCALARDB_ANALYTICS_VERSION>
 
-# 2. Metering listener
-spark.extraListeners com.scalar.db.analytics.spark.metering.ScalarDbAnalyticsListener
-
-# 3. Catalog registration
+# Catalog registration
 spark.sql.catalog.myanalytics com.scalar.db.analytics.spark.ScalarDbAnalyticsCatalog
+spark.sql.catalog.myanalytics.server.host analytics-server.example.com
+spark.sql.catalog.myanalytics.server.catalog.port 11051
+```
+
+  </TabItem>
+  <TabItem value="enterprise" label="Enterprise Option">
+
+```conf
+# ScalarDB Analytics package
+spark.jars.packages com.scalar-labs:scalardb-analytics-enterprise-spark-all-<SPARK_VERSION>_<SCALA_VERSION>:<SCALARDB_ANALYTICS_VERSION>
+
+# Metering listener
+spark.extraListeners com.scalar.db.analytics.spark.enterprise.metering.ScalarDbAnalyticsListener
+
+# Catalog registration
+spark.sql.catalog.myanalytics com.scalar.db.analytics.spark.enterprise.ScalarDbAnalyticsCatalogEnterprise
 spark.sql.catalog.myanalytics.server.host analytics-server.example.com
 spark.sql.catalog.myanalytics.server.catalog.port 11051
 spark.sql.catalog.myanalytics.server.metering.port 11052
 ```
+
+:::important
+
+`ScalarDbAnalyticsCatalogEnterprise` requires the metering listener to be registered in `spark.extraListeners`. In addition, Spark must be able to connect to the metering service, which runs inside the Enterprise Option server (default port: `11052`). If either requirement isn't met, catalog initialization fails and queries cannot run. For details, see [Set Up Usage Metering in ScalarDB Analytics](./set-up-metering.mdx).
+
+:::
+
+  </TabItem>
+</Tabs>
 
 The following describes what you should change the content in the angle brackets to:
 
@@ -90,7 +116,8 @@ dependencies {
 
 :::note
 
-If you bundle your application in a fat JAR by using plugins like Gradle Shadow or Maven Shade, exclude ScalarDB Analytics from the fat JAR by using configurations such as `provided` or `shadow`.
+- The artifact name in this guide is for the Community edition. If you use the Enterprise Option, use `scalardb-analytics-enterprise-spark-all-<SPARK_VERSION>_<SCALA_VERSION>` instead in all examples.
+- If you bundle your application in a fat JAR by using plugins like Gradle Shadow or Maven Shade, exclude ScalarDB Analytics from the fat JAR by using configurations such as `provided` or `shadow`.
 
 :::
 

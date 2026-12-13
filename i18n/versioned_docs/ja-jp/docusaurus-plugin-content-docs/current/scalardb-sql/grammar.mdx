@@ -849,6 +849,8 @@ AlterTableAlterColumnStatement statement1 =
 3. `ORDER BY` 句を使用せずに `WHERE` 句で `equal to` (`=`) 演算子を使用してインデックス列の値を指定すると、`SELECT` コマンドはインデックス `Scan` 操作を使用します。
 4. その他の場合、`SELECT` コマンドはクロスパーティション `Scan` 操作に変換されます。
 
+`JOIN` 句を含む `SELECT` コマンドの場合、これらのルールにおける主キー列およびインデックス列は、`FROM` 句で指定されたテーブルのものです。最初の結合が `RIGHT [OUTER] JOIN` の場合は、`RIGHT [OUTER] JOIN` 句で指定されたテーブルのものになります。他のテーブルの列に対する述語の扱いを含む詳細については、[`JOIN` 句の注記](#注記)を参照してください。
+
 任意の条件と順序でパーティション間でレコードを柔軟に取得したい場合は、クロスパーティションスキャンオプションと、フィルタリングおよび順序付けオプション付きのクロスパーティションスキャンを有効にする必要があります。現在、順序付けオプションは JDBC データベースでのみ使用できます。設定の詳細については、[クロスパーティションスキャン設定](../configurations.mdx#クロスパーティションスキャン設定)および [ScalarDB Cluster SQL クライアント設定](../scalardb-cluster/developer-guide-for-scalardb-cluster-with-java-api.mdx#scalardb-cluster-sql-クライアント設定)を参照してください。
 
 :::warning
@@ -896,11 +898,16 @@ abac_read_tag: ABAC_READ_TAG <abac read tag> FOR [POLICY] <abac policy name>
 
 - `[INNER] JOIN` および `LEFT [OUTER] JOIN` の場合:
   - `join_predicate` には、右側のテーブルのすべての主キー列またはセカンダリインデックス列のいずれかが含まれている必要があります。
-  - `WHERE` 述語および `ORDER BY` 句には、`FROM` 句で指定されたテーブルの列のみを含めることができます。
 - `RIGHT [OUTER] JOIN` の場合:
   - 最初の `join_specification` として指定する必要があります。
   - `join_predicate` には、左側のテーブルのすべての主キー列またはセカンダリインデックス列が含まれている必要があります。
-  - `WHERE` 述語および `ORDER BY` 句には、`RIGHT OUTER JOIN` 句で指定されたテーブルの列のみを指定できます。
+- `WHERE` 述語には、どのテーブルの列も含めることができます。`WHERE` 句は、テーブルが結合された後に評価されます。
+  - `LEFT [OUTER] JOIN` および `RIGHT [OUTER] JOIN` の場合、あるレコードに一致するレコードがもう一方のテーブルにないときは、もう一方のテーブルの列が `NULL` になります。そのような列に対する述語は、`IS NULL` でない限り、そのレコードでは満たされません。
+  - 一致するレコードがないレコードのみを取得するには、もう一方のテーブルの主キー列に `IS NULL` を指定します。その他の列の場合、`IS NULL` は、列の値が `NULL` である一致するレコードでも満たされます。
+- 以下は、`FROM` 句で指定されたテーブルに適用されます。最初の `join_specification` が `RIGHT [OUTER] JOIN` の場合は、`RIGHT [OUTER] JOIN` 句で指定されたテーブルに適用されます。
+  - `SELECT` コマンドに `GROUP BY` 句も集約関数もない場合、`ORDER BY` 句には、そのテーブルの列のみを含めることができます。
+  - [操作を選択するルール](#select)は、そのテーブルの列に対する `WHERE` 述語に適用されます。これらのルールでは、他のテーブルの列に対する述語は、そのテーブルの主キー列でもセカンダリインデックス列でもない列に対する述語と同じように扱われます。たとえば、`t1` がそのテーブルで `t2` が他のテーブルの場合、`WHERE t1.pkey = 1 OR t2.col = 5` を指定した `SELECT` コマンドは、単一のテーブルに対して `WHERE pkey = 1 OR col = 5` を指定した `SELECT` コマンドと同じく、クロスパーティション `Scan` 操作に変換されます。
+  - `WHERE` 句に他のテーブルの列に対する述語しかない場合、`SELECT` コマンドはクロスパーティション `Scan` 操作に変換され、そのテーブルのすべてのレコードが取得されます。
 
 `WHERE` 句:
 
@@ -1159,26 +1166,35 @@ SelectStatement statement10 =
 -- For INNER JOIN and LEFT OUTER JOIN:
 SELECT * FROM tbl1 as t1
   INNER JOIN tbl2 as t2 on t1.col1=t2.id1 and t1.col2=t2.id2 -- This part must have all primary key columns or a secondary index column of `tbl2`.
-  WHERE t1.pkey=1 -- Only columns of `tbl1` can be specified here.
+  WHERE t1.pkey=1
   ORDER BY t1.ckey DESC; -- Only columns of `tbl1` can be specified here.
 
 SELECT * FROM tbl1 as t1
   INNER JOIN tbl2 as t2 on t1.col1=t2.id -- This part must have all primary key columns or a secondary index column of `tbl2`.
   LEFT OUTER JOIN tbl3 as t3 on t1.col2=t3.id -- This part must have all primary key columns or a secondary index column of `tbl3`.
-  WHERE t1.pkey=1 -- Only columns of `tbl1` can be specified here.
+  WHERE t1.pkey=1
   ORDER BY t1.ckey DESC; -- Only columns of `tbl1` can be specified here.
 
 -- For RIGHT OUTER JOIN:
 SELECT * FROM tbl1 as t1
   RIGHT OUTER JOIN tbl2 as t2 on t1.id=t2.col -- Acceptable as the first join. And this part must have all primary key columns or a secondary index column of `tbl1`.
   LEFT OUTER JOIN tbl3 as t3 on t1.col2=t3.id
-  WHERE t2.pkey=1 -- Only columns of `tbl2` can be specified here.
+  WHERE t2.pkey=1
   ORDER BY t2.ckey DESC; -- Only columns of `tbl2` can be specified here.
 
 SELECT * FROM tbl1 as t1
   RIGHT OUTER JOIN tbl2 as t2 on t1.id1=t2.col1 and t1.id2=t2.col2 -- This part must have all primary key columns or a secondary index column of `tbl1`.
-  WHERE t2.pkey=1 -- Only columns of `tbl2` can be specified here.
+  WHERE t2.pkey=1
   ORDER BY t2.ckey DESC; -- Only columns of `tbl2` can be specified here.
+
+-- For predicates on columns of a joined table in the WHERE clause:
+SELECT * FROM tbl1 as t1
+  INNER JOIN tbl2 as t2 on t1.col1=t2.id
+  WHERE t1.pkey=1 AND t2.col=5; -- Columns of `tbl2` can also be specified here.
+
+SELECT * FROM tbl1 as t1
+  LEFT OUTER JOIN tbl2 as t2 on t1.col1=t2.id
+  WHERE t1.pkey=1 AND t2.id IS NULL; -- `id` is the primary key of `tbl2`, so this returns only the records of `tbl1` that have no matching record in `tbl2`.
 ```
 
 `JOIN` を使用して `SELECT` のステートメントオブジェクトを構築する例は次のとおりです。
@@ -1187,45 +1203,78 @@ SELECT * FROM tbl1 as t1
 // For INNER JOIN and LEFT OUTER JOIN:
 SelectStatement statement1 =
    StatementBuilder.select()
-        .from("tbl1", "t1")
-        .innerJoin("tbl2", "t2")
+        .from("tbl1")
+        .as("t1")
+        .innerJoin("tbl2")
+        .as("t2")
         .on(JoinPredicate.column("t1", "col1").isEqualTo("t2", "id1"))
         .and(JoinPredicate.column("t1", "col2").isEqualTo("t2", "id2")) // This part must have all primary key columns or a secondary index column of `tbl2`.
-        .where(Predicate.column("t1", "pkey").isEqualTo(Value.of(1))) // Only columns of `tbl1` can be specified here.
+        .where(Predicate.column("t1", "pkey").isEqualTo(Value.of(1)))
         .orderBy(Ordering.column("t1", "ckey").desc()) // Only columns of `tbl1` can be specified here.
         .build();
 
 SelectStatement statement2 =
     StatementBuilder.select()
-        .from("tbl1", "t1")
-        .innerJoin("tbl2", "t2")
+        .from("tbl1")
+        .as("t1")
+        .innerJoin("tbl2")
+        .as("t2")
         .on(JoinPredicate.column("t1", "col1").isEqualTo("t2", "id")) // This part must have all primary key columns or a secondary index column of `tbl2`.
-        .leftOuterJoin("tbl3", "t3")
+        .leftOuterJoin("tbl3")
+        .as("t3")
         .on(JoinPredicate.column("t1", "col2").isEqualTo("t3", "id")) // This part must have all primary key columns or a secondary index column of `tbl3`.
-        .where(Predicate.column("t1", "pkey").isEqualTo(Value.of(1))) // Only columns of `tbl1` can be specified here.
+        .where(Predicate.column("t1", "pkey").isEqualTo(Value.of(1)))
         .orderBy(Ordering.column("t1", "ckey").desc()) // Only columns of `tbl1` can be specified here.
         .build();
 
 // For RIGHT OUTER JOIN:
 SelectStatement statement3 =
     StatementBuilder.select()
-        .from("tbl1", "t1")
-        .rightOuterJoin("tbl2", "t2")
+        .from("tbl1")
+        .as("t1")
+        .rightOuterJoin("tbl2")
+        .as("t2")
         .on(JoinPredicate.column("t1", "id").isEqualTo("t2", "col")) // Acceptable as the first join. And this part must have all primary key columns or a secondary index column of `tbl1`.
-        .leftOuterJoin("tbl3", "t3")
+        .leftOuterJoin("tbl3")
+        .as("t3")
         .on(JoinPredicate.column("t1", "col2").isEqualTo("t3", "id"))
-        .where(Predicate.column("t2", "pkey").isEqualTo(Value.of(1))) // Only columns of `tbl2` can be specified here.
+        .where(Predicate.column("t2", "pkey").isEqualTo(Value.of(1)))
         .orderBy(Ordering.column("t2", "ckey").desc()) // Only columns of `tbl2` can be specified here.
         .build();
 
 SelectStatement statement4 =
     StatementBuilder.select()
-        .from("tbl1", "t1")
-        .rightOuterJoin("tbl2", "t2")
+        .from("tbl1")
+        .as("t1")
+        .rightOuterJoin("tbl2")
+        .as("t2")
         .on(JoinPredicate.column("t1", "id1").isEqualTo("t2", "col1"))
         .and(JoinPredicate.column("t1", "id2").isEqualTo("t2", "col2")) // This part must have all primary key columns or a secondary index column of `tbl1`.
-        .where(Predicate.column("t2", "pkey").isEqualTo(Value.of(1))) // Only columns of `tbl2` can be specified here.
+        .where(Predicate.column("t2", "pkey").isEqualTo(Value.of(1)))
         .orderBy(Ordering.column("t2", "ckey").desc()) // Only columns of `tbl2` can be specified here.
+        .build();
+
+// For predicates on columns of a joined table in the WHERE clause:
+SelectStatement statement5 =
+    StatementBuilder.select()
+        .from("tbl1")
+        .as("t1")
+        .innerJoin("tbl2")
+        .as("t2")
+        .on(JoinPredicate.column("t1", "col1").isEqualTo("t2", "id"))
+        .where(Predicate.column("t1", "pkey").isEqualTo(Value.of(1)))
+        .and(Predicate.column("t2", "col").isEqualTo(Value.of(5))) // Columns of `tbl2` can also be specified here.
+        .build();
+
+SelectStatement statement6 =
+    StatementBuilder.select()
+        .from("tbl1")
+        .as("t1")
+        .leftOuterJoin("tbl2")
+        .as("t2")
+        .on(JoinPredicate.column("t1", "col1").isEqualTo("t2", "id"))
+        .where(Predicate.column("t1", "pkey").isEqualTo(Value.of(1)))
+        .and(Predicate.column("t2", "id").isNull()) // `id` is the primary key of `tbl2`, so this returns only the records of `tbl1` that have no matching record in `tbl2`.
         .build();
 ```
 

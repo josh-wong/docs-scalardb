@@ -810,6 +810,8 @@ The `SELECT` command retrieves records from the database. ScalarDB SQL creates a
 3. If you specify the indexed column value literal with the `equal to` (`=`) operator in the `WHERE` clause without the `ORDER BY` clause, the `SELECT` command will use an index `Scan` operation.
 4. For other cases, the `SELECT` command will be converted to a cross-partition `Scan` operation.
 
+For a `SELECT` command with a `JOIN` clause, the primary-key columns and the indexed column in these rules are those of the table specified in the `FROM` clause. If the first join is a `RIGHT [OUTER] JOIN`, they are those of the table specified in the `RIGHT [OUTER] JOIN` clause instead. For details, including how predicates on the columns of the other tables are treated, see the [notes on the `JOIN` clause](#note).
+
 You need to enable the cross-partition scan option and the cross-partition scan with filtering and ordering options if you want to flexibly retrieve records across partitions with arbitrary conditions and orderings. Currently, the ordering option is available only for JDBC databases. For details about configurations, see [Cross-partition scan configurations](../configurations.mdx#cross-partition-scan-configurations) and [ScalarDB Cluster SQL configurations](../scalardb-cluster/developer-guide-for-scalardb-cluster-with-java-api.mdx#scalardb-cluster-sql-client-configurations).
 
 :::warning
@@ -856,11 +858,16 @@ operation_attribute: <operation attribute name>=<operation attribute value>
 
 - For `[INNER] JOIN` and `LEFT [OUTER] JOIN`:
   - The `join_predicate`s must include either all primary-key columns or a secondary-index column from the right table.
-  - The `WHERE` predicates and the `ORDER BY` clause can only include columns from the table specified in the `FROM` clause.
 - For `RIGHT [OUTER] JOIN`:
   - It must be specified as the first `join_specification`.
   - The `join_predicate`s must contain all primary-key columns or a secondary-index column from the left table.
-  - The `WHERE` predicates and the `ORDER BY` clause can only specify columns from the table specified in the `RIGHT OUTER JOIN` clause.
+- The `WHERE` predicates can include columns from any of the tables. The `WHERE` clause is evaluated after the tables are joined.
+  - For `LEFT [OUTER] JOIN` and `RIGHT [OUTER] JOIN`, when a record has no matching record in the other table, the columns of the other table are `NULL`. A predicate on such a column is not satisfied for that record unless the predicate is `IS NULL`.
+  - To retrieve only the records that have no matching record, specify `IS NULL` for a primary-key column of the other table. For other columns, `IS NULL` is also satisfied by a matching record in which the column value is `NULL`.
+- The following apply to the table specified in the `FROM` clause. If the first `join_specification` is a `RIGHT [OUTER] JOIN`, they apply to the table specified in the `RIGHT [OUTER] JOIN` clause instead.
+  - If the `SELECT` command has neither a `GROUP BY` clause nor an aggregate function, the `ORDER BY` clause can only include columns from that table.
+  - The [rules for selecting operations](#select) apply to the `WHERE` predicates on the columns of that table. In those rules, a predicate on a column of another table is treated in the same way as a predicate on a column of that table that is neither a primary-key column nor a secondary-index column. For example, if `t1` is that table and `t2` is another table, a `SELECT` command with `WHERE t1.pkey = 1 OR t2.col = 5` will be converted to a cross-partition `Scan` operation, as a `SELECT` command with `WHERE pkey = 1 OR col = 5` is for a single table.
+  - If the `WHERE` clause has predicates only on the columns of other tables, the `SELECT` command will be converted to a cross-partition `Scan` operation, which retrieves all the records in that table.
 
 `WHERE` clauses:
 
@@ -1091,26 +1098,35 @@ Examples of `SELECT` with `JOIN` are as follows:
 -- For INNER JOIN and LEFT OUTER JOIN:
 SELECT * FROM tbl1 as t1
   INNER JOIN tbl2 as t2 on t1.col1=t2.id1 and t1.col2=t2.id2 -- This part must have all primary key columns or a secondary index column of `tbl2`.
-  WHERE t1.pkey=1 -- Only columns of `tbl1` can be specified here.
+  WHERE t1.pkey=1
   ORDER BY t1.ckey DESC; -- Only columns of `tbl1` can be specified here.
 
 SELECT * FROM tbl1 as t1
   INNER JOIN tbl2 as t2 on t1.col1=t2.id -- This part must have all primary key columns or a secondary index column of `tbl2`.
   LEFT OUTER JOIN tbl3 as t3 on t1.col2=t3.id -- This part must have all primary key columns or a secondary index column of `tbl3`.
-  WHERE t1.pkey=1 -- Only columns of `tbl1` can be specified here.
+  WHERE t1.pkey=1
   ORDER BY t1.ckey DESC; -- Only columns of `tbl1` can be specified here.
 
 -- For RIGHT OUTER JOIN:
 SELECT * FROM tbl1 as t1
   RIGHT OUTER JOIN tbl2 as t2 on t1.id=t2.col -- Acceptable as the first join. And this part must have all primary key columns or a secondary index column of `tbl1`. 
   LEFT OUTER JOIN tbl3 as t3 on t1.col2=t3.id
-  WHERE t2.pkey=1 -- Only columns of `tbl2` can be specified here.
+  WHERE t2.pkey=1
   ORDER BY t2.ckey DESC; -- Only columns of `tbl2` can be specified here.
 
 SELECT * FROM tbl1 as t1
   RIGHT OUTER JOIN tbl2 as t2 on t1.id1=t2.col1 and t1.id2=t2.col2 -- This part must have all primary key columns or a secondary index column of `tbl1`.
-  WHERE t2.pkey=1 -- Only columns of `tbl2` can be specified here.
+  WHERE t2.pkey=1
   ORDER BY t2.ckey DESC; -- Only columns of `tbl2` can be specified here.
+
+-- For predicates on columns of a joined table in the WHERE clause:
+SELECT * FROM tbl1 as t1
+  INNER JOIN tbl2 as t2 on t1.col1=t2.id
+  WHERE t1.pkey=1 AND t2.col=5; -- Columns of `tbl2` can also be specified here.
+
+SELECT * FROM tbl1 as t1
+  LEFT OUTER JOIN tbl2 as t2 on t1.col1=t2.id
+  WHERE t1.pkey=1 AND t2.id IS NULL; -- `id` is the primary key of `tbl2`, so this returns only the records of `tbl1` that have no matching record in `tbl2`.
 ```
 
 Examples of building statement objects for `SELECT` with `JOIN` are as follows:
@@ -1119,45 +1135,78 @@ Examples of building statement objects for `SELECT` with `JOIN` are as follows:
 // For INNER JOIN and LEFT OUTER JOIN:
 SelectStatement statement1 =
    StatementBuilder.select()
-        .from("tbl1", "t1")
-        .innerJoin("tbl2", "t2")
+        .from("tbl1")
+        .as("t1")
+        .innerJoin("tbl2")
+        .as("t2")
         .on(JoinPredicate.column("t1", "col1").isEqualTo("t2", "id1"))
         .and(JoinPredicate.column("t1", "col2").isEqualTo("t2", "id2")) // This part must have all primary key columns or a secondary index column of `tbl2`.
-        .where(Predicate.column("t1", "pkey").isEqualTo(Value.of(1))) // Only columns of `tbl1` can be specified here.
+        .where(Predicate.column("t1", "pkey").isEqualTo(Value.of(1)))
         .orderBy(Ordering.column("t1", "ckey").desc()) // Only columns of `tbl1` can be specified here.
         .build();
 
 SelectStatement statement2 =
     StatementBuilder.select()
-        .from("tbl1", "t1")
-        .innerJoin("tbl2", "t2")
+        .from("tbl1")
+        .as("t1")
+        .innerJoin("tbl2")
+        .as("t2")
         .on(JoinPredicate.column("t1", "col1").isEqualTo("t2", "id")) // This part must have all primary key columns or a secondary index column of `tbl2`.
-        .leftOuterJoin("tbl3", "t3")
+        .leftOuterJoin("tbl3")
+        .as("t3")
         .on(JoinPredicate.column("t1", "col2").isEqualTo("t3", "id")) // This part must have all primary key columns or a secondary index column of `tbl3`.
-        .where(Predicate.column("t1", "pkey").isEqualTo(Value.of(1))) // Only columns of `tbl1` can be specified here.
+        .where(Predicate.column("t1", "pkey").isEqualTo(Value.of(1)))
         .orderBy(Ordering.column("t1", "ckey").desc()) // Only columns of `tbl1` can be specified here.
         .build();
 
 // For RIGHT OUTER JOIN:
 SelectStatement statement3 =
     StatementBuilder.select()
-        .from("tbl1", "t1")
-        .rightOuterJoin("tbl2", "t2")
+        .from("tbl1")
+        .as("t1")
+        .rightOuterJoin("tbl2")
+        .as("t2")
         .on(JoinPredicate.column("t1", "id").isEqualTo("t2", "col")) // Acceptable as the first join. And this part must have all primary key columns or a secondary index column of `tbl1`.
-        .leftOuterJoin("tbl3", "t3")
+        .leftOuterJoin("tbl3")
+        .as("t3")
         .on(JoinPredicate.column("t1", "col2").isEqualTo("t3", "id"))
-        .where(Predicate.column("t2", "pkey").isEqualTo(Value.of(1))) // Only columns of `tbl2` can be specified here.
+        .where(Predicate.column("t2", "pkey").isEqualTo(Value.of(1)))
         .orderBy(Ordering.column("t2", "ckey").desc()) // Only columns of `tbl2` can be specified here.
         .build();
 
 SelectStatement statement4 =
     StatementBuilder.select()
-        .from("tbl1", "t1")
-        .rightOuterJoin("tbl2", "t2")
+        .from("tbl1")
+        .as("t1")
+        .rightOuterJoin("tbl2")
+        .as("t2")
         .on(JoinPredicate.column("t1", "id1").isEqualTo("t2", "col1"))
         .and(JoinPredicate.column("t1", "id2").isEqualTo("t2", "col2")) // This part must have all primary key columns or a secondary index column of `tbl1`.
-        .where(Predicate.column("t2", "pkey").isEqualTo(Value.of(1))) // Only columns of `tbl2` can be specified here.
+        .where(Predicate.column("t2", "pkey").isEqualTo(Value.of(1)))
         .orderBy(Ordering.column("t2", "ckey").desc()) // Only columns of `tbl2` can be specified here.
+        .build();
+
+// For predicates on columns of a joined table in the WHERE clause:
+SelectStatement statement5 =
+    StatementBuilder.select()
+        .from("tbl1")
+        .as("t1")
+        .innerJoin("tbl2")
+        .as("t2")
+        .on(JoinPredicate.column("t1", "col1").isEqualTo("t2", "id"))
+        .where(Predicate.column("t1", "pkey").isEqualTo(Value.of(1)))
+        .and(Predicate.column("t2", "col").isEqualTo(Value.of(5))) // Columns of `tbl2` can also be specified here.
+        .build();
+
+SelectStatement statement6 =
+    StatementBuilder.select()
+        .from("tbl1")
+        .as("t1")
+        .leftOuterJoin("tbl2")
+        .as("t2")
+        .on(JoinPredicate.column("t1", "col1").isEqualTo("t2", "id"))
+        .where(Predicate.column("t1", "pkey").isEqualTo(Value.of(1)))
+        .and(Predicate.column("t2", "id").isNull()) // `id` is the primary key of `tbl2`, so this returns only the records of `tbl1` that have no matching record in `tbl2`.
         .build();
 ```
 

@@ -345,12 +345,14 @@ java -jar scalardb-schema-loader-<X.Y.Z>.jar --config <PATH_TO_SCALARDB_PROPERTI
 プロパティファイルを使用して、テーブルを修復できます。テーブルを修復する理由は、テーブルが基盤となるストレージに存在するが、その ScalarDB メタデータが存在しない、またはその逆など、不明な状態になる可能性があるためです。テーブル、セカンダリインデックス、およびそれらのメタデータを修復するには、必要に応じてそれらを再作成する必要があります。それらを修復するには、次のコマンドを実行し、説明されているように山括弧内の内容を置き換えます。
 
 ```console
-java -jar scalardb-schema-loader-<X.Y.Z>.jar --config <PATH_TO_SCALARDB_PROPERTIES_FILE> -f <PATH_TO_SCHEMA_FILE> [--coordinator] --repair-all
+java -jar scalardb-schema-loader-<X.Y.Z>.jar --config <PATH_TO_SCALARDB_PROPERTIES_FILE> [-f <PATH_TO_SCHEMA_FILE>] [--coordinator] --repair-all
 ```
+
+テーブルは、スキーマファイルに定義されている場合にのみ修復されます。Coordinator テーブルのみを修復するには、スキーマファイルを指定せずに `--coordinator` を指定します。スキーマファイルの省略は、ScalarDB 3.16.9、3.17.7、3.18.4、3.19.3、および 3.20.1 以降で使用できます。それ以前のバージョンでは、スキーマファイルを指定する必要があります。
 
 :::warning
 
-このコマンドを実行する前に、スキーマ設定が最後に適用されたものと同じであることを確認する必要があります。
+スキーマファイルを指定する場合は、このコマンドを実行する前に、スキーマ設定が最後に適用されたものと同じであることを確認する必要があります。
 
 :::
 

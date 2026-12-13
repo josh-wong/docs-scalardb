@@ -25,12 +25,12 @@ const notificationsList = [
   // },
   {
     message: {
-      en: 'Blog post: ScalarDB 3.19 has been released!',
-      ja: 'ブログ記事: ScalarDB 3.19 をリリースしました！'
+      en: 'Blog post: Reliable workflows across microservices with ScalarDB Saga',
+      ja: 'ブログ記事: ScalarDB Saga によるマイクロサービス間の信頼性の高いワークフローの実現'
     },
     url: {
-      en: 'https://medium.com/scalar-engineering/scalardb-3-19-has-been-released-8f6cc4ef8fec?utm_source=docs-site&utm_medium=notifications',
-      ja: 'https://medium.com/scalar-engineering-ja/scalardb-3-19-%E3%82%92%E3%83%AA%E3%83%AA%E3%83%BC%E3%82%B9%E3%81%97%E3%81%BE%E3%81%97%E3%81%9F-5251bfbd990d?utm_source=docs-site&utm_medium=notifications'
+      en: 'https://medium.com/scalar-engineering/reliable-workflows-across-microservices-by-using-scalardb-saga-4d608d33a5e1?utm_source=docs-site&utm_medium=notifications',
+      ja: 'https://medium.com/scalar-engineering-ja/scalardb-saga-%E3%81%AB%E3%82%88%E3%82%8B%E3%83%9E%E3%82%A4%E3%82%AF%E3%83%AD%E3%82%B5%E3%83%BC%E3%83%93%E3%82%B9%E9%96%93%E3%81%AE%E4%BF%A1%E9%A0%BC%E6%80%A7%E3%81%AE%E9%AB%98%E3%81%84%E3%83%AF%E3%83%BC%E3%82%AF%E3%83%95%E3%83%AD%E3%83%BC%E3%81%AE%E5%AE%9F%E7%8F%BE-c9c2cc82af15?utm_source=docs-site&utm_medium=notifications'
     },
     unread: true
   },

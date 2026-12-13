@@ -72,9 +72,9 @@ jobs:
 
       - name: Setup Node.js
         if: ${{ github.event.inputs.should_validate == 'true' }}
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: 24
 
       - name: Install Python dependencies
         if: ${{ github.event.inputs.should_validate == 'true' }}

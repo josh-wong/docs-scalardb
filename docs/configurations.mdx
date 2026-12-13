@@ -48,7 +48,7 @@ The following performance-related configurations are available for the Consensus
 ### `parallel_executor_count`
 
 - **Field:** `scalar.db.consensus_commit.parallel_executor_count`
-- **Description:** Number of executors (threads) for parallel execution. This number refers to the total number of threads across transactions in a ScalarDB Cluster node or a ScalarDB Core process.
+- **Description:** Number of executors (threads) for parallel execution. This number refers to the total number of threads across transactions in a ScalarDB Cluster node or a ScalarDB Core process. If asynchronous commit or asynchronous rollback is enabled, the same number also limits the threads that run those phases asynchronously. Those threads are in addition to the threads for parallel execution. While that many phases are running asynchronously, a transaction runs its commit phase or rollback phase before returning, instead of running the phase asynchronously.
 - **Default value:** `128`
 
 ### `parallel_preparation.enabled`
@@ -78,13 +78,13 @@ The following performance-related configurations are available for the Consensus
 ### `async_commit.enabled`
 
 - **Field:** `scalar.db.consensus_commit.async_commit.enabled`
-- **Description:** Whether or not the commit phase is executed asynchronously.
+- **Description:** Whether or not the commit phase is executed asynchronously. The number of threads that run the phase asynchronously is limited by `scalar.db.consensus_commit.parallel_executor_count`.
 - **Default value:** `false`
 
 ### `async_rollback.enabled`
 
 - **Field:** `scalar.db.consensus_commit.async_rollback.enabled`
-- **Description:** Whether or not the rollback phase is executed asynchronously.
+- **Description:** Whether or not the rollback phase is executed asynchronously. The number of threads that run the phase asynchronously is limited by `scalar.db.consensus_commit.parallel_executor_count`.
 - **Default value:** The value of `scalar.db.consensus_commit.async_commit.enabled`
 
 ### `parallel_implicit_pre_read.enabled`
@@ -92,6 +92,18 @@ The following performance-related configurations are available for the Consensus
 - **Field:** `scalar.db.consensus_commit.parallel_implicit_pre_read.enabled`
 - **Description:** Whether or not implicit pre-read is executed in parallel.
 - **Default value:** `true`
+
+### `parallel_batch_get.enabled`
+
+- **Field:** `scalar.db.consensus_commit.parallel_batch_get.enabled`
+- **Description:** Whether or not consecutive `Get` operations in a Batch operation are executed in parallel. `Get` operations that use a secondary index are not executed in parallel.
+- **Default value:** `true`
+
+### `parallel_batch_get.max_concurrency_per_batch`
+
+- **Field:** `scalar.db.consensus_commit.parallel_batch_get.max_concurrency_per_batch`
+- **Description:** Maximum number of threads that execute the `Get` operations in a single Batch operation in parallel. This number includes the thread that executes the Batch operation. The other threads come from the threads for parallel execution, whose number is specified by `scalar.db.consensus_commit.parallel_executor_count`.
+- **Default value:** `16`
 
 ### `one_phase_commit.enabled`
 

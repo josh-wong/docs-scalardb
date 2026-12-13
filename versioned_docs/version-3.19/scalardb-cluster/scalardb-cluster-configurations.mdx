@@ -974,7 +974,7 @@ The following shows the authentication and authorization configurations for Scal
 #### `auth.pepper`
 
 - **Field:** `scalar.db.cluster.auth.pepper`
-- **Description:** A secret value added to a password before hashing. If not specified, the password is hashed without pepper.
+- **Description:** A secret value added to a password before hashing. If not specified, the password is hashed without pepper. The pepper must be 32 bytes or less when encoded in UTF-8. For details, see [Passwords and pepper](./scalardb-auth-with-sql.mdx#passwords-and-pepper).
 - **Default value:** empty
 
 ### OIDC configurations

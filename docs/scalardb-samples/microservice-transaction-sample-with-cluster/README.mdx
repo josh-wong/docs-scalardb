@@ -210,7 +210,7 @@ In this sample, the Customer Service runs as a participant when the request carr
 
 ### Ending a branch is mandatory
 
-Every branch must be ended exactly once, whatever the outcome. That obligation belongs to the process running the branch, and no other process can discharge it. On a failure path, end the branch with `Status.FAILURE`:
+Every branch must be ended, whatever the outcome. That obligation belongs to the process that began the branch, and no other process can discharge it. On a failure path, end the branch with `Status.FAILURE`:
 
 ```java
 branch.end(BranchTransaction.Status.FAILURE);

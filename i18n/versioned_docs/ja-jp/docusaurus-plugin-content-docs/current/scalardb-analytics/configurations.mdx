@@ -1,5 +1,6 @@
 ---
 tags:
+  - Community
   - Enterprise Option
 displayed_sidebar: docsJapanese
 ---
@@ -16,7 +17,7 @@ import TranslationBanner from "/src/components/_translation-ja-jp.mdx";
 
 ScalarDB Analytics は、設定が必要な 3 つの主要コンポーネントで構成されています:
 
-1. **ScalarDB Analytics サーバー** - カタログ情報とメータリングサービスをホストするサーバー
+1. **ScalarDB Analytics サーバー** - カタログ情報をホストし、Enterprise Option ではメータリングサービスもホストするサーバー
 2. **CLI クライアント** - カタログとデータソースを管理するためのコマンドラインインターフェース
 3. **Spark 統合** - Apache Spark で ScalarDB Analytics を使用するための設定
 
@@ -55,6 +56,12 @@ ScalarDB Analytics は、設定が必要な 3 つの主要コンポーネント�
 
 #### `metering.port`
 
+:::note
+
+これは Enterprise Option 専用の機能です。ScalarDB Analytics の Community エディションには使用量メータリングは含まれていません。
+
+:::
+
 - **フィールド:** `scalar.db.analytics.server.metering.port`
 - **説明:** メータリングサービスのポート。
 - **デフォルト値:** `11052`
@@ -76,6 +83,12 @@ ScalarDB Analytics は、設定が必要な 3 つの主要コンポーネント�
 - **説明:** サーバー秘密鍵ファイルへのパス。`tls.enabled` が `true` の場合に必須。
 
 ### ライセンス設定
+
+:::note
+
+これは Enterprise Option 専用の機能です。ScalarDB Analytics の Community エディションではライセンスキーは不要です。
+
+:::
 
 ScalarDB Analytics ライセンスを設定します。
 
@@ -168,6 +181,13 @@ ScalarDB Analytics サーバーの認証と認可を設定します。詳細に�
 
 ### メータリングストレージ設定
 
+:::note
+
+これは Enterprise Option 専用の機能です。ScalarDB Analytics の Community エディションには使用量メータリングは含まれていません。
+
+
+:::
+
 メータリングデータのストレージを設定します。
 
 #### `metering.storage.provider`
@@ -221,14 +241,7 @@ CLI クライアントは、ScalarDB Analytics サーバーと通信するため
 #### `server.catalog.port`
 
 - **フィールド:** `scalar.db.analytics.client.server.catalog.port`
-- **説明:** カタログサービスのポート番号。
-- **デフォルト値:** `11051`
-
-#### `server.metering.port`
-
-- **フィールド:** `scalar.db.analytics.client.server.metering.port`
-- **説明:** メータリングサービスのポート番号。
-- **デフォルト値:** `11052`
+- **説明:** カタログサービスのポート番号。必須。サーバーのデフォルトは `11051` です。
 
 ### 認証設定
 
@@ -286,12 +299,19 @@ Apache Spark で ScalarDB Analytics を使用するには、Spark 設定ファ�
 #### `spark.jars.packages`
 
 - **フィールド:** `spark.jars.packages`
-- **説明:** ScalarDB Analytics 依存関係の Maven 座標。
+- **説明:** ScalarDB Analytics 依存関係の Maven 座標。Community エディションでは `com.scalar-labs:scalardb-analytics-spark-all-<SPARK_VERSION>_<SCALA_VERSION>:<SCALARDB_ANALYTICS_VERSION>`、Enterprise Option では `com.scalar-labs:scalardb-analytics-enterprise-spark-all-<SPARK_VERSION>_<SCALA_VERSION>:<SCALARDB_ANALYTICS_VERSION>` を使用します。
 
 #### `spark.extraListeners`
 
+:::note
+
+これは Enterprise Option 専用の機能です。ScalarDB Analytics の Community エディションには使用量メータリングは含まれていません。
+
+
+:::
+
 - **フィールド:** `spark.extraListeners`
-- **説明:** ScalarDB Analytics メータリングリスナーを登録。
+- **説明:** ScalarDB Analytics メータリングリスナーを登録。値として `com.scalar.db.analytics.spark.enterprise.metering.ScalarDbAnalyticsListener` を使用します。
 
 ### カタログ設定
 
@@ -300,11 +320,12 @@ Apache Spark で ScalarDB Analytics を使用するには、Spark 設定ファ�
 #### `spark.sql.catalog.<catalog-name>`
 
 - **フィールド:** `spark.sql.catalog.<catalog-name>`
-- **説明:** ScalarDB Analytics カタログ実装を登録。`<catalog-name>` は ScalarDB Analytics サーバーで作成したカタログの正確な名前に置き換えてください。値として `com.scalar.db.analytics.spark.ScalarDbAnalyticsCatalog` を使用します。
+- **説明:** ScalarDB Analytics カタログ実装を登録。`<catalog-name>` は ScalarDB Analytics サーバーで作成したカタログの正確な名前に置き換えてください。値として、Community エディションでは `com.scalar.db.analytics.spark.ScalarDbAnalyticsCatalog`、Enterprise Option では `com.scalar.db.analytics.spark.enterprise.ScalarDbAnalyticsCatalogEnterprise` を使用します。
 
 :::important
 
-`<catalog-name>` は CLI を使用して ScalarDB Analytics サーバーで作成したカタログ名と一致する必要があります。例えば、サーバーで `production` という名前のカタログを作成した場合は、`spark.sql.catalog.production` を使用してください。
+- `ScalarDbAnalyticsCatalogEnterprise` を使用するには、`spark.extraListeners` にメータリングリスナーを登録する必要があります。また、Enterprise Option のサーバー内で動作するメータリングサービス (デフォルトポート: `11052`) に Spark から接続できる必要があります。いずれかの要件を満たしていない場合、カタログの初期化に失敗し、クエリを実行できません。詳細については、[ScalarDB Analytics での使用量メータリングのセットアップ](./set-up-metering.mdx)を参照してください。
+- `<catalog-name>` は CLI を使用して ScalarDB Analytics サーバーで作成したカタログ名と一致する必要があります。例えば、サーバーで `production` という名前のカタログを作成した場合は、`spark.sql.catalog.production` を使用してください。
 
 :::
 
@@ -324,6 +345,12 @@ Apache Spark で ScalarDB Analytics を使用するには、Spark 設定ファ�
 - **デフォルト値:** `11051`
 
 #### `spark.sql.catalog.<catalog-name>.server.metering.port`
+
+:::note
+
+これは Enterprise Option 専用の機能です。ScalarDB Analytics の Community エディションには使用量メータリングは含まれていません。
+
+:::
 
 - **フィールド:** `spark.sql.catalog.<catalog-name>.server.metering.port`
 - **説明:** メータリングサービスのポート番号。
@@ -369,6 +396,15 @@ Apache Spark で ScalarDB Analytics を使用するには、Spark 設定ファ�
 
 このセクションでは、いくつかの設定例を提供します。
 
+:::note
+
+これらは Enterprise Option 向けの例です。Community エディションを使用する場合は、次のように変更してください。
+
+- **サーバー設定:** ライセンスとメータリングの設定を省略します。
+- **Spark 設定:** `spark.extraListeners` とメータリングポートの設定を省略します。また、`spark.jars.packages` の `scalardb-analytics-enterprise-spark-all` を `scalardb-analytics-spark-all` に置き換え、カタログクラスとして `com.scalar.db.analytics.spark.ScalarDbAnalyticsCatalog` を使用します。
+
+:::
+
 ### 基本的な開発設定
 
 以下は、サーバー、CLI クライアント、および Spark の設定例です。
@@ -394,6 +430,7 @@ scalar.db.analytics.server.metering.storage.path=/tmp/scalardb-analytics-meterin
 
 ```properties
 scalar.db.analytics.client.server.host=localhost
+scalar.db.analytics.client.server.catalog.port=11051
 ```
 
 #### Spark 設定 (`spark-defaults.conf`)
@@ -401,9 +438,9 @@ scalar.db.analytics.client.server.host=localhost
 `<X.Y.Z>` を使用したい ScalarDB Analytics のバージョンに置き換えてください。
 
 ```properties
-spark.jars.packages                         com.scalar-labs:scalardb-analytics-spark-all-3.5_2.12:<X.Y.Z>
-spark.extraListeners                        com.scalar.db.analytics.spark.metering.ScalarDbAnalyticsListener
-spark.sql.catalog.analytics                 com.scalar.db.analytics.spark.ScalarDbAnalyticsCatalog
+spark.jars.packages                         com.scalar-labs:scalardb-analytics-enterprise-spark-all-3.5_2.12:<X.Y.Z>
+spark.extraListeners                        com.scalar.db.analytics.spark.enterprise.metering.ScalarDbAnalyticsListener
+spark.sql.catalog.analytics                 com.scalar.db.analytics.spark.enterprise.ScalarDbAnalyticsCatalogEnterprise
 spark.sql.catalog.analytics.server.host     localhost
 ```
 
@@ -442,6 +479,7 @@ scalar.db.analytics.server.metering.storage.path=/tmp/scalardb-analytics-meterin
 
 ```properties
 scalar.db.analytics.client.server.host=localhost
+scalar.db.analytics.client.server.catalog.port=11051
 scalar.db.analytics.client.server.tls.enabled=true
 scalar.db.analytics.client.server.tls.ca_root_cert_path=/path/to/ca.crt
 scalar.db.analytics.client.auth.username=<YOUR_ADMIN_USERNAME>
@@ -519,6 +557,7 @@ scalar.db.analytics.server.metering.storage.prefix=prod/
 
 ```properties
 scalar.db.analytics.client.server.host=analytics.example.com
+scalar.db.analytics.client.server.catalog.port=11051
 scalar.db.analytics.client.server.tls.enabled=true
 scalar.db.analytics.client.server.tls.ca_root_cert_path=/path/to/cert.pem
 ```
@@ -528,9 +567,9 @@ scalar.db.analytics.client.server.tls.ca_root_cert_path=/path/to/cert.pem
 `<X.Y.Z>` を使用したい ScalarDB Analytics のバージョンに置き換えてください。
 
 ```properties
-spark.jars.packages                                     com.scalar-labs:scalardb-analytics-spark-all-3.5_2.12:<X.Y.Z>
-spark.extraListeners                                    com.scalar.db.analytics.spark.metering.ScalarDbAnalyticsListener
-spark.sql.catalog.analytics                             com.scalar.db.analytics.spark.ScalarDbAnalyticsCatalog
+spark.jars.packages                                     com.scalar-labs:scalardb-analytics-enterprise-spark-all-3.5_2.12:<X.Y.Z>
+spark.extraListeners                                    com.scalar.db.analytics.spark.enterprise.metering.ScalarDbAnalyticsListener
+spark.sql.catalog.analytics                             com.scalar.db.analytics.spark.enterprise.ScalarDbAnalyticsCatalogEnterprise
 spark.sql.catalog.analytics.server.host                 analytics.example.com
 spark.sql.catalog.analytics.server.tls.enabled          true
 spark.sql.catalog.analytics.server.tls.ca_root_cert_path /path/to/cert.pem

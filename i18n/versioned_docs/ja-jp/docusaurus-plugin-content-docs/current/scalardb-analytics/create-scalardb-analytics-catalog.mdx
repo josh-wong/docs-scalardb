@@ -1,23 +1,23 @@
 ---
 tags:
+  - Community
   - Enterprise Option
 displayed_sidebar: docsJapanese
 ---
 
 # ScalarDB Analytics カタログの作成
 
-import WarningLicenseKeyContact from "../components/_warning-license-key-contact.mdx";
 import TranslationBanner from "/src/components/_translation-ja-jp.mdx";
+import Tabs from "@theme/Tabs";
+import TabItem from "@theme/TabItem";
 
 <TranslationBanner />
 
 このガイドでは、ScalarDB Analytics カタログの作成方法を説明します。ScalarDB Analytics カタログは、データベーススキーマや接続ポイントなど、さまざまな基盤となるデータソースからの情報を整理する中央ハブとして機能し、統一されたインターフェースを通じてこれらのデータソース間で分析クエリを実行できるようにします。この情報はカタログ情報と呼ばれます。
 
-<WarningLicenseKeyContact product="ScalarDB Analytics" />
-
 ## ScalarDB Analytics サーバーのセットアップ
 
-カタログ情報は、ScalarDB Analytics サーバーというコンポーネントによって管理されます。そのため、まず ScalarDB Analytics サーバーをセットアップする必要があります。ScalarDB Analytics サーバーは、使用量メータリング情報の収集とファイルシステムまたはクラウド blob ストレージへの保存など、その他いくつかのタスクも実行します。
+カタログ情報は、ScalarDB Analytics サーバーというコンポーネントによって管理されます。そのため、まず ScalarDB Analytics サーバーをセットアップする必要があります。ScalarDB Analytics サーバーは、使用量メータリング情報の収集 (Enterprise Option のみ) とファイルシステムまたはクラウド blob ストレージへの保存など、その他いくつかのタスクも実行します。
 
 ### 前提条件
 
@@ -41,32 +41,52 @@ scalar.db.analytics.server.db.username=analytics_user
 scalar.db.analytics.server.db.password=your_secure_password
 
 # gRPC サーバー設定 (オプション)
-scalar.db.analytics.server.catalog.port=11051  # デフォルト
-scalar.db.analytics.server.metering.port=11052  # デフォルト
+# デフォルト: 11051
+scalar.db.analytics.server.catalog.port=11051
+# デフォルト: 11052 (Enterprise Option のみ)
+scalar.db.analytics.server.metering.port=11052
 
 # TLS 設定 (オプション、本番環境では推奨)
 scalar.db.analytics.server.tls.enabled=true
 scalar.db.analytics.server.tls.cert_chain_path=/path/to/server.crt
 scalar.db.analytics.server.tls.private_key_path=/path/to/server.key
 
-# ライセンス設定 (必須)
+# ライセンス設定 (必須、Enterprise Option のみ)
 scalar.db.analytics.server.licensing.license_key=<YOUR_LICENSE_KEY>
 scalar.db.analytics.server.licensing.license_check_cert_pem=<YOUR_LICENSE_CERT_PEM>
 
-# メータリングストレージ設定 (必須)
+# メータリングストレージ設定 (必須、Enterprise Option のみ)
 scalar.db.analytics.server.metering.storage.provider=filesystem
 scalar.db.analytics.server.metering.storage.path=/var/scalardb-analytics/metering
 ```
 
 :::note
 
-本番環境では、メータリングデータのストレージにはローカルファイルシステムではなく、オブジェクトストレージ (例: Amazon S3、Google Cloud Storage、Azure Blob Storage) を使用することを推奨します。詳細な設定オプションについては、[ScalarDB Analytics の設定](./configurations.mdx)を参照してください。
+Enterprise Option を使用する場合、本番環境では、メータリングデータのストレージにはローカルファイルシステムではなく、オブジェクトストレージ (例: Amazon S3、Google Cloud Storage、Azure Blob Storage) を使用することを推奨します。詳細な設定オプションについては、[ScalarDB Analytics の設定](./configurations.mdx)を参照してください。
 
 :::
 
 ### ScalarDB Analytics サーバーの起動
 
-設定ファイルを使用して ScalarDB Analytics サーバーを起動します。`<X.Y.Z>` は使用したい ScalarDB Analytics のバージョンに置き換えてください。利用可能なバージョンは [コンテナレジストリページ](https://github.com/scalar-labs/scalardb-analytics/pkgs/container/scalardb-analytics-server-byol) で確認できます。
+設定ファイルを使用して ScalarDB Analytics サーバーを起動します。`<X.Y.Z>` は使用したい ScalarDB Analytics のバージョンに置き換えてください。イメージ名は使用するエディションによって異なります。
+
+<Tabs groupId="edition" queryString>
+  <TabItem value="community" label="Community" default>
+
+利用可能なバージョンは [コンテナレジストリページ](https://github.com/scalar-labs/scalardb-analytics/pkgs/container/scalardb-analytics-server) で確認できます。
+
+```console
+docker run -d \
+  --name scalardb-analytics-server \
+  -p 11051:11051 \
+  -v /path/to/scalardb-analytics-server.properties:/scalardb-analytics-server/server.properties \
+  ghcr.io/scalar-labs/scalardb-analytics-server:<X.Y.Z>
+```
+
+  </TabItem>
+  <TabItem value="enterprise" label="Enterprise Option">
+
+利用可能なバージョンは [コンテナレジストリページ](https://github.com/orgs/scalar-labs/packages/container/package/scalardb-analytics-enterprise-server) で確認できます。
 
 ```console
 docker run -d \
@@ -74,14 +94,17 @@ docker run -d \
   -p 11051:11051 \
   -p 11052:11052 \
   -v /path/to/scalardb-analytics-server.properties:/scalardb-analytics-server/server.properties \
-  ghcr.io/scalar-labs/scalardb-analytics-server:<X.Y.Z>
+  ghcr.io/scalar-labs/scalardb-analytics-enterprise-server:<X.Y.Z>
 ```
+
+  </TabItem>
+</Tabs>
 
 コンテナはデフォルトで `/scalardb-analytics-server/server.properties` の設定ファイルを使用します。
 
 ScalarDB Analytics サーバーは起動中に以下を実行します: 
 
-1. ライセンスを検証
+1. ライセンスを検証 (Enterprise Option のみ)
 2. メタデータデータベースに接続
 3. 設定されたポートで gRPC サービスを開始
 4. クライアント接続の受け入れを開始
@@ -94,17 +117,17 @@ ScalarDB Analytics サーバーは起動中に以下を実行します:
 
 ### サーバーヘルスチェック (オプション)
 
-サーバーが正常に動作していることを確認したい場合は、grpc-health-probe (コンテナイメージに含まれています) を使用できます: 
+サーバーが正常に動作していることを確認したい場合は、`grpc_health_probe` (コンテナイメージに含まれています) を使用できます:
 
 ```console
 # カタログサービスのヘルスチェック
-docker exec scalardb-analytics-server grpc-health-probe -addr=localhost:11051
+docker exec scalardb-analytics-server grpc_health_probe -addr=localhost:11051
 
-# メータリングサービスのヘルスチェック
-docker exec scalardb-analytics-server grpc-health-probe -addr=localhost:11052
+# メータリングサービスのヘルスチェック (Enterprise Option のみ)
+docker exec scalardb-analytics-server grpc_health_probe -addr=localhost:11052
 
 # TLS有効化サーバーの場合
-docker exec scalardb-analytics-server grpc-health-probe -addr=localhost:11051 -tls -tls-ca-cert=/path/to/ca.crt
+docker exec scalardb-analytics-server grpc_health_probe -addr=localhost:11051 -tls -tls-ca-cert=/path/to/ca.crt
 ```
 
 ## ScalarDB Analytics CLI のセットアップ
@@ -141,7 +164,6 @@ docker run --rm \
 # サーバー接続
 scalar.db.analytics.client.server.host=localhost
 scalar.db.analytics.client.server.catalog.port=11051
-scalar.db.analytics.client.server.metering.port=11052
 
 # TLS/SSL 設定 (サーバーで有効な場合)
 scalar.db.analytics.client.server.tls.enabled=true

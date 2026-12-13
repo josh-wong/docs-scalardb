@@ -40,8 +40,8 @@ ScalarDB Analytics は、ScalarDB Analytics カタログにアクセスするク
 開始する前に、以下を準備してください:
 
 - ScalarDB Analytics 3.18.0 以降。それより前のバージョンは、このガイドで説明する権限要件とは異なる別のストレージ実装を使用します。
-- ScalarDB Analytics サーバー。サーバーのセットアップ方法については、[ScalarDB Analytics カタログの作成](./create-scalardb-analytics-catalog.mdx)を参照してください。
-- 分析クエリを実行するように設定された Spark 環境。手順については、[ScalarDB Analytics を通じた分析クエリの実行](./run-analytical-queries.mdx)を参照してください。
+- Enterprise Option の ScalarDB Analytics サーバー。サーバーのセットアップ方法については、[ScalarDB Analytics カタログの作成](./create-scalardb-analytics-catalog.mdx)を参照してください。
+- Enterprise Option で分析クエリを実行するように設定された Spark 環境。手順については、[ScalarDB Analytics を通じた分析クエリの実行](./run-analytical-queries.mdx)を参照してください。
 - サポートされているクラウドプロバイダー (AWS、Google Cloud、または Azure) のアカウント。バケットまたはコンテナを作成し、そのアクセスを管理する権限が必要です。
 
 ## ステップ 1: メータリングデータ用のオブジェクトストレージをセットアップする
@@ -201,7 +201,8 @@ scalar.db.analytics.server.metering.storage.secretAccessKey=<ACCOUNT_KEY>
 メータリングサービスは専用の gRPC ポートで待ち受けます。デフォルトから変更する必要がある場合は、他のサーバー設定と合わせて設定してください。
 
 ```properties
-scalar.db.analytics.server.metering.port=11052  # デフォルト
+# デフォルト: 11052
+scalar.db.analytics.server.metering.port=11052
 ```
 
 メタデータデータベース、TLS、ライセンス設定を含むサーバープロパティの完全な一覧については、[ScalarDB Analytics の設定](./configurations.mdx)を参照してください。設定を更新した後、新しいストレージ設定を反映させるために ScalarDB Analytics サーバーを再起動してください。
@@ -211,12 +212,14 @@ scalar.db.analytics.server.metering.port=11052  # デフォルト
 サーバーがメータリングデータを受信するには、Spark アプリケーションがメータリングリスナーを登録し、メータリングサービスに接続する必要があります。Spark 設定ファイル (例: `spark-defaults.conf`) に以下の設定を追加します。
 
 ```properties
-spark.extraListeners                                     com.scalar.db.analytics.spark.metering.ScalarDbAnalyticsListener
+spark.jars.packages                                      com.scalar-labs:scalardb-analytics-enterprise-spark-all-<SPARK_VERSION>_<SCALA_VERSION>:<SCALARDB_ANALYTICS_VERSION>
+spark.extraListeners                                     com.scalar.db.analytics.spark.enterprise.metering.ScalarDbAnalyticsListener
+spark.sql.catalog.<CATALOG_NAME>                         com.scalar.db.analytics.spark.enterprise.ScalarDbAnalyticsCatalogEnterprise
 spark.sql.catalog.<CATALOG_NAME>.server.host             <SERVER_HOST>
 spark.sql.catalog.<CATALOG_NAME>.server.metering.port    11052
 ```
 
-`<CATALOG_NAME>` を ScalarDB Analytics サーバーで作成したカタログの名前に、`<SERVER_HOST>` をサーバーのホスト名に置き換えてください。サーバーで TLS が有効になっている場合は、カタログのクライアント側 TLS 設定も行ってください。Spark 設定の完全な一覧については、[ScalarDB Analytics の設定](./configurations.mdx)を参照してください。
+`<SPARK_VERSION>`、`<SCALA_VERSION>`、`<SCALARDB_ANALYTICS_VERSION>` を使用するバージョンに、`<CATALOG_NAME>` を ScalarDB Analytics サーバーで作成したカタログの名前に、`<SERVER_HOST>` をサーバーのホスト名に置き換えてください。サーバーで TLS が有効になっている場合は、カタログのクライアント側 TLS 設定も行ってください。Spark 設定の完全な一覧については、[ScalarDB Analytics の設定](./configurations.mdx)を参照してください。
 
 :::important
 

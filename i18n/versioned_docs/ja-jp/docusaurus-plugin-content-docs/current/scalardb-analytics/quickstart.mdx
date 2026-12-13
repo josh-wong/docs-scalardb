@@ -1,12 +1,12 @@
 ---
 tags:
+  - Community
   - Enterprise Option
 displayed_sidebar: docsJapanese
 ---
 
 # ScalarDB Analytics をはじめよう
 
-import WarningLicenseKeyContact from "../components/_warning-license-key-contact.mdx";
 import TranslationBanner from "/src/components/_translation-ja-jp.mdx";
 
 <TranslationBanner />
@@ -27,8 +27,6 @@ import TranslationBanner from "/src/components/_translation-ja-jp.mdx";
 
 - [Docker](https://www.docker.com/get-started/) 20.10以降と [Docker Compose](https://docs.docker.com/compose/install/) V2以降
 
-<WarningLicenseKeyContact product="ScalarDB Analytics" />
-
 ## ステップ 1: 環境をセットアップする
 
 このセクションでは、ScalarDB Analytics 環境をセットアップする方法について説明します。
@@ -40,16 +38,6 @@ import TranslationBanner from "/src/components/_translation-ja-jp.mdx";
 ```console
 git clone https://github.com/scalar-labs/scalardb-samples
 cd scalardb-samples/scalardb-analytics-sample
-```
-
-### ライセンスを設定する
-
-ScalarDB Analytics ライセンスを追加するには、`config/scalardb-analytics-server.properties` を開きます。次に、ライセンス設定行のコメントを外して更新し、`<YOUR_LICENSE_KEY>` と `<YOUR_LICENSE_CERT_PEM>` を実際のライセンス情報に置き換えます:
-
-```properties
-# License configuration (required for production)
-scalar.db.analytics.server.licensing.license_key=<YOUR_LICENSE_KEY>
-scalar.db.analytics.server.licensing.license_check_cert_pem=<YOUR_LICENSE_CERT_PEM>
 ```
 
 ## ステップ 2: サンプルデータベースを設定する

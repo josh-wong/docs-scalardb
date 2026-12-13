@@ -37,7 +37,7 @@ You can get the ScalarDB Analytics server in several ways:
 After subscribing, you'll have permission to pull the container image of the ScalarDB Analytics server from the following container registry. You will specify this container registry and pull the container image in a later step, so keep note of it.
 
 ```console
-709825985650.dkr.ecr.us-east-1.amazonaws.com/scalar/scalardb-analytics-server-aws-payg
+709825985650.dkr.ecr.us-east-1.amazonaws.com/scalar/scalardb-analytics-enterprise-server-aws-payg
 ```
 
 :::
@@ -61,7 +61,7 @@ You will specify this container registry in a later step, so keep note of it.
 :::
 
         ```console
-        ghcr.io/scalar-labs/scalardb-analytics-server-byol
+        ghcr.io/scalar-labs/scalardb-analytics-enterprise-server
         ```
       </TabItem>
       <TabItem value="other-platforms" label="Other platforms">
@@ -232,7 +232,7 @@ Create your custom values file `scalardb-analytics-server.yaml` based on your en
      ```yaml
      scalarDbAnalyticsServer:
        image:
-         repository: 709825985650.dkr.ecr.us-east-1.amazonaws.com/scalar/scalardb-analytics-server-aws-payg
+         repository: 709825985650.dkr.ecr.us-east-1.amazonaws.com/scalar/scalardb-analytics-enterprise-server-aws-payg
      ```
      </TabItem>
      <TabItem value="byol-container-offer" label="BYOL (container offer - supported Kubernetes platform)">
@@ -240,7 +240,7 @@ Create your custom values file `scalardb-analytics-server.yaml` based on your en
      ```yaml
      scalarDbAnalyticsServer:
        image:
-         repository: ghcr.io/scalar-labs/scalardb-analytics-server-byol
+         repository: ghcr.io/scalar-labs/scalardb-analytics-enterprise-server
        properties: |
          scalar.db.analytics.server.licensing.license_key=<YOUR_LICENSE_KEY>
          scalar.db.analytics.server.licensing.license_check_cert_pem=-----BEGIN CERTIFICATE-----\nMIID...certificate content...\n-----END CERTIFICATE-----
@@ -325,6 +325,7 @@ Create your custom values file `scalardb-analytics-server.yaml` based on your en
      scalarDbAnalyticsServer:
        properties: |
          scalar.db.analytics.server.metering.storage.provider=aws-s3
+         scalar.db.analytics.server.metering.storage.containerName=<BUCKET_NAME>
          scalar.db.analytics.server.metering.storage.accessKeyId=<YOUR_ACCESS_KEY>
          scalar.db.analytics.server.metering.storage.secretAccessKey=<YOUR_SECRET_ACCESS_KEY>
      ```
@@ -334,6 +335,7 @@ Create your custom values file `scalardb-analytics-server.yaml` based on your en
      scalarDbAnalyticsServer:
        properties: |
          scalar.db.analytics.server.metering.storage.provider=azureblob
+         scalar.db.analytics.server.metering.storage.containerName=<CONTAINER_NAME>
          scalar.db.analytics.server.metering.storage.accessKeyId=<YOUR_ACCESS_KEY>
          scalar.db.analytics.server.metering.storage.secretAccessKey=<YOUR_SECRET_ACCESS_KEY>
      ```
@@ -343,8 +345,7 @@ Create your custom values file `scalardb-analytics-server.yaml` based on your en
      scalarDbAnalyticsServer:
        properties: |
          scalar.db.analytics.server.metering.storage.provider=google-cloud-storage
-         scalar.db.analytics.server.metering.storage.accessKeyId=<YOUR_ACCESS_KEY>
-         scalar.db.analytics.server.metering.storage.secretAccessKey=<YOUR_SECRET_ACCESS_KEY>
+         scalar.db.analytics.server.metering.storage.containerName=<BUCKET_NAME>
      ```
      </TabItem>
      <TabItem value="filesystem" label="Filesystem">
@@ -402,7 +403,7 @@ Create your custom values file `scalardb-analytics-server.yaml` based on your en
      ```yaml
      scalarDbAnalyticsServer:
        image:
-         repository: ghcr.io/scalar-labs/scalardb-analytics-server-byol
+         repository: ghcr.io/scalar-labs/scalardb-analytics-enterprise-server
        properties: |
          # License configurations
          scalar.db.analytics.server.licensing.license_key=<YOUR_LICENSE_KEY>
@@ -413,6 +414,7 @@ Create your custom values file `scalardb-analytics-server.yaml` based on your en
          scalar.db.analytics.server.db.password=<POSTGRESQL_PASSWORD>
          # Object storage configurations
          scalar.db.analytics.server.metering.storage.provider=azureblob
+         scalar.db.analytics.server.metering.storage.containerName=<CONTAINER_NAME>
          scalar.db.analytics.server.metering.storage.accessKeyId=<YOUR_ACCESS_KEY>
          scalar.db.analytics.server.metering.storage.secretAccessKey=<YOUR_SECRET_ACCESS_KEY>
        service:
@@ -423,7 +425,7 @@ Create your custom values file `scalardb-analytics-server.yaml` based on your en
      ```yaml
      scalarDbAnalyticsServer:
        image:
-         repository: 709825985650.dkr.ecr.us-east-1.amazonaws.com/scalar/scalardb-analytics-server-aws-payg
+         repository: 709825985650.dkr.ecr.us-east-1.amazonaws.com/scalar/scalardb-analytics-enterprise-server-aws-payg
        properties: |
          # Database configurations
          scalar.db.analytics.server.db.contact_points=jdbc:mysql://<MYSQL_SERVER_HOSTNAME>:<MYSQL_SERVER_PORT>/<MYSQL_DATABASE_NAME>
@@ -431,6 +433,7 @@ Create your custom values file `scalardb-analytics-server.yaml` based on your en
          scalar.db.analytics.server.db.password=<MYSQL_PASSWORD>
          # Object storage configurations
          scalar.db.analytics.server.metering.storage.provider=aws-s3
+         scalar.db.analytics.server.metering.storage.containerName=<BUCKET_NAME>
          scalar.db.analytics.server.metering.storage.accessKeyId=<YOUR_ACCESS_KEY>
          scalar.db.analytics.server.metering.storage.secretAccessKey=<YOUR_SECRET_ACCESS_KEY>
        service:
@@ -450,7 +453,7 @@ Create your custom values file `scalardb-analytics-server.yaml` based on your en
      ```yaml
      scalarDbAnalyticsServer:
        image:
-         repository: ghcr.io/scalar-labs/scalardb-analytics-server-byol
+         repository: ghcr.io/scalar-labs/scalardb-analytics-enterprise-server
        properties: |
          # License configurations
          scalar.db.analytics.server.licensing.license_key=<YOUR_LICENSE_KEY>

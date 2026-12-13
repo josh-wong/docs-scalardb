@@ -43,6 +43,42 @@ For security purposes, be sure to change the password of the initial user, espec
 
 :::
 
+### Passwords and pepper
+
+ScalarDB Cluster hashes passwords before storing them in the underlying database. You can also set a pepper, which is a secret value added to a password before hashing, by using `scalar.db.cluster.auth.pepper` in the ScalarDB Cluster node configurations.
+
+The pepper is stored in the node configurations, not in the database. As a result, a pepper makes it harder to guess passwords from the hashed passwords even if the data in the database is leaked. To benefit from this, keep the pepper secret and manage it separately from the database. If you use a pepper, set it when you first enable authentication and authorization, because setting it later invalidates all existing passwords.
+
+The following limitations apply to passwords and the pepper:
+
+- **Pepper length:** The pepper must be 32 bytes or less when encoded in UTF-8. If the pepper is longer, ScalarDB Cluster will fail to start.
+- **Password length:** A password must be at most 72 bytes minus the length of the pepper when encoded in UTF-8. Without a pepper, a password must be at most 72 bytes. For example, with a 24-byte pepper, a password can be up to 48 bytes. Creating a user or changing a password will fail if the password is longer.
+- **Same pepper on all cluster nodes:** You must set the same pepper on all cluster nodes.
+
+:::warning
+
+Changing the pepper invalidates all existing passwords, including the password of the initial user `admin`. The same applies when you set a pepper for the first time after enabling authentication and authorization, or when you remove the pepper. After you change the pepper, no user can log in with a password until the password is set again.
+
+To change the pepper, do the following:
+
+1. Log in as a superuser with a client and keep that client running. The client keeps using its authentication and authorization token until the token expires (one day by default).
+2. Set the new pepper on all cluster nodes and restart them.
+3. By using the client from step 1, set the passwords of all users again with `ALTER USER`, starting with the superuser so that you can log in again if that client stops. For example, to set the password of the initial user, run `ALTER USER "admin" WITH PASSWORD '<NEW_PASSWORD>';`.
+
+If you skip step 1, no user can log in with a password after the pepper is changed. To recover, restart the cluster nodes with the previous pepper.
+
+:::
+
+:::tip
+
+To generate a pepper, you can use a command like the following, which outputs 24 random characters:
+
+```console
+openssl rand -base64 18
+```
+
+:::
+
 ## Roles
 
 A role is a named collection of privileges that can be granted to users or other roles. Using roles provides a convenient way to manage privileges for multiple users, rather than granting individual privileges to each user.
@@ -148,7 +184,7 @@ You can also set the following configurations:
 | `scalar.db.cluster.auth.cache_expiration_time_millis`          | Cache expiration time for authentication and authorization information in milliseconds.                                               | `60000` (1 minute) |
 | `scalar.db.cluster.auth.auth_token_expiration_time_minutes`    | Authentication and authorization token expiration time in minutes.                                                                    | `1440` (1 day)     |
 | `scalar.db.cluster.auth.auth_token_gc_thread_interval_minutes` | Authentication and authorization token garbage collection (GC) thread interval in minutes.                                            | `360` (6 hours)    |
-| `scalar.db.cluster.auth.pepper`                                | A secret value added to a password before hashing. If not specified, the password is hashed without pepper. |                    |
+| `scalar.db.cluster.auth.pepper`                                | A secret value added to a password before hashing. If not specified, the password is hashed without pepper. The pepper must be 32 bytes or less when encoded in UTF-8. For details, see [Passwords and pepper](#passwords-and-pepper). |                    |
 
 ### ScalarDB Cluster Java client SDK configurations
 
@@ -220,7 +256,7 @@ You can pass the auth attributes in the places described in the following sectio
 
 #### For a transaction by using the primitive interface
 
-Pass the attributes to the `begin()` or `beginReadOnly()` method on the transaction manager. All operations in the transaction authenticate as the specified user.
+Pass the attributes to the `begin()` or `beginReadOnly()` method on `DistributedTransactionManager`. All operations in the transaction authenticate as the specified user.
 
 ```java
 import com.scalar.db.cluster.client.AuthOperationAttributes;
@@ -231,6 +267,32 @@ attributes.put(AuthOperationAttributes.USERPASS_USERNAME, "user1");
 attributes.put(AuthOperationAttributes.USERPASS_PASSWORD, "password1");
 
 DistributedTransaction transaction = manager.begin(attributes);
+```
+
+#### For a global transaction by using the primitive interface
+
+In the [Microservice Transaction API](./api-guide.mdx#microservice-transaction-api), you specify the credentials for a global transaction and the credentials for each branch separately. Pass the attributes to the following methods on `GlobalTransactionManager`:
+
+- **`begin()` or `beginReadOnly()`:** The specified credentials are used to begin, commit, and roll back the global transaction. They are not used for the operations in a branch, even if the same process begins the branch.
+- **`beginBranch()`:** The specified credentials are used for the operations in that branch. The privileges that each operation requires are checked against these credentials.
+
+If you don't pass the auth attributes to one of these methods, the default credentials are used instead: the credentials set for the current thread by a credential holder or, if no such credentials are set, the credentials set in the client configuration properties. Omitting the auth attributes is not treated as an error if default credentials are set. For example, if you pass the auth attributes to the `begin()` method but not to the `beginBranch()` method, the operations in the branch are executed with the privileges of the default credentials, not the privileges of the user that you specified in the `begin()` method.
+
+The following example specifies the same credentials for the global transaction and a branch:
+
+```java
+import com.scalar.db.cluster.client.AuthOperationAttributes;
+
+Map<String, String> attributes = new HashMap<>();
+attributes.put(AuthOperationAttributes.TYPE, "userpass");
+attributes.put(AuthOperationAttributes.USERPASS_USERNAME, "user1");
+attributes.put(AuthOperationAttributes.USERPASS_PASSWORD, "password1");
+
+// The credentials are used to begin, commit, and roll back the global transaction.
+GlobalTransaction globalTransaction = transactionManager.begin(attributes);
+
+// The credentials are used for the operations in the branch.
+BranchTransaction branch = transactionManager.beginBranch(globalTransaction.getId(), attributes);
 ```
 
 #### For a transaction by using the SQL interface

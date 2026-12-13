@@ -40,7 +40,7 @@ ScalarDB Analytics サーバーは複数の方法で取得できます。
 サブスクライブ後、以下のコンテナレジストリから ScalarDB Analytics サーバーのコンテナイメージを取得する権限が得られます。後のステップでこのコンテナレジストリを指定してコンテナイメージを取得するので、メモしておいてください。
 
 ```console
-709825985650.dkr.ecr.us-east-1.amazonaws.com/scalar/scalardb-analytics-server-aws-payg
+709825985650.dkr.ecr.us-east-1.amazonaws.com/scalar/scalardb-analytics-enterprise-server-aws-payg
 ```
 
 :::
@@ -64,7 +64,7 @@ ScalarDB Analytics サーバーは複数の方法で取得できます。
 :::
 
         ```console
-        ghcr.io/scalar-labs/scalardb-analytics-server-byol
+        ghcr.io/scalar-labs/scalardb-analytics-enterprise-server
         ```
       </TabItem>
       <TabItem value="other-platforms" label="その他のプラットフォーム">
@@ -235,7 +235,7 @@ ScalarDB Analytics サーバーは複数の方法で取得できます。
      ```yaml
      scalarDbAnalyticsServer:
        image:
-         repository: 709825985650.dkr.ecr.us-east-1.amazonaws.com/scalar/scalardb-analytics-server-aws-payg
+         repository: 709825985650.dkr.ecr.us-east-1.amazonaws.com/scalar/scalardb-analytics-enterprise-server-aws-payg
      ```
      </TabItem>
      <TabItem value="byol-container-offer" label="BYOL (コンテナオファー - サポートされている Kubernetes プラットフォーム)">
@@ -243,7 +243,7 @@ ScalarDB Analytics サーバーは複数の方法で取得できます。
      ```yaml
      scalarDbAnalyticsServer:
        image:
-         repository: ghcr.io/scalar-labs/scalardb-analytics-server-byol
+         repository: ghcr.io/scalar-labs/scalardb-analytics-enterprise-server
        properties: |
          scalar.db.analytics.server.licensing.license_key=<YOUR_LICENSE_KEY>
          scalar.db.analytics.server.licensing.license_check_cert_pem=-----BEGIN CERTIFICATE-----\nMIID...certificate content...\n-----END CERTIFICATE-----
@@ -328,6 +328,7 @@ ScalarDB Analytics サーバーは複数の方法で取得できます。
      scalarDbAnalyticsServer:
        properties: |
          scalar.db.analytics.server.metering.storage.provider=aws-s3
+         scalar.db.analytics.server.metering.storage.containerName=<BUCKET_NAME>
          scalar.db.analytics.server.metering.storage.accessKeyId=<YOUR_ACCESS_KEY>
          scalar.db.analytics.server.metering.storage.secretAccessKey=<YOUR_SECRET_ACCESS_KEY>
      ```
@@ -337,6 +338,7 @@ ScalarDB Analytics サーバーは複数の方法で取得できます。
      scalarDbAnalyticsServer:
        properties: |
          scalar.db.analytics.server.metering.storage.provider=azureblob
+         scalar.db.analytics.server.metering.storage.containerName=<CONTAINER_NAME>
          scalar.db.analytics.server.metering.storage.accessKeyId=<YOUR_ACCESS_KEY>
          scalar.db.analytics.server.metering.storage.secretAccessKey=<YOUR_SECRET_ACCESS_KEY>
      ```
@@ -346,8 +348,7 @@ ScalarDB Analytics サーバーは複数の方法で取得できます。
      scalarDbAnalyticsServer:
        properties: |
          scalar.db.analytics.server.metering.storage.provider=google-cloud-storage
-         scalar.db.analytics.server.metering.storage.accessKeyId=<YOUR_ACCESS_KEY>
-         scalar.db.analytics.server.metering.storage.secretAccessKey=<YOUR_SECRET_ACCESS_KEY>
+         scalar.db.analytics.server.metering.storage.containerName=<BUCKET_NAME>
      ```
      </TabItem>
      <TabItem value="filesystem" label="ファイルシステム">
@@ -405,7 +406,7 @@ ScalarDB Analytics サーバーは複数の方法で取得できます。
      ```yaml
      scalarDbAnalyticsServer:
        image:
-         repository: ghcr.io/scalar-labs/scalardb-analytics-server-byol
+         repository: ghcr.io/scalar-labs/scalardb-analytics-enterprise-server
        properties: |
          # ライセンス設定
          scalar.db.analytics.server.licensing.license_key=<YOUR_LICENSE_KEY>
@@ -416,6 +417,7 @@ ScalarDB Analytics サーバーは複数の方法で取得できます。
          scalar.db.analytics.server.db.password=<POSTGRESQL_PASSWORD>
          # オブジェクトストレージ設定
          scalar.db.analytics.server.metering.storage.provider=azureblob
+         scalar.db.analytics.server.metering.storage.containerName=<CONTAINER_NAME>
          scalar.db.analytics.server.metering.storage.accessKeyId=<YOUR_ACCESS_KEY>
          scalar.db.analytics.server.metering.storage.secretAccessKey=<YOUR_SECRET_ACCESS_KEY>
        service:
@@ -426,7 +428,7 @@ ScalarDB Analytics サーバーは複数の方法で取得できます。
      ```yaml
      scalarDbAnalyticsServer:
        image:
-         repository: 709825985650.dkr.ecr.us-east-1.amazonaws.com/scalar/scalardb-analytics-server-aws-payg
+         repository: 709825985650.dkr.ecr.us-east-1.amazonaws.com/scalar/scalardb-analytics-enterprise-server-aws-payg
        properties: |
          # データベース設定
          scalar.db.analytics.server.db.contact_points=jdbc:mysql://<MYSQL_SERVER_HOSTNAME>:<MYSQL_SERVER_PORT>/<MYSQL_DATABASE_NAME>
@@ -434,6 +436,7 @@ ScalarDB Analytics サーバーは複数の方法で取得できます。
          scalar.db.analytics.server.db.password=<MYSQL_PASSWORD>
          # オブジェクトストレージ設定
          scalar.db.analytics.server.metering.storage.provider=aws-s3
+         scalar.db.analytics.server.metering.storage.containerName=<BUCKET_NAME>
          scalar.db.analytics.server.metering.storage.accessKeyId=<YOUR_ACCESS_KEY>
          scalar.db.analytics.server.metering.storage.secretAccessKey=<YOUR_SECRET_ACCESS_KEY>
        service:
@@ -453,7 +456,7 @@ ScalarDB Analytics サーバーは複数の方法で取得できます。
      ```yaml
      scalarDbAnalyticsServer:
        image:
-         repository: ghcr.io/scalar-labs/scalardb-analytics-server-byol
+         repository: ghcr.io/scalar-labs/scalardb-analytics-enterprise-server
        properties: |
          # ライセンス設定
          scalar.db.analytics.server.licensing.license_key=<YOUR_LICENSE_KEY>

@@ -2078,6 +2078,12 @@ Unlike the other operation attributes, `cc-transaction-isolation` cannot be appl
 
 You can use the <JavadocLink packageName="scalardb" path="com/scalar/db/transaction/consensuscommit" className="ConsensusCommitOperationAttributes" /> utility class to set this attribute.
 
+###### Authentication attributes
+
+When authentication and authorization are enabled in ScalarDB Cluster, you can pass credentials as operation attributes, such as `auth-type`. Unlike the other attributes, these attributes are interpreted as credentials only in specific places, such as the `begin()` method on the transaction manager, and are not merged into the operations in the transaction. If you set them on an operation that you execute within a transaction, they are not used as credentials. For the list of the attributes and the places where you can specify them, see [Passing credentials as operation attributes](./scalardb-auth-with-sql.mdx#passing-credentials-as-operation-attributes).
+
+You can use the <JavadocLink packageName="scalardb-cluster-java-client-sdk" path="com/scalar/db/cluster/client" className="AuthOperationAttributes" /> utility class to set these attributes.
+
 #### Commit a transaction
 
 After executing CRUD operations, you need to commit a transaction to finish it.
@@ -2503,6 +2509,8 @@ GlobalTransaction globalTransaction = transactionManager.startReadOnly();
 
 You can specify a map of transaction-scoped attributes when beginning or starting a global transaction. The specified attributes are merged into every operation issued within the transaction, so configuration that should apply uniformly across the whole transaction can be specified once at begin time. If an operation already has the same attribute key, the attribute on the operation takes precedence.
 
+The attributes that carry authentication credentials are an exception: they are not merged into the operations in the branches. The credentials are used only to begin, commit, and roll back the global transaction. For details, see [For a global transaction by using the primitive interface](./scalardb-auth-with-sql.mdx#for-a-global-transaction-by-using-the-primitive-interface).
+
 You can begin or start a global transaction with attributes as follows:
 
 ```java
@@ -2556,16 +2564,18 @@ The process that begins the global transaction also needs to begin a branch if i
 
 :::
 
-To get the ID of the global transaction that a branch belongs to, you can use `getId()` as follows:
+To get the ID of the global transaction that a branch belongs to, you can use `getGlobalTransactionId()` as follows:
 
 ```java
 // Get the ID of the global transaction that this branch belongs to.
-String transactionId = branch.getId();
+String transactionId = branch.getGlobalTransactionId();
 ```
 
 ##### Begin or start a branch with attributes
 
 You can specify a map of per-branch attributes when beginning or starting a branch. The specified attributes are attached to every operation issued on that branch. If an operation already has the same attribute key, the attribute on the operation takes precedence. Likewise, if the same attribute key is also specified for the global transaction, the per-branch attribute takes precedence. In other words, the narrower scope always takes precedence.
+
+To specify the authentication credentials for the operations in a branch, pass the attributes that carry the credentials when beginning or starting the branch. For details, see [For a global transaction by using the primitive interface](./scalardb-auth-with-sql.mdx#for-a-global-transaction-by-using-the-primitive-interface).
 
 You can begin or start a branch with attributes as follows:
 
@@ -2612,7 +2622,7 @@ branch.end(BranchTransaction.Status.FAILURE);
 
 When ending a branch, keep the following in mind:
 
-- The process that runs a branch must end it exactly once, on both the success path and the failure path. A process that also drives the outcome of the transaction is not exempt, since committing or rolling back the transaction only reaches the branches that the same `GlobalTransactionManager` instance began.
+- The process that began a branch must end it on both the success path and the failure path. A process that also drives the outcome of the transaction is not exempt, since committing or rolling back the transaction does not end the branches.
 - `BranchTransaction.Status.SUCCESS` rejects a branch that has already been ended, and requires that every `Scanner` object that you obtained from the branch has been closed. Otherwise, ending the branch throws `IllegalStateException`.
 - `BranchTransaction.Status.FAILURE` is lenient so that you can call it from a `catch` clause. Ending a branch that has already been ended does nothing, and an open `Scanner` object is accepted.
 - Close every `Scanner` object that you obtained from the branch before you end the branch. Do not close one after ending the branch. If you use a try-with-resources statement, end the branch after the block exits, since the `Scanner` object is not closed until then. A `Scanner` object that is left open is closed when the transaction is rolled back.
@@ -2635,7 +2645,7 @@ globalTransaction.commit();
 
 Commit a global transaction only after every branch has ended with `BranchTransaction.Status.SUCCESS`. If a branch ended with `BranchTransaction.Status.FAILURE`, roll back the transaction instead.
 
-ScalarDB does not detect a violation of this rule. No error is raised when you commit after a branch has ended with `BranchTransaction.Status.FAILURE`, and if you commit while a branch is still working, that branch's partial work may be committed: the commit proceeds with the writes that have been staged so far, and an operation that arrives late is rejected without stopping a commit that is already in flight.
+ScalarDB does not detect a violation of this rule. No error is raised when you commit after a branch has ended with `BranchTransaction.Status.FAILURE`, and if you commit while a branch is still working, that branch's partial work may be committed.
 
 :::
 
