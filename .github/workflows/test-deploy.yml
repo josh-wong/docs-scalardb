@@ -21,6 +21,8 @@ jobs:
           node-version: 24
           cache: npm
 
+      - name: Check signed deployment eligibility
+        run: ruby scripts/inspector/deploy.test.rb
       - name: Test the Inspector publisher and feed rollover
         run: node --test scripts/inspector/*.test.mjs
 
