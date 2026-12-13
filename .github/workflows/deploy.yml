@@ -100,6 +100,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           CURRENT_ARTIFACT_ID: ${{ needs.inspector.outputs.artifact_id }}
+          INSPECTOR_DEMO_PREVIOUS_PUBLIC_KEY: ${{ vars.INSPECTOR_DEMO_PREVIOUS_PUBLIC_KEY }}
           INSPECTOR_DEMO_PUBLIC_KEY: ${{ vars.INSPECTOR_DEMO_PUBLIC_KEY }}
       - name: Replace the unsigned fixtures with the signed demo feed
         if: vars.INSPECTOR_DEMO_PUBLIC_KEY != ''

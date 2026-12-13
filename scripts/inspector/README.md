@@ -16,6 +16,8 @@ Once enabled, only the demo fork's main branch can publish. A missing or mismatc
 
 Keep the `signed-inspector-packs` Actions artifacts for 16 days. Each build checks earlier signatures and pack digests from the demo fork's main branch. It retains those files through each index's 14-day lifetime and Inspector's one-day clock allowance. This lets a client finish downloading a previous index across deployments. Only the latest index lists the active packs.
 
+For a planned key rotation, first distribute an Inspector build that trusts both keys. Once all supported builds trust the new key, copy the current public value to the repository variable `INSPECTOR_DEMO_PREVIOUS_PUBLIC_KEY`. Switch the signing secret and current public key together between deployments. Keep the previous public key for 15 days after the last artifact signed with it, then remove it before the next rotation. Only the retention step uses the previous public key. An unknown signature stops the build. Never add a compromised key to the trusted keys.
+
 The workflow checks the current main commit before signing and before deployment. To retry a signed deployment, run the full workflow on the current main commit. Rerunning only the failed build or deployment would reuse an earlier signature.
 
 While signing is enabled, **Restore site from tag** stops before building or deploying a tag. To restore documentation, apply the desired documentation changes from the tag to main through a pull request. Keep the current publisher and reviewed packs so the Pages workflow can publish the feed alongside the restored docs.

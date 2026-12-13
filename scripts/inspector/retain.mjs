@@ -2,17 +2,24 @@
 // publication. Never extract an archive into the site or replace the new index with an old one.
 import { execFileSync } from 'node:child_process';
 import { createHash, createPublicKey, verify } from 'node:crypto';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const day = 86400000;
 const now = Date.now();
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
-const key = createPublicKey({
-  format: 'jwk',
-  key: { kty: 'OKP', crv: 'Ed25519', x: process.env.INSPECTOR_DEMO_PUBLIC_KEY },
-});
+function publicKey(x) {
+  const key = createPublicKey({ format: 'jwk', key: { kty: 'OKP', crv: 'Ed25519', x } });
+  if (key.export({ format: 'jwk' }).x !== x) throw new Error('Invalid Inspector public key');
+  return key;
+}
+
+const keys = [publicKey(process.env.INSPECTOR_DEMO_PUBLIC_KEY)];
+const previous = process.env.INSPECTOR_DEMO_PREVIOUS_PUBLIC_KEY;
+if (previous) keys.push(publicKey(previous));
+const current = await readFile('signed-packs/index.json');
+
 const endpoint = `repos/${process.env.GITHUB_REPOSITORY}/actions/artifacts`;
 const api = (...args) => execFileSync('gh', ['api', ...args], { maxBuffer: 8 * 1024 * 1024 });
 
@@ -21,7 +28,11 @@ async function retain(archive) {
   const index = read('index.json');
   const path = `signatures/${digest(index)}.sig`;
   const signature = read(path);
-  if (!verify(null, index, key, signature)) throw new Error('Invalid previous Inspector signature');
+  if (!keys.some(key => verify(null, index, key, signature))) {
+    throw new Error('Invalid previous Inspector signature');
+  }
+  // Identical index bytes share a signature path. Keep the current signing key's signature.
+  if (index.equals(current)) return;
 
   // Inspector accepts a one-day clock difference after the 14-day publication window.
   const { expiresAt, packs } = JSON.parse(index);

@@ -30,12 +30,12 @@ test('Pages retains authenticated files across multiple deployments without repl
   await mkdir(join(previous, version), { recursive: true });
   await mkdir(join(previous, 'signatures'));
   await writeFile(join(previous, 'extra.html'), 'must not be published');
-  async function archive(id, expiresIn, corruption) {
+  async function archive(id, expiresIn, corruption, signer = privateKey) {
     const index = Buffer.from(JSON.stringify({
       expiresAt: new Date(Date.now() + expiresIn).toISOString(),
       packs: [{ version, sha256, bytes: data.length }],
     }));
-    const signature = sign(null, index, privateKey);
+    const signature = sign(null, index, signer);
     if (corruption === 'signature') signature[0] ^= 1;
     const path = `signatures/${digest(index)}.sig`;
     await writeFile(join(previous, path), signature);
@@ -62,13 +62,14 @@ esac
     id, created_at: new Date().toISOString(),
     workflow_run: { head_branch: 'main', head_repository_id: 1, repository_id: 1 },
   });
-  async function stage(...entries) {
+  async function stage(entries, previousKey = '') {
     await writeFile(join(cwd, 'pages.json'), JSON.stringify(entries.map(entry => ({ artifacts: [entry] }))));
     return spawnSync(process.execPath, [join(import.meta.dirname, 'retain.mjs')], {
       cwd, encoding: 'utf8', timeout: 10000,
       env: {
         PATH: cwd + ':' + process.env.PATH, GITHUB_REPOSITORY: 'demo/docs',
         INSPECTOR_DEMO_PUBLIC_KEY: trusted, CURRENT_ARTIFACT_ID: '10',
+        INSPECTOR_DEMO_PREVIOUS_PUBLIC_KEY: previousKey,
       },
     });
   }
@@ -76,9 +77,9 @@ esac
   const recent = await archive(1, day);
   const withinSkew = await archive(2, -day / 2);
   const expired = await archive(3, -2 * day);
-  const result = await stage(artifact(10), { ...artifact(9), expired: true },
+  const result = await stage([artifact(10), { ...artifact(9), expired: true },
     { ...artifact(8), workflow_run: { head_branch: 'main', head_repository_id: 2, repository_id: 1 } },
-    artifact(1), artifact(2), artifact(3));
+    artifact(1), artifact(2), artifact(3)]);
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(await readFile(join(directory, 'index.json')), current);
   assert.deepEqual(await readFile(join(directory, file)), data);
@@ -88,8 +89,29 @@ esac
   await assert.rejects(readFile(join(directory, expired.path)), { code: 'ENOENT' });
   assert.ok(!(await readdir(directory)).includes('extra.html'));
 
+  const old = generateKeyPairSync('ed25519');
+  const previousKey = old.publicKey.export({ format: 'jwk' }).x;
+  const rotated = await archive(6, 2 * day, undefined, old.privateKey);
+  assert.match((await stage([artifact(6)])).stderr, /Invalid previous Inspector signature/);
+  const rollover = await stage([artifact(1), artifact(6)], previousKey);
+  assert.equal(rollover.status, 0, rollover.stderr);
+  assert.deepEqual(await readFile(join(directory, rotated.path)), rotated.signature);
+
+  await archive(7, 3 * day, undefined, generateKeyPairSync('ed25519').privateKey);
+  assert.match((await stage([artifact(7)], previousKey)).stderr, /Invalid previous Inspector signature/);
+
+  // A previous key must never replace the signature on the current index.
+  const path = `signatures/${digest(current)}.sig`;
+  const signature = await readFile(join(directory, path));
+  await writeFile(join(previous, 'index.json'), current);
+  await writeFile(join(previous, path), sign(null, current, old.privateKey));
+  execFileSync('zip', ['-q', join(cwd, '8.zip'), 'index.json', path], { cwd: previous });
+  const duplicate = await stage([artifact(8)], previousKey);
+  assert.equal(duplicate.status, 0, duplicate.stderr);
+  assert.deepEqual(await readFile(join(directory, path)), signature);
+
   await archive(4, day, 'signature');
-  assert.match((await stage(artifact(4))).stderr, /Invalid previous Inspector signature/);
+  assert.match((await stage([artifact(4)])).stderr, /Invalid previous Inspector signature/);
   await archive(5, day, 'pack');
-  assert.match((await stage(artifact(5))).stderr, /Corrupt previous Inspector pack/);
+  assert.match((await stage([artifact(5)])).stderr, /Corrupt previous Inspector pack/);
 });
