@@ -2,6 +2,7 @@
 import { createHash, createPrivateKey, createPublicKey, sign } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // Review this digest alongside reviewed.json from Inspector's scripts/prepare-demo-packs.mjs.
 // Never sign files from the static fixtures or the documentation build.
@@ -40,7 +41,7 @@ export async function publish(directory, privateKey, publicKey, now = Date.now()
   await writeFile(join(directory, 'index.json'), index);
 }
 
-if (import.meta.main) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const privateKey = createPrivateKey(process.env.INSPECTOR_DEMO_SIGNING_KEY);
   await publish('signed-packs', privateKey, process.env.INSPECTOR_DEMO_PUBLIC_KEY);
 }

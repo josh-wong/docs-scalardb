@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { createHash, generateKeyPairSync, verify } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -31,4 +32,24 @@ test('the signed index covers only reviewed demo packs and expires after 14 days
     assert.deepEqual(JSON.parse(bytes), expected[i]);
   }
   await assert.rejects(publish(directory, privateKey, trusted), { code: 'EEXIST' });
+});
+
+test('the publisher CLI requires a key and writes a signed index', async t => {
+  const cwd = await mkdtemp(join(tmpdir(), 'inspector-cli-'));
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  const script = join(import.meta.dirname, 'publish.mjs');
+  const run = env => spawnSync(process.execPath, [script], { cwd, env, encoding: 'utf8', timeout: 10000 });
+
+  const missing = run({ INSPECTOR_DEMO_PUBLIC_KEY: trusted });
+  assert.equal(missing.status, 1, 'Publishing without a signing key must fail');
+
+  const signed = run({
+    INSPECTOR_DEMO_PUBLIC_KEY: trusted,
+    INSPECTOR_DEMO_SIGNING_KEY: privateKey.export({ format: 'pem', type: 'pkcs8' }),
+  });
+  assert.equal(signed.status, 0, signed.stderr);
+  const directory = join(cwd, 'signed-packs');
+  const index = await readFile(join(directory, 'index.json'));
+  const signature = await readFile(join(directory, 'signatures', digest(index) + '.sig'));
+  assert.ok(verify(null, index, publicKey, signature));
 });
