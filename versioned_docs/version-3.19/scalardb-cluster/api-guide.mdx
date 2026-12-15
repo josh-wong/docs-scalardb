@@ -2671,7 +2671,9 @@ For details about how to handle exceptions in ScalarDB, see [How to handle excep
 
 ### Execute a global transaction across processes
 
-This subsection shows how the pieces fit together when a global transaction spans two processes.
+This subsection shows how the steps in [Execute global transactions](#execute-global-transactions) fit together when a global transaction spans two processes.
+
+The examples in this subsection focus on how the two processes work together, so the first process does not retry the global transaction. For an example that retries it, see [Microservice Transaction API example](#microservice-transaction-api-example).
 
 The first process begins the global transaction, works on its own branch, passes the transaction ID to the second process, and then commits the transaction:
 
@@ -2701,6 +2703,9 @@ try {
   // The status of the global transaction, whether it was committed or not, is unknown. Check
   // whether it was committed before deciding how to proceed, and do not roll it back blindly.
 } catch (Exception e) {
+  // This example only cleans up after a failure. In your application, also retry the global
+  // transaction if the failure is retryable, as described in "How to handle exceptions."
+
   // End this process's own branch, declaring that its work failed.
   if (branch != null) {
     try {
@@ -2724,34 +2729,49 @@ try {
 The second process begins a branch by using the transaction ID that it received, and executes only CRUD operations. Committing and rolling back stay with the first process:
 
 ```java
-// In a method that declares throws TransactionException (or wider).
 TransactionFactory transactionFactory = TransactionFactory.create("<CONFIGURATION_FILE_PATH>");
 GlobalTransactionManager transactionManager = transactionFactory.getGlobalTransactionManager();
 
-// Begin a branch of the global transaction by using the transaction ID that was received.
-BranchTransaction branch = transactionManager.beginBranch(transactionId);
-
+BranchTransaction branch = null;
 try {
+  // Begin a branch of the global transaction by using the transaction ID that was received.
+  branch = transactionManager.beginBranch(transactionId);
+
   // Execute CRUD operations in the branch, and then end the branch.
   Optional<Result> result = branch.get(...);
   branch.insert(...);
   branch.end(BranchTransaction.Status.SUCCESS);
 } catch (Exception e) {
   // End the branch, declaring that its work failed.
-  try {
-    branch.end(BranchTransaction.Status.FAILURE);
-  } catch (CrudException ex) {
-    // Ending the branch failed. The process that began the global transaction rolls it back, so
-    // you don't need to do anything further. You can simply log the occurrence here.
+  if (branch != null) {
+    try {
+      branch.end(BranchTransaction.Status.FAILURE);
+    } catch (CrudException ex) {
+      // Ending the branch failed. The process that began the global transaction rolls it back, so
+      // you don't need to do anything further. You can simply log the occurrence here.
+    }
   }
 
-  throw e;
+  // Report the failure to the process that began the global transaction, together with whether
+  // the failure is retryable. This example treats `TransactionException`, except for
+  // `UnsatisfiedConditionException`, as retryable, in the same way as the sample code in "How to
+  // handle exceptions." ScalarDB does not pass exceptions between your processes, so how you
+  // report the failure depends on how your processes communicate. For example, in gRPC, you can
+  // report a retryable failure by using the `ABORTED` status code.
+  boolean retryable =
+      e instanceof TransactionException && !(e instanceof UnsatisfiedConditionException);
+  reportFailure(e, retryable);
+  return;
 }
 
 // Return to the caller, which commits or rolls back the global transaction.
 ```
 
-If a CRUD operation in the branch fails, end the branch with `BranchTransaction.Status.FAILURE` and let the exception propagate to the process that began the global transaction so that it can roll the transaction back.
+If a branch fails, follow these rules:
+
+- **The process that runs a branch does not retry the branch.** If the branch fails, end the branch with `BranchTransaction.Status.FAILURE` and report the failure to the process that began the global transaction. After the failure, do not begin a branch of the same global transaction again, even if the failure is retryable; the writes of the failed attempt remain in the global transaction, so retrying the branch could apply them twice. This also applies to retries that your code does not perform itself; do not let a generic retry mechanism, such as the retry policy of an RPC client or a service mesh, or a retry library, send the request that runs a branch again.
+- **Report whether the failure is retryable.** ScalarDB does not pass exceptions between your processes. Report the failure in a form that lets the process that began the global transaction tell a retryable failure, such as a conflict, from other failures, for example, by using an RPC status code. Choose a form that a generic retry mechanism does not retry automatically. For example, in gRPC, report a conflict with `ABORTED`, which tells the caller to retry at a higher level, instead of `UNAVAILABLE`, which retry policies often target.
+- **Only the process that began the global transaction retries it.** That process rolls back the global transaction and retries it from the beginning by beginning a new global transaction, in which every process runs its branch again.
 
 ## How to handle exceptions
 
@@ -2766,6 +2786,8 @@ If you don't handle exceptions properly, you may face anomalies or data inconsis
 ### Exceptions
 
 This section describes each exception that the APIs described in this guide can throw and what the exception indicates.
+
+In the Microservice Transaction API, retrying the transaction means that the process that began the global transaction retries it from the beginning by beginning a new global transaction. A process that only runs a branch does not retry. Instead, it reports the failure to the process that began the global transaction. For details, see [Execute a global transaction across processes](#execute-a-global-transaction-across-processes).
 
 #### `TransactionException` and `TransactionNotFoundException`
 
@@ -2923,7 +2945,7 @@ public class Sample {
     GlobalTransactionManager transactionManager = factory.getGlobalTransactionManager();
 
     int retryCount = 0;
-    TransactionException lastException = null;
+    Exception lastException = null;
 
     while (true) {
       if (retryCount++ > 0) {
@@ -2955,6 +2977,9 @@ public class Sample {
 
         // Commit the global transaction.
         globalTransaction.commit();
+
+        // The global transaction has been committed, so leave the retry loop.
+        return;
       } catch (UnsatisfiedConditionException e) {
         // You need to handle `UnsatisfiedConditionException` only if a mutation operation specifies a condition.
         // This exception indicates the condition for the mutation operation is not met.
@@ -3013,10 +3038,37 @@ public class Sample {
         }
 
         lastException = e;
+      } catch (RetryableFailureInOtherProcessException e) {
+        // `RetryableFailureInOtherProcessException` is not an exception that ScalarDB defines. It
+        // is an exception that your application defines, and `callOtherProcesses()` throws it when
+        // another process reports a retryable failure. In this case, you can retry the global
+        // transaction.
+
+        // End this process's own branch, declaring that its work failed.
+        if (branch != null) {
+          try {
+            branch.end(BranchTransaction.Status.FAILURE);
+          } catch (CrudException ex) {
+            // Ending the branch failed. The global transaction is rolled back below, so you don't
+            // need to do anything further. You can simply log the occurrence here.
+          }
+        }
+
+        if (globalTransaction != null) {
+          try {
+            globalTransaction.rollback();
+          } catch (RollbackException ex) {
+            // Rolling back the global transaction failed. The transaction should eventually recover,
+            // so you don't need to do anything further. You can simply log the occurrence here.
+          }
+        }
+
+        lastException = e;
       } catch (Exception e) {
-        // The call to the other processes can fail with an exception that ScalarDB does not define,
-        // such as an RPC failure. Retrying does not necessarily help in that case, so this sample
-        // code cleans up and propagates the exception instead.
+        // Other failures, such as an RPC failure, or a failure that another process did not report
+        // as retryable. This sample code cleans up and propagates the exception. Alternatively,
+        // because the global transaction is rolled back here, you can retry it from the beginning,
+        // which can help if the failure was transient. If you do so, limit the number of retries.
 
         // End this process's own branch, declaring that its work failed.
         if (branch != null) {
