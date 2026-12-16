@@ -77,8 +77,8 @@ SUPERADMIN is a built-in role that is automatically created when the server star
 You can manage roles by using the following CLI commands:
 
 ```console
-scalardb-analytics-cli role create -n analyst
-scalardb-analytics-cli role delete -n analyst
+scalardb-analytics-cli role create -r analyst
+scalardb-analytics-cli role delete -r analyst
 scalardb-analytics-cli role list
 scalardb-analytics-cli role grant -r analyst -u alice
 scalardb-analytics-cli role revoke -r analyst -u alice
