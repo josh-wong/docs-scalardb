@@ -21,14 +21,21 @@ ScalarDB Analytics は、設定された認証バックエンドに対してユ�
 
 ScalarDB Analytics は、以下の認証バックエンドをサポートしています:
 
-- **Internal:** ユーザー認証情報を ScalarDB Analytics 内で直接管理します。ユーザーは `user register` CLI コマンドを使用して登録され、パスワードは (ハッシュ化されて) ScalarDB Analytics メタデータデータベースに格納されます。これがデフォルトバックエンドです。
-- **ScalarDB Cluster:** 認証情報の検証を外部の ScalarDB Cluster インスタンスに委任します。ユーザーが初回ログインする際、ScalarDB Analytics は対応するユーザーレコードを自動的に作成します (just-in-time プロビジョニング)。このバックエンドでは、ユーザーライフサイクルが ScalarDB Cluster で管理されるため、`user register` および `user unregister` コマンドは使用できません。
+- **Internal:** ユーザー認証情報を ScalarDB Analytics 内で直接管理します。このバックエンドのユーザーは CLI を使用して作成され、パスワードは (ハッシュ化されて) ScalarDB Analytics メタデータデータベースに格納されます。これがデフォルトバックエンドです。
+- **ScalarDB Cluster:** 認証情報の検証を外部の ScalarDB Cluster インスタンスに委任します。ユーザーが初回ログインする際、ScalarDB Analytics は対応するユーザーレコードを自動的に作成します (just-in-time プロビジョニング)。ユーザーとそのパスワードは ScalarDB Cluster で管理されるため、ScalarDB Analytics の CLI では作成も削除もできません。
 
 認証バックエンドは、`scalar.db.analytics.server.auth.password.backend` サーバープロパティを使用して設定できます。詳細については、[設定](#設定)を参照してください。
 
 ### ユーザー
 
 ユーザーは、ScalarDB Analytics で認証を行い、割り当てられた権限に基づいて操作を実行できるエンティティです。ユーザーは、ユーザー名とパスワードで ScalarDB Analytics にログインし、必要な権限を持っている場合に操作を実行できます。
+
+ScalarDB Analytics は、ユーザーと、そのユーザーがログインに使う認証情報を分けて管理します:
+
+- **Analytics ユーザー:** 権限とロールを付与する対象のユーザーです。`user`、`role`、`permission` コマンドの `--user` (`-u`) オプションには、Analytics ユーザーの名前を指定します。
+- **バックエンドユーザー:** 認証バックエンド内のユーザーで、ユーザー名とパスワードを持ちます。ユーザーは、バックエンドユーザーのユーザー名とパスワードでログインします。
+
+ログインするには、Analytics ユーザーがバックエンドユーザーにリンクされている必要があります。バックエンドユーザーがログインすると、ScalarDB Analytics は認証バックエンドでパスワードを検証し、そのバックエンドユーザーにリンクされた Analytics ユーザーとして動作します。1つのバックエンドユーザーにリンクできる Analytics ユーザーは1つだけで、1つの Analytics ユーザーにリンクできるバックエンドユーザーは認証バックエンドごとに1つだけです。Analytics ユーザーとバックエンドユーザーの名前は異なっていてもかまいませんが、同じ名前にすると対応関係がわかりやすくなります。
 
 認証と認可は、2つのタイプのユーザーをサポートしています:
 
@@ -49,14 +56,61 @@ ScalarDB Analytics は、以下の認証バックエンドをサポートして�
 
 ### ユーザー管理
 
-Internal バックエンドを使用する場合は、CLI を使用してユーザーを登録・削除できます:
+ユーザーを管理できるのはスーパーユーザーだけです。Analytics ユーザーと、それらのユーザーとバックエンドユーザーの間のリンクは、`user` コマンドで管理します。Internal バックエンドでは、バックエンドユーザーも `internal-backend` コマンドで管理します。使用するコマンドは認証バックエンドによって異なります。
+
+#### Internal バックエンドでのユーザー管理
+
+Analytics ユーザーと Internal バックエンドのユーザーを作成し、両者を1回の操作でリンクするには、次のコマンドを実行します:
 
 ```console
-scalardb-analytics-cli user register -u alice -p
-scalardb-analytics-cli user unregister -u alice
+scalardb-analytics-cli user create -u alice --backend-user alice -p
 ```
 
-以下のコマンドは、認証バックエンドに関係なく使用できます:
+`-p` オプションを指定すると、バックエンドユーザーのパスワードの入力を求められます。代わりに標準入力からパスワードを読み込むには、`--password-stdin` オプションを使用します。これで、ユーザーはバックエンドユーザー名 `alice` とそのパスワードでログインできます。
+
+2つのユーザーを別々に作成し、後からリンクすることもできます:
+
+```console
+scalardb-analytics-cli internal-backend create -u alice -p
+scalardb-analytics-cli user create -u alice
+scalardb-analytics-cli user link -u alice --backend-user alice
+```
+
+Analytics ユーザーを削除するには、次のコマンドを実行します:
+
+```console
+scalardb-analytics-cli user delete -u alice --cascade
+```
+
+`--cascade` オプションを指定しない場合、Analytics ユーザーがまだバックエンドユーザーにリンクされているか、ロールを割り当てられているか、権限を直接付与されていると、`user delete` コマンドは失敗します。`--cascade` オプションを指定すると、リンク、ロールの割り当て、権限も削除し、リンクされた Internal バックエンドのユーザーも削除します。`-u` の代わりに `-i` オプションを使用して、Analytics ユーザーを ID で指定することもできます。
+
+リンクだけを削除する場合、またはバックエンドユーザーだけを削除する場合は、次のいずれかのコマンドを実行します:
+
+```console
+scalardb-analytics-cli user unlink -u alice --backend-user alice
+scalardb-analytics-cli internal-backend delete -u alice --cascade
+```
+
+バックエンドユーザーがまだ Analytics ユーザーにリンクされている場合、`--cascade` オプションを指定しないと `internal-backend delete` コマンドは失敗します。`--cascade` オプションを指定すると、リンクを削除してからバックエンドユーザーを削除します。どちらの場合も Analytics ユーザーは残りますが、再びバックエンドユーザーにリンクされるまでログインできません。
+
+#### ScalarDB Cluster バックエンドでのユーザー管理
+
+ScalarDB Cluster バックエンドでは、ユーザーの作成とパスワードの設定を ScalarDB Cluster で行います。ScalarDB Cluster のユーザーが初回ログインすると、ScalarDB Analytics は同じ名前の Analytics ユーザーを作成し、その ScalarDB Cluster のユーザーにリンクします。このバックエンドでは、`internal-backend` コマンドと、`user create` コマンドの `--backend-user` オプションは使用できません。
+
+ユーザーの初回ログインより前にロールや権限を付与するには、あらかじめ Analytics ユーザーを作成し、ScalarDB Cluster のユーザーにリンクしておきます。Analytics ユーザーを作成しても初回ログインまでにリンクしていない場合、ScalarDB Analytics は同じ名前の別の Analytics ユーザーを作成するため、事前に付与したロールや権限は適用されません。ユーザーを作成してリンクするには、次のコマンドを実行します:
+
+```console
+scalardb-analytics-cli user create -u alice
+scalardb-analytics-cli user link -u alice --backend-user alice --backend scalardb_cluster
+```
+
+`user link` コマンドと `user unlink` コマンドの `--backend` オプションには、バックエンドユーザーが属する認証バックエンドを指定します。値は `internal` (デフォルト) または `scalardb_cluster` です。ScalarDB Analytics は、指定したユーザーが ScalarDB Cluster に存在するかどうかを確認しないため、名前が ScalarDB Cluster のユーザー名と一致していることを確認してください。
+
+`--cascade` オプションを指定した `user delete` コマンドは、Analytics ユーザー、そのリンク、ロールの割り当て、権限を削除しますが、ScalarDB Cluster のユーザーは削除しません。そのユーザーが再びログインすると、ScalarDB Analytics はロールも権限も持たない新しい Analytics ユーザーを作成します。
+
+#### すべての認証バックエンドで使用できるコマンド
+
+次のコマンドは、Analytics ユーザーの一覧と、リンクされたバックエンドユーザーや割り当てられたロールを含む Analytics ユーザーの詳細を表示します:
 
 ```console
 scalardb-analytics-cli user list
@@ -82,8 +136,8 @@ SUPERADMIN は、サーバーの起動時に自動的に作成される組み込
 以下の CLI コマンドを使用してロールを管理できます:
 
 ```console
-scalardb-analytics-cli role create -n analyst
-scalardb-analytics-cli role delete -n analyst
+scalardb-analytics-cli role create -r analyst
+scalardb-analytics-cli role delete -r analyst
 scalardb-analytics-cli role list
 scalardb-analytics-cli role grant -r analyst -u alice
 scalardb-analytics-cli role revoke -r analyst -u alice
@@ -204,7 +258,7 @@ scalardb-analytics-cli permission list -u alice
 | ネームスペースの一覧表示        | ネームスペースの説明と同様 (結果はフィルタリングされます)                                                                                   |
 | テーブルの説明                  | そのテーブルの `TABLE_READ`、親ネームスペースの `NAMESPACE_READ`、親データソースの `DATA_SOURCE_READ` または `DATA_SOURCE_ADMIN`、または親カタログの `CATALOG_READ` または `CATALOG_ADMIN` |
 | テーブルの一覧表示              | テーブルの説明と同様 (結果はフィルタリングされます)                                                                                         |
-| ユーザーの登録または削除        | SUPERADMIN のみ                                                                                                                         |
+| ユーザーの管理                  | SUPERADMIN のみ                                                                                                                         |
 | ロールの作成、削除、または一覧表示 | SUPERADMIN のみ                                                                                                                         |
 | ロールの付与または取り消し        | SUPERADMIN のみ                                                                                                                         |
 | 権限の付与または取り消し        | 対象カタログの `CATALOG_ADMIN`、または SUPERADMIN                                                                                        |

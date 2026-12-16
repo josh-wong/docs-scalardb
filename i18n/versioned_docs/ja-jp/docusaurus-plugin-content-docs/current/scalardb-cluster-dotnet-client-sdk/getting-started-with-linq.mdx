@@ -407,7 +407,7 @@ await _myDbContext.Statements.RemoveAsync(statement);
 
 ## トランザクションの管理
 
-LINQ クエリと `AddAsync`、`UpdateAsync`、および `RemoveAsync` メソッドは、明示的に開始されたトランザクションなしで実行できます。ただし、1つのトランザクションの一部として複数のクエリとメソッドを実行するには、トランザクションを明示的に開始してコミットする必要があります。`ScalarDbContext` は、通常のトランザクションと、ScalarDB の2フェーズコミットインターフェイスを使用したトランザクションの両方をサポートします。
+LINQ クエリと `AddAsync`、`UpdateAsync`、および `RemoveAsync` メソッドは、明示的に開始されたトランザクションなしで実行できます。ただし、1つのトランザクションの一部として複数のクエリとメソッドを実行するには、トランザクションを明示的に開始してコミットする必要があります。
 
 ### 新しいトランザクションを開始する
 
@@ -425,21 +425,9 @@ await _myDbContext.BeginReadOnlyTransactionAsync();
 
 :::note
 
-読み取り専用トランザクションは、書き込み操作が発行されないことを前提として、読み取り専用モードなしで開始された読み取りトランザクションよりも効率的に処理されます。そのため、読み取り専用トランザクション内で書き込み操作 (`AddAsync`、`UpdateAsync`、または `RemoveAsync`) を実行しようとするとエラーになります。読み取り専用モードは、2フェーズコミットインターフェースを使用したトランザクションではサポートされていません。
+読み取り専用トランザクションは、書き込み操作が発行されないことを前提として、読み取り専用モードなしで開始された読み取りトランザクションよりも効率的に処理されます。そのため、読み取り専用トランザクション内で書き込み操作 (`AddAsync`、`UpdateAsync`、または `RemoveAsync`) を実行しようとするとエラーになります。
 
 :::
-
-### 2フェーズコミットインターフェースで新しいトランザクションを開始する
-
-:::warning 非推奨のお知らせ
-
-2フェーズコミット (2PC) インターフェースは、ScalarDB 3.19 以降、非推奨となり、将来のリリースで削除される予定です。
-
-:::
-
-```c#
-await _myDbContext.BeginTwoPhaseCommitTransactionAsync();
-```
 
 ### 現在アクティブなトランザクションのIDを取得する
 
@@ -447,80 +435,14 @@ await _myDbContext.BeginTwoPhaseCommitTransactionAsync();
 var transactionId = _myDbContext.CurrentTransactionId;
 ```
 
-### 2フェーズコミットインターフェースを使用して既存のトランザクションに参加する
-
-:::warning 非推奨のお知らせ
-
-2フェーズコミット (2PC) インターフェースは、ScalarDB 3.19 以降、非推奨となり、将来のリリースで削除される予定です。
-
-:::
-
-```c#
-await _myDbContext.JoinTwoPhaseCommitTransactionAsync(transactionId);
-```
-
-### 既存のトランザクションを再開する
-
-:::warning 非推奨の通知
-
-`ResumeTransaction` メソッドは ScalarDB 3.19 以降非推奨となり、将来のリリースで削除される予定です。
-
-:::
-
-```c#
-await _myDbContext.ResumeTransaction(transactionId);
-```
-
-### 2フェーズコミットインターフェースを使用して既存のトランザクションを再開する
-
-:::warning 非推奨のお知らせ
-
-2フェーズコミット (2PC) インターフェースは、ScalarDB 3.19 以降、非推奨となり、将来のリリースで削除される予定です。
-
-:::
-
-```c#
-await _myDbContext.ResumeTwoPhaseCommitTransaction(transactionId);
-```
-
-:::note
-
-`ResumeTransaction`/`ResumeTwoPhaseCommitTransaction` メソッドには非同期バージョンがありません。これは、クラスターを照会せずに `ScalarDbContext` 継承オブジェクト内のトランザクションデータを初期化するだけだからです。このため、間違った ID を使用してトランザクションを再開する可能性があります。
-
-:::
-
-### トランザクションをコミットする（通常または2フェーズコミット）
+### トランザクションをコミットする
 
 ```c#
 await _myDbContext.CommitTransactionAsync();
 ```
 
-### トランザクションをロールバックする（通常または2フェーズコミット）
+### トランザクションをロールバックする
 
 ```c#
 await _myDbContext.RollbackTransactionAsync();
-```
-
-### コミット用の2フェーズコミットインターフェースを使用してトランザクションを準備する
-
-:::warning 非推奨のお知らせ
-
-2フェーズコミット (2PC) インターフェースは、ScalarDB 3.19 以降、非推奨となり、将来のリリースで削除される予定です。
-
-:::
-
-```c#
-await _myDbContext.PrepareTransactionAsync();
-```
-
-### コミット前に2フェーズコミットインターフェースでトランザクションを検証する
-
-:::warning 非推奨のお知らせ
-
-2フェーズコミット (2PC) インターフェースは、ScalarDB 3.19 以降、非推奨となり、将来のリリースで削除される予定です。
-
-:::
-
-```c#
-await _myDbContext.ValidateTransactionAsync();
 ```

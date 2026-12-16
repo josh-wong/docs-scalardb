@@ -66,30 +66,18 @@ public class OrderController: ControllerBase
 {
     private readonly IDistributedTransactionManager _manager;
     private readonly ISqlTransactionManager _sqlManager;
-    private readonly ITwoPhaseCommitTransactionManager _twoPhaseManager;
-    private readonly ISqlTwoPhaseCommitTransactionManager _sqlTwoPhaseManager;
     private readonly IDistributedTransactionAdmin _admin;
 
     public OrderController(IDistributedTransactionManager manager,
                            ISqlTransactionManager sqlManager,
-                           ITwoPhaseCommitTransactionManager twoPhaseManager,
-                           ISqlTwoPhaseCommitTransactionManager sqlTwoPhaseManager,
                            IDistributedTransactionAdmin admin)
     {
         _manager = manager;
         _sqlManager = sqlManager;
-        _twoPhaseManager = twoPhaseManager;
-        _sqlTwoPhaseManager = sqlTwoPhaseManager;
         _admin = admin;
     }
 }
 ```
-
-:::warning 非推奨の通知
-
-2フェーズコミット (2PC) インターフェースは ScalarDB 3.19 以降非推奨となり、将来のリリースで削除される予定です。
-
-:::
 
 これらの例は WebApi プロジェクト用ですが、GrpcService プロジェクトでも同様に動作します。
 
@@ -103,9 +91,3 @@ var tran = await distributedTransactionManager.BeginReadOnlyAsync();
 await tran.GetAsync(get);
 await tran.CommitAsync();
 ```
-
-:::note
-
-読み取り専用モードは、2フェーズコミットトランザクションマネージャー (`ITwoPhaseCommitTransactionManager`、`ISqlTwoPhaseCommitTransactionManager`) ではサポートされて*いません*。これらのマネージャーで `BeginReadOnly*` を呼び出すと `NotSupportedException` がスローされます。
-
-:::

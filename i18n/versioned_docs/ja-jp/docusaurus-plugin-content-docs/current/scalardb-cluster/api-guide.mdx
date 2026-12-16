@@ -14,7 +14,7 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
 
 <TranslationBanner />
 
-ScalarDB Cluster Java API は、ScalarDB Core の一部である Administrative API と Transaction API に加えて、Microservice Transaction API などの ScalarDB Cluster に固有の追加 API で構成されています。このガイドでは、どのような種類の API が存在するのか、それらの使用方法、例外の処理方法などの関連トピックについて説明します。
+ScalarDB Cluster Java API は、ScalarDB Core の一部である Administrative API と Standard Transaction API に加えて、Microservice Transaction API などの ScalarDB Cluster に固有の追加 API で構成されています。このガイドでは、どのような種類の API が存在するのか、それらの使用方法、例外の処理方法などの関連トピックについて説明します。
 
 ## Administrative API
 
@@ -445,7 +445,7 @@ Consensus Commit を使用している場合、以前のバージョンから Sc
 
 ### Coordinator テーブルの操作を指定する
 
-Coordinator テーブルは、[Transaction API](#transaction-api) によってトランザクションのステータスを追跡するために使用されます。
+Coordinator テーブルは、[Transaction API](#standard-transaction-api) によってトランザクションのステータスを追跡するために使用されます。
 
 トランザクションマネージャーを使用する場合は、トランザクションを実行するために Coordinator テーブルを作成する必要があります。テーブルの作成に加えて、Coordinator テーブルを切り捨てたり削除したりすることもできます。
 
@@ -952,9 +952,11 @@ admin.revokeRoleFromUser("user1", "analyst");
 
 これらの API からの失敗の処理の詳細については、[認証と認可の例外](#認証と認可の例外)を参照してください。
 
-## Transaction API
+## Standard Transaction API
 
-このセクションでは、ScalarDB の Transaction API を使用してトランザクション操作を実行する方法について説明します。
+このセクションでは、ScalarDB の Standard Transaction API を使用してトランザクション操作を実行する方法について説明します。
+
+Standard Transaction API では、`begin()` メソッドまたは `start()` メソッドが返すトランザクションオブジェクトを介してトランザクションを実行し、そのトランザクションを別のプロセスやサービスから続けることはできません。Standard Transaction API は、Community エディションを含むすべてのエディションで使用できます。複数のプロセスにまたがるトランザクションを実行するには、[Microservice Transaction API](#microservice-transaction-api) を使用してください。
 
 ### `DistributedTransactionManager` インスタンスを取得する
 
@@ -1113,60 +1115,6 @@ DistributedTransaction transaction = transactionManager.startReadOnly("<TRANSACT
 ```
 
 利用可能な属性の一覧については、[オペレーション属性](#オペレーション属性)を参照してください。
-
-#### トランザクションに参加する
-
-:::warning 非推奨の通知
-
-`join()` メソッドは ScalarDB 3.19 以降非推奨となり、将来のリリースで削除される予定です。
-
-:::
-
-トランザクションに参加することは、トランザクションが複数のクライアントリクエストにまたがるステートフルアプリケーション向けです。このようなシナリオでは、アプリケーションは最初のクライアントリクエスト中にトランザクションを開始できます。その後、後続のクライアントリクエストで、アプリケーションは `join()` メソッドを使用して進行中のトランザクションに参加できます。
-
-次のようにトランザクション ID を指定すると、すでに開始されている進行中のトランザクションに参加できます。
-
-```java
-// Join a transaction.
-DistributedTransaction transaction = transactionManager.join("<TRANSACTION_ID>");
-```
-
-:::note
-
-`getId()` を使用してトランザクション ID を取得するには、次のように指定します。
-
-```java
-tx.getId();
-```
-
-:::
-
-#### トランザクションを再開する
-
-:::warning 非推奨の通知
-
-`resume()` メソッドは ScalarDB 3.19 以降非推奨となり、将来のリリースで削除される予定です。
-
-:::
-
-トランザクションの再開は、トランザクションが複数のクライアントリクエストにまたがるステートフルアプリケーション向けです。このようなシナリオでは、アプリケーションは最初のクライアントリクエスト中にトランザクションを開始できます。その後、後続のクライアントリクエストで、アプリケーションは `resume()` メソッドを使用して進行中のトランザクションを再開できます。
-
-次のようにトランザクション ID を指定すると、すでに開始した進行中のトランザクションを再開できます。
-
-```java
-// Resume a transaction.
-DistributedTransaction transaction = transactionManager.resume("<TRANSACTION_ID>");
-```
-
-:::note
-
-`getId()` を使用してトランザクション ID を取得するには、次のように指定します。
-
-```java
-tx.getId();
-```
-
-:::
 
 #### CRUD 操作を実装する
 
@@ -2116,6 +2064,8 @@ transaction.rollback();
 transaction.abort();
 ```
 
+コミットは、例外をスローした場合も含め、その結果にかかわらずトランザクションを終了します。失敗したコミットの後にロールバックする必要はなく、コミットの後に `rollback()` または `abort()` を呼び出しても何も起こりません。
+
 ScalarDB で例外を処理する方法の詳細については、[例外の処理方法](#例外の処理方法)を参照してください。
 
 ### トランザクションを開始せずにトランザクションを実行する
@@ -2670,6 +2620,8 @@ globalTransaction.rollback();
 globalTransaction.abort();
 ```
 
+コミットは、例外をスローした場合も含め、その結果にかかわらずグローバルトランザクションを終了します。失敗したコミットの後にロールバックする必要はなく、コミットの後に `rollback()` または `abort()` を呼び出しても何も起こりません。
+
 ScalarDB での例外の処理方法の詳細については、[例外の処理方法](#例外の処理方法)を参照してください。
 
 ### 複数のプロセスにまたがるグローバルトランザクションの実行
@@ -2704,7 +2656,7 @@ try {
   globalTransaction.commit();
 } catch (UnknownTransactionStatusException e) {
   // The status of the global transaction, whether it was committed or not, is unknown. Check
-  // whether it was committed before deciding how to proceed, and do not roll it back blindly.
+  // whether it was committed before deciding how to proceed, and do not retry it blindly.
 } catch (Exception e) {
   // This example only cleans up after a failure. In your application, also retry the global
   // transaction if the failure is retryable, as described in "How to handle exceptions."
@@ -2834,14 +2786,14 @@ CRUD 操作の API (`get()`、`scan()`、`put()`、`delete()`、および `mutat
 
 #### 認証と認可の例外
 
-認証と認可が有効になっている場合、現在のユーザーが認証されていないか、必要な権限を持っていないために操作が失敗することがあります。Administrative API、Transaction API、および Microservice Transaction API はすべて、次の4つの共通のメソッドを通じてこのような失敗を報告します:
+認証と認可が有効になっている場合、現在のユーザーが認証されていないか、必要な権限を持っていないために操作が失敗することがあります。Administrative API、Standard Transaction API、および Microservice Transaction API はすべて、次の4つの共通のメソッドを通じてこのような失敗を報告します:
 
 - `isAuthenticationError()` は、現在のユーザーが認証されていない場合に `true` を返します。
 - `isAuthorizationError()` は、現在のユーザーが必要な権限を持っていない場合に `true` を返します。
 - `isSuperuserRequired()` は、操作にスーパーユーザー権限が必要な場合に `true` を返します。
 - `getRequiredPrivilege()` は、権限不足が原因で失敗した場合に、その操作に必要な権限を返します。
 
-Administrative API では、これらのメソッドは `ExecutionException` にあります。Transaction API と Microservice Transaction API では、`TransactionException` およびそのサブクラスにあります。たとえば、現在のユーザーがテーブルに対する `READ` 権限を持っていない場合、`get()` は `CrudException` をスローし、この例外に対して `isAuthorizationError()` は `true` を返します。
+Administrative API では、これらのメソッドは `ExecutionException` にあります。Standard Transaction API と Microservice Transaction API では、`TransactionException` およびそのサブクラスにあります。たとえば、現在のユーザーがテーブルに対する `READ` 権限を持っていない場合、`get()` は `CrudException` をスローし、この例外に対して `isAuthorizationError()` は `true` を返します。
 
 認証と認可のステータスコードの詳細については、[認証および認可エラーコード](./scalardb-auth-status-codes.mdx)を参照してください。
 
@@ -2855,7 +2807,7 @@ Administrative API では、これらのメソッドは `ExecutionException` に
 
 :::
 
-#### Transaction API の例
+#### Standard Transaction API の例
 
 次のサンプルコードは、例外を処理する方法を示しています。
 
@@ -2936,6 +2888,8 @@ public class Sample {
   }
 }
 ```
+
+[トランザクションをロールバックまたはアボートする](#トランザクションをロールバックまたはアボートする)で説明したように、コミットの後に `rollback()` を呼び出しても何も起こりません。そのため、この例では、例外がコミットからスローされたかどうかを確認せずに、`UnknownTransactionStatusException` 以外のすべての `TransactionException` で `rollback()` を呼び出しています。
 
 #### Microservice Transaction API の例
 
@@ -3098,6 +3052,8 @@ public class Sample {
   }
 }
 ```
+
+[グローバルトランザクションのロールバックまたはアボート](#グローバルトランザクションのロールバックまたはアボート)で説明したように、コミットの後に `rollback()` を呼び出しても何も起こりません。そのため、この例では、例外がコミットからスローされたかどうかを確認せずに、`UnknownTransactionStatusException` 以外のすべての例外で `rollback()` を呼び出しています。
 
 :::note
 
