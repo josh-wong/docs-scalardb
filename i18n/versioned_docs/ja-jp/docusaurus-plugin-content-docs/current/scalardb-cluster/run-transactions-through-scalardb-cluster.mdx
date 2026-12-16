@@ -15,7 +15,7 @@ import WarningLicenseKeyContact from '../components/_warning-license-key-contact
 
 <TranslationBanner />
 
-このガイドでは、ScalarDB プロパティファイルを設定し、ScalarDB Cluster を使用して1フェーズまたは2フェーズのコミットインターフェースを介してトランザクションを実行するためのスキーマを作成する方法について説明します。
+このガイドでは、ScalarDB プロパティファイルを設定し、ScalarDB Cluster を使用してトランザクションを実行するためのスキーマを作成する方法について説明します。
 
 <WarningLicenseKeyContact product="ScalarDB Cluster" />
 
@@ -91,39 +91,32 @@ ScalarDB Cluster Data Loader は、ScalarDB Cluster でデータのインポー�
 
 ## トランザクションを実行する
 
-1フェーズまたは2フェーズのコミットインターフェースを使用してトランザクションを実行できます。トランザクションを実行する方法を選択してください。
+Standard Transaction API または Microservice Transaction API を使用してトランザクションを実行できます。Microservice Transaction API では、グローバルトランザクションがマイクロサービスなどの複数のプロセスにまたがります。トランザクションを実行する方法を選択してください。
 
 <Tabs groupId="interfaces" queryString>
   <TabItem value="Java" label="Java" default>
-    <h3>1フェーズコミットインターフェース</h3>
+    <h3>Standard Transaction API</h3>
 
-    1フェーズコミットインターフェースを使用してトランザクションを実行する方法の詳細については、[ScalarDB Java API ガイド](../api-guide.mdx#transaction-api)を参照してください。
+    Standard Transaction API を使用してトランザクションを実行する方法の詳細については、[ScalarDB Cluster Java API ガイド](api-guide.mdx#standard-transaction-api)を参照してください。
 
 :::note
 
-1フェーズコミットインターフェースを使用してトランザクションを実行するには、次のサンプルチュートリアルを参照してください。
+Standard Transaction API を使用してトランザクションを実行するには、次のサンプルチュートリアルを参照してください。
 
 - [マルチストレージトランザクションをサポートするサンプルアプリケーションを作成する](../scalardb-samples/multi-storage-transaction-sample/README.mdx)
 - [マルチストレージトランザクションを備えた Spring Data JDBC for ScalarDB のサンプルアプリケーション](../scalardb-samples/spring-data-multi-storage-transaction-sample/README.mdx)
 
 :::
 
-    <h3>2フェーズコミットインターフェース</h3>
+    <h3>Microservice Transaction API</h3>
 
-:::warning 非推奨のお知らせ
-
-2フェーズコミット (2PC) インターフェースは、ScalarDB 3.19 以降、非推奨となり、将来のリリースで削除される予定です。
-
-:::
-
-    2フェーズコミットインターフェースを使用してトランザクションを実行する方法の詳細については、[2フェーズコミットインターフェースを使用したトランザクション](../two-phase-commit-transactions.mdx)を参照してください。
+    Microservice Transaction API を使用してトランザクションを実行する方法の詳細については、[ScalarDB Cluster Java API ガイド](api-guide.mdx#microservice-transaction-api)を参照してください。
 
 :::note
 
-2フェーズコミットインターフェースを使用してトランザクションを実行するには、次のサンプルチュートリアルを参照してください。
+Microservice Transaction API を使用してトランザクションを実行するには、次のサンプルチュートリアルを参照してください。
 
-- [マイクロサービストランザクションをサポートするサンプルアプリケーションを作成する](../scalardb-samples/microservice-transaction-sample/README.mdx)
-- [マイクロサービストランザクションを使用した Spring Data JDBC for ScalarDB のサンプルアプリケーション](../scalardb-samples/spring-data-microservice-transaction-sample/README.mdx)
+- [Microservice Transaction API を使用してマイクロサービストランザクションをサポートするアプリケーションを作成する](../scalardb-samples/microservice-transaction-sample-with-cluster/README.mdx)
 
 :::
 
@@ -134,18 +127,12 @@ ScalarDB Cluster Data Loader は、ScalarDB Cluster でデータのインポー�
     - [ScalarDB Cluster gRPC API ガイド](scalardb-cluster-grpc-api-guide.mdx)
   </TabItem>
   <TabItem value="NET" label=".NET">
-    <h3>1フェーズコミットインターフェース</h3>
+    <h3>Standard Transaction API</h3>
 
-    1フェーズコミットインターフェースを使用してトランザクションを実行する方法の詳細については、[ScalarDB Cluster .NET Client SDK での分散トランザクションをはじめよう](../scalardb-cluster-dotnet-client-sdk/getting-started-with-distributed-transactions.mdx)を参照してください。
+    Standard Transaction API を使用してトランザクションを実行する方法の詳細については、[ScalarDB Cluster .NET Client SDK での分散トランザクションをはじめよう](../scalardb-cluster-dotnet-client-sdk/getting-started-with-distributed-transactions.mdx)を参照してください。
 
-    <h3>2フェーズコミットインターフェース</h3>
+    <h3>Microservice Transaction API</h3>
 
-:::warning 非推奨のお知らせ
-
-2フェーズコミット (2PC) インターフェースは、ScalarDB 3.19 以降、非推奨となり、将来のリリースで削除される予定です。
-
-:::
-
-    2フェーズコミットインターフェースを使用してトランザクションを実行する方法の詳細については、[ScalarDB Cluster .NET Client SDK の2フェーズコミットインターフェースを使用した分散トランザクションをはじめよう](../scalardb-cluster-dotnet-client-sdk/getting-started-with-two-phase-commit-transactions.mdx)を参照してください。
+    ScalarDB Cluster .NET Client SDK は、Microservice Transaction API をサポートしていません。ScalarDB Cluster .NET Client SDK での Microservice Transaction API は、将来のリリースでサポートする予定です。詳細については、[制限事項](deployment-patterns-for-microservices.mdx#制限事項)を参照してください。
   </TabItem>
 </Tabs>

@@ -14,7 +14,7 @@ import WarningLicenseKeyContact from '../components/_warning-license-key-contact
 
 <TranslationBanner />
 
-このガイドでは、ScalarDB プロパティファイルを設定する方法と、ScalarDB Cluster SQL を使用して1フェーズまたは2フェーズのコミットインターフェイスを介してトランザクションを実行するためのスキーマを作成する方法について説明します。
+このガイドでは、ScalarDB プロパティファイルを設定する方法と、ScalarDB Cluster SQL を使用してトランザクションを実行するためのスキーマを作成する方法について説明します。
 
 <WarningLicenseKeyContact product="ScalarDB Cluster" />
 
@@ -90,30 +90,26 @@ ScalarDB Cluster Data Loader は、ScalarDB Cluster でデータのインポー�
 
 ## トランザクションを実行する
 
-1フェーズまたは2フェーズのコミットインターフェースを使用してトランザクションを実行できます。トランザクションを実行する方法を選択します。
+Transaction モードまたは Global Transaction モードでトランザクションを実行できます。Transaction モードでは、トランザクションは1つのプロセス内で実行されます。Global Transaction モードでは、グローバルトランザクションがマイクロサービスなどの複数のプロセスにまたがります。トランザクションを実行する方法を選択します。
 
 <Tabs groupId="databases" queryString>
   <TabItem value="JDBC" label="JDBC" default>
-    <h3>1フェーズコミットインターフェース</h3>
+    <h3>Transaction モード</h3>
 
-    1フェーズコミットインターフェースを使用してトランザクションを実行する方法の詳細については、[ScalarDB SQL JDBC ガイド](../scalardb-sql/jdbc-guide.mdx)を参照してください。
+    Transaction モードでトランザクションを実行する方法の詳細については、[ScalarDB SQL JDBC ガイド](../scalardb-sql/jdbc-guide.mdx)を参照してください。
 
-:::note
+    <h3>Global Transaction モード</h3>
 
-JDBC における 2PC インターフェースのサポートは ScalarDB 3.19 以降、非推奨となり、将来のリリースで削除される予定です。したがって、追加のドキュメントは予定されていません。
-
-:::
+    Global Transaction モードでトランザクションを実行する方法の詳細については、[Global Transaction モードの使用](../scalardb-sql/jdbc-guide.mdx#global-transaction-モードの使用)を参照してください。
   </TabItem>
   <TabItem value="Java" label="Java">
-    <h3>1フェーズコミットインターフェース</h3>
+    <h3>Transaction モード</h3>
 
-    1フェーズコミットインターフェースを使用してトランザクションを実行する方法の詳細については、[ScalarDB SQL API ガイド](../scalardb-sql/sql-api-guide.mdx)を参照してください。
+    Transaction モードでトランザクションを実行する方法の詳細については、[トランザクションの実行](../scalardb-sql/sql-api-guide.mdx#トランザクションの実行)を参照してください。
 
-:::note
+    <h3>Global Transaction モード</h3>
 
-Java における 2PC インターフェースのサポートは ScalarDB 3.19 以降、非推奨となり、将来のリリースで削除される予定です。したがって、追加のドキュメントは予定されていません。
-
-:::
+    Global Transaction モードでトランザクションを実行する方法の詳細については、[Global Transaction モード](../scalardb-sql/sql-api-guide.mdx#global-transaction-モード)を参照してください。
 
     <h3>詳細</h3>
 
@@ -122,25 +118,21 @@ Java における 2PC インターフェースのサポートは ScalarDB 3.19 �
     - [ScalarDB Cluster SQL gRPC API ガイド](scalardb-cluster-sql-grpc-api-guide.mdx)
   </TabItem>
   <TabItem value="NET_LINQ" label=".NET (LINQ)">
-    <h3>1フェーズまたは2フェーズコミットインターフェイス</h3>
+    <h3>Transaction モード</h3>
 
-:::warning 非推奨のお知らせ
+    トランザクションを実行する方法の詳細については、[ScalarDB Cluster .NET Client SDK での LINQ をはじめよう](../scalardb-cluster-dotnet-client-sdk/getting-started-with-linq.mdx#トランザクションの管理)を参照してください。
 
-2フェーズコミット (2PC) インターフェースは、ScalarDB 3.19 以降、非推奨となり、将来のリリースで削除される予定です。
+    <h3>Global Transaction モード</h3>
 
-:::
-
-    1フェーズまたは2フェーズコミットインターフェイスを使用してトランザクションを実行する方法の詳細については、[ScalarDB Cluster .NET Client SDK での LINQ をはじめよう](../scalardb-cluster-dotnet-client-sdk/getting-started-with-linq.mdx#トランザクションの管理)を参照してください。
+    ScalarDB Cluster .NET Client SDK は、Microservice Transaction API を使用する Global Transaction モードをサポートしていません。ScalarDB Cluster .NET Client SDK での Microservice Transaction API は、将来のリリースでサポートする予定です。詳細については、[制限事項](deployment-patterns-for-microservices.mdx#制限事項)を参照してください。
   </TabItem>
   <TabItem value="NET_SQL" label=".NET (SQL)">
-    <h3>1フェーズコミットインターフェース</h3>
+    <h3>Transaction モード</h3>
 
-    1フェーズコミットインターフェイスを使用してトランザクションを実行する方法の詳細については、[ScalarDB Cluster .NET Client SDK での分散 SQL トランザクションをはじめよう](../scalardb-cluster-dotnet-client-sdk/getting-started-with-distributed-sql-transactions.mdx)を参照してください。
+    トランザクションを実行する方法の詳細については、[ScalarDB Cluster .NET Client SDK での分散 SQL トランザクションをはじめよう](../scalardb-cluster-dotnet-client-sdk/getting-started-with-distributed-sql-transactions.mdx)を参照してください。
 
-:::note
+    <h3>Global Transaction モード</h3>
 
-.NET (SQL) における 2PC インターフェースのサポートは ScalarDB 3.19 以降、非推奨となり、将来のリリースで削除される予定です。したがって、追加のドキュメントは予定されていません。
-
-:::
+    ScalarDB Cluster .NET Client SDK は、Microservice Transaction API を使用する Global Transaction モードをサポートしていません。ScalarDB Cluster .NET Client SDK での Microservice Transaction API は、将来のリリースでサポートする予定です。詳細については、[制限事項](deployment-patterns-for-microservices.mdx#制限事項)を参照してください。
   </TabItem>
 </Tabs>

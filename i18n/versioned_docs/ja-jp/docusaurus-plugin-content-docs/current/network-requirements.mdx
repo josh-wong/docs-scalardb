@@ -166,12 +166,12 @@ OpenTelemetry を使用してメトリクスとトレースをエクスポート
 
 以下のプロパティを設定することで、これらのデフォルトポートを変更できます:
 
-- `scalar.db.cluster.transaction_coordinator.port`: Transaction API (デフォルト: `60055`)
+- `scalar.db.cluster.transaction_coordinator.port`: Microservice Transaction API (デフォルト: `60055`)
 - `scalar.db.cluster.transaction_coordinator.prometheus_exporter_port`: メトリクス (デフォルト: `9080`)
 
 Transaction Coordinator ノードは、クライアントが使用するのと同じポート (`scalar.db.cluster.transaction_coordinator.port` で指定) を使って互いに通信します。そのため、このポートを Transaction Coordinator ノード間の通信のみに制限することはできません。
 
-`scalar.db.cluster.transaction_coordinator.admin.port` を設定して管理者サービス (`pause`、`unpause`、`checkPaused`) を専用ポートで実行する場合、そのポートにもアクセスできる必要があります。この場合、管理者サービスのみがそのポートで実行され、`scalar.db.cluster.transaction_coordinator.port` は Transaction API のために引き続きアクセス可能である必要があります。
+`scalar.db.cluster.transaction_coordinator.admin.port` を設定して管理者サービス (`pause`、`unpause`、`checkPaused`) を専用ポートで実行する場合、そのポートにもアクセスできる必要があります。この場合、管理者サービスのみがそのポートで実行され、`scalar.db.cluster.transaction_coordinator.port` は Microservice Transaction API のために引き続きアクセス可能である必要があります。
 
 :::
 

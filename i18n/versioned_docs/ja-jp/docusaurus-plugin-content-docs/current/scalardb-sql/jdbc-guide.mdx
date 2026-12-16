@@ -81,6 +81,8 @@ jdbc:scalardb:/path/to/database.properties?scalar.db.metadata.cache_expiration_t
 | scalar.db.sql.jdbc.default_read_only                                | 接続のデフォルトの読み取り専用状態。                    | false    |
 | scalar.db.sql.jdbc.sql_session_factory_cache.expiration_time_millis | SQL セッションファクトリのキャッシュの有効期限 (ミリ秒)。 | 10000    |
 
+Global Transaction モードでは、`scalar.db.sql.jdbc.default_auto_commit` と `scalar.db.sql.jdbc.default_read_only` は無視されます。詳細については、[Global Transaction モードでの接続の動作](#global-transaction-モードでの接続の動作)を参照してください。
+
 ## ScalarDB と JDBC 間のデータ型マッピング
 
 ScalarDB は JDBC で定義されているすべてのデータ型をサポートしているわけではないため、以下では ScalarDB と JDBC 間のデータ型マッピングについて説明します。
@@ -239,6 +241,8 @@ try (PreparedStatement preparedStatement =
 
 ## SQLException の処理
 
+このセクションでは、Transaction モードでの例外処理について説明します。Global Transaction モードについては、[Global Transaction モードの使用](#global-transaction-モードの使用)を参照してください。
+
 例外処理は基本的に ScalarDB SQL API と同じです。
 
 ```java
@@ -273,7 +277,119 @@ try {
 }
 ```
 
-例外処理の詳細については、[ScalarDB SQL API ガイド](sql-api-guide.mdx)も参照してください。
+例外処理の詳細については、ScalarDB SQL API ガイドの[Transaction モードでの例外の処理](sql-api-guide.mdx#transaction-モードでの例外の処理)を参照してください。
+
+## Global Transaction モードの使用
+
+ScalarDB JDBC は Global Transaction モードをサポートしています。このモードでは、グローバルトランザクションがマイクロサービスなどの複数のプロセスにまたがり、各プロセスはグローバルトランザクションの自分のブランチでステートメントを実行します。このセクションでは、Global Transaction モードでの ScalarDB JDBC 固有の動作について説明します。概念、アプリケーションが従う必要があるルール、およびグローバルトランザクションを再試行する例については、ScalarDB SQL API ガイドの[Global Transaction モード](sql-api-guide.mdx#global-transaction-モード)を参照してください。
+
+### Global Transaction モードのデータソースの設定
+
+Global Transaction モードを使用するには、[`scalar.db.sql.default_transaction_mode`](../scalardb-cluster/scalardb-cluster-configurations.mdx#sqldefault_transaction_mode) を `GLOBAL_TRANSACTION` に設定します。アプリケーションが Transaction モードと Global Transaction モードの両方を使用する場合は、モードごとに1つのデータソースを使用し、`SET MODE` コマンドで接続のモードを切り替えないでください。コネクションプールは、接続が返却されたときに接続のモードを元に戻しません。それでも `SET MODE GLOBAL_TRANSACTION` を実行して接続のモードを切り替える場合は、先に `setAutoCommit(false)` を呼び出してください。自動コミットモードでは、このコマンドは拒否されるためです。
+
+Global Transaction モードのデータソースでは、接続が返却されたときに接続をロールバックするようにコネクションプールを設定します:
+
+- **HikariCP:** `autoCommit` を `false` に設定します。
+- **DBCP2:** `autoCommitOnReturn` を `false` に、`rollbackOnReturn` を `true` に設定します。
+- **Tomcat JDBC:** `defaultAutoCommit` を `false` に、`rollbackOnReturn` を `true` に設定します。
+
+Global Transaction モードの接続は `setAutoCommit(true)` を拒否します。これらの設定がないと、コネクションプールが接続の準備時や返却時に自動コミットを有効にしようとして失敗することがあります。
+
+### Global Transaction モードでの接続の動作
+
+Global Transaction モードの接続は、次のように動作します:
+
+- **コミットモード:** 接続は常に手動コミットモードです。`getAutoCommit()` は `false` を返し、`setAutoCommit(true)` は拒否され、`scalar.db.sql.jdbc.default_auto_commit` プロパティは無視されます。ただし、トランザクションは暗黙的には開始されません。接続が `BEGIN BRANCH` コマンドを実行して開始したブランチを保持していない限り、DML ステートメントは拒否されます。
+- **読み取り専用モード:** `setReadOnly()` は効果がなく、`scalar.db.sql.jdbc.default_read_only` プロパティは無視されます。読み取り専用のグローバルトランザクションを開始するには、`BEGIN READ ONLY` コマンドを実行します。
+- **コミットとロールバック:** `Connection.commit()` と `Connection.rollback()` は、`COMMIT` コマンドと `ROLLBACK` コマンドと同じように動作します。詳細については、[COMMIT](grammar.mdx#commit) と [ROLLBACK](grammar.mdx#rollback) を参照してください。
+- **接続の存続期間:** `Connection.close()` は、`Connection.rollback()` と同じように、接続が保持しているものをロールバックします。`BEGIN` からグローバルトランザクションをコミットするまで、他のプロセスを呼び出している間も含めて、同じ接続を使用してください。コミットする前に接続をコネクションプールに返却すると、プールはグローバルトランザクションをロールバックします。その後、別の接続の `commit()` を呼び出しても、何も起こらず、例外もスローされないため、グローバルトランザクションがロールバックされたことは通知されません。
+
+### 複数のプロセスにまたがるグローバルトランザクションの実行
+
+グローバルトランザクションを開始するプロセスは、`BEGIN` コマンドを実行し、その結果の `transactionId` 列からトランザクション ID を取得します。このコマンドは `executeQuery()` を使用して実行してください。`executeUpdate()` は結果を返さずに `0` を返すため、トランザクション ID を取得できません。その後、このプロセスはトランザクション ID を指定せずに `BEGIN BRANCH` コマンドを実行して、自分のブランチを開始します:
+
+```java
+try (Statement statement = connection.createStatement()) {
+  // Begin a global transaction, and get its ID.
+  String transactionId;
+  try (ResultSet resultSet = statement.executeQuery("BEGIN")) {
+    resultSet.next();
+    transactionId = resultSet.getString("transactionId");
+  }
+
+  try {
+    // Begin this process's own branch, execute DML statements in the branch, and then end the
+    // branch.
+    statement.execute("BEGIN BRANCH");
+    statement.executeUpdate("...");
+    statement.execute("END BRANCH");
+
+    // Pass the transaction ID to the other processes, for example, in RPC calls, and wait until
+    // their branches have executed their statements and have been ended.
+    callOtherProcesses(transactionId);
+
+    // Commit the global transaction as a whole.
+    connection.commit();
+  } catch (Exception e) {
+    // This example only cleans up after a failure. In your application, also retry the global
+    // transaction if the failure is retryable, as described in "Handle SQLException in Global
+    // Transaction mode."
+
+    // If the error code is 301, the status of the global transaction, whether it was committed or
+    // not, is unknown. Check whether it was committed before deciding how to proceed.
+
+    // End this process's own branch, declaring that its work failed, and roll back the global
+    // transaction. If the failure happened when committing, the global transaction has already
+    // ended, and this does nothing.
+    connection.rollback();
+    throw e;
+  }
+}
+```
+
+グローバルトランザクションに参加するプロセスは、受信したトランザクション ID を指定して `BEGIN BRANCH` コマンドを実行し、ブランチを開始します。`PreparedStatement` では、`BEGIN BRANCH ?` にトランザクション ID をバインドできます。このプロセスはブランチで DML ステートメントのみを実行します。グローバルトランザクションのコミットとロールバックは、それを開始したプロセスに委ねられます:
+
+```java
+try (PreparedStatement beginBranch = connection.prepareStatement("BEGIN BRANCH ?");
+    Statement statement = connection.createStatement()) {
+  // Begin a branch of the global transaction by using the transaction ID that was received.
+  beginBranch.setString(1, transactionId);
+  beginBranch.execute();
+
+  // Execute DML statements in the branch, and then end the branch.
+  statement.executeUpdate("...");
+  statement.execute("END BRANCH");
+} catch (SQLException e) {
+  // End the branch, declaring that its work failed. This does not discard the writes of the
+  // branch. They are discarded when the process that began the global transaction rolls it back.
+  connection.rollback();
+
+  // Report the failure to the process that began the global transaction as a retryable failure.
+  // This example treats every `SQLException` as retryable, in the same way as the example in
+  // "Handle SQLException." This process does not commit, so it does not receive the error code
+  // 301, which that example does not retry. ScalarDB does not pass exceptions between your
+  // processes, so how you report the failure depends on how your processes communicate. For
+  // example, in gRPC, you can report a retryable failure by using the `ABORTED` status code.
+  reportRetryableFailure(e);
+  return;
+}
+
+// Return to the caller, which commits or rolls back the global transaction.
+```
+
+ScalarDB SQL API ガイドの[複数のプロセスにまたがるグローバルトランザクションの実行](sql-api-guide.mdx#複数のプロセスにまたがるグローバルトランザクションの実行)にあるルールに従ってください。たとえば、ブランチが失敗した後は、その失敗が再試行できるものであっても、同じグローバルトランザクションのブランチを再度開始しないでください。
+
+### Global Transaction モードでの SQLException の処理
+
+Global Transaction モードでは、ScalarDB JDBC は Transaction モードと同じエラーコードで失敗を報告します。グローバルトランザクションを再試行するかどうかを決めるときは、次のエラーコードが重要です:
+
+- **`401`:** トランザクションの競合が発生しました。グローバルトランザクションを最初から再試行できます。
+- **`9909`:** グローバルトランザクションが見つかりませんでした。たとえば、ブランチの開始時に、グローバルトランザクションがすでにロールバックされていた場合です。グローバルトランザクションを最初から再試行できます。
+- **`301`:** グローバルトランザクションのステータス (コミットされたかどうか) が不明です。このエラーコードを返すのは、グローバルトランザクションのコミットだけです。グローバルトランザクションを再試行するかどうかを決める前に、それがコミットされたかどうかを確認してください。
+
+グローバルトランザクションを再試行するのは、それを開始したプロセスだけです。そのプロセスは、[SQLException の処理](#sqlexception-の処理)の例と同じように、エラーコードによって再試行するかどうかを決めることができます。ブランチを実行するプロセスは、[複数のプロセスにまたがるグローバルトランザクションの実行](#複数のプロセスにまたがるグローバルトランザクションの実行)の例のように、接続をロールバックして失敗を報告します。再試行のループの例については、ScalarDB SQL API ガイドの[Global Transaction モードでの例外の処理](sql-api-guide.mdx#global-transaction-モードでの例外の処理)を参照してください。
+
+`executeBatch()` は、失敗を `BatchUpdateException` として報告します。`BatchUpdateException` のエラーコードは、元の失敗のエラーコードと同じです。そのため、例外のクラスではなく、エラーコードを確認してください。
 
 ## 参考文献
 

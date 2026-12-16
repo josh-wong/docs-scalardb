@@ -301,12 +301,35 @@ BranchTransaction branch = transactionManager.beginBranch(globalTransaction.getI
 
 #### SQL インターフェースを使用したトランザクションの場合
 
-`SqlSession` の `begin()` または `beginReadOnly()` メソッドに属性を渡すか、`BEGIN` または `START TRANSACTION` ステートメントの `WITH` 句でキーを指定します。トランザクション内のすべてのステートメントは、指定されたユーザーとして認証されます。
+`SqlSession` の `begin()` または `beginReadOnly()` メソッドに属性を渡すか、`BEGIN` または `START TRANSACTION` ステートメントの `WITH` 句でキーを指定します。[Transaction モード](../scalardb-sql/sql-api-guide.mdx#トランザクションの実行)では、トランザクション内のすべてのステートメントは、指定されたユーザーとして認証されます。
 
 ```sql
 BEGIN WITH 'auth-type' = 'userpass'
   AND 'auth-userpass-username' = 'user1'
   AND 'auth-userpass-password' = 'password1';
+```
+
+#### SQL インターフェースを使用したグローバルトランザクションの場合
+
+[Global Transaction モード](../scalardb-sql/sql-api-guide.mdx#global-transaction-モード)では、Transaction モードでのトランザクションの場合と同じように、`SqlSession` の `begin()` または `beginReadOnly()` メソッドに属性を渡すか、`BEGIN` または `START TRANSACTION` ステートメントの `WITH` 句でキーを指定します。指定したクレデンシャルは、グローバルトランザクションの開始、コミット、およびロールバックに使用されます。同じセッションが開始するブランチ内のステートメントにも使用されます。そのブランチは、グローバルトランザクションの開始時の属性を引き継ぐためです。そのブランチで別のクレデンシャルを使用するには、ブランチの開始時に auth 属性をすべて指定してください。引き継いだ属性は、キーごとに上書きされるためです。
+
+別のセッションがトランザクション ID を指定して開始するブランチは、それらのクレデンシャルを引き継ぎません。そのようなブランチのクレデンシャルを指定するには、`SqlSession` の `beginBranch()` メソッドに属性を渡すか、`BEGIN BRANCH` ステートメントの `WITH` 句でキーを指定します。指定したクレデンシャルは、そのブランチ内のステートメントに使用されます。指定しない場合は、代わりにデフォルトのクレデンシャルが使用されます。デフォルトのクレデンシャルとは、クレデンシャルホルダーによって現在のスレッドに設定されたクレデンシャル、またはそれが設定されていない場合は、クライアント設定プロパティに設定されたクレデンシャルです。デフォルトのクレデンシャルが設定されている場合、auth 属性を指定しないこと自体は、エラーとして扱われません。
+
+この動作は、プリミティブインターフェースとは異なります。プリミティブインターフェースでは、同じプロセスが開始するブランチであっても、ブランチはグローバルトランザクションの開始時に指定したクレデンシャルを引き継ぎません。
+
+次の例では、グローバルトランザクションを開始するプロセスが `user1` のクレデンシャルを指定し、そのプロセス自身のブランチがそれを引き継ぎます。別のプロセスは、ブランチの開始時に `user2` のクレデンシャルを指定します:
+
+```sql
+-- In the process that begins the global transaction
+BEGIN WITH 'auth-type' = 'userpass'
+  AND 'auth-userpass-username' = 'user1'
+  AND 'auth-userpass-password' = 'password1';
+BEGIN BRANCH; -- Runs as user1.
+
+-- In another process
+BEGIN BRANCH '<TRANSACTION_ID>' WITH 'auth-type' = 'userpass'
+  AND 'auth-userpass-username' = 'user2'
+  AND 'auth-userpass-password' = 'password2';
 ```
 
 #### トランザクションマネージャーで直接実行される操作の場合

@@ -91,7 +91,7 @@ flowchart LR
 
 ## パターンがアプリケーションコードに与える影響
 
-マイクロサービスをまたがるトランザクションを実行するには、どちらのパターンでも Microservice Transaction API を使用します。API の詳細については、[ScalarDB Cluster Java API ガイド](./api-guide.mdx#microservice-transaction-api)を参照してください。
+マイクロサービスをまたがるトランザクションを実行するには、どちらのパターンでも Microservice Transaction API を使用します。API の詳細については、CRUD インターフェースの場合は [ScalarDB Cluster Java API ガイド](./api-guide.mdx#microservice-transaction-api)を、SQL インターフェースの場合は ScalarDB SQL API ガイドの[Global Transaction モード](../scalardb-sql/sql-api-guide.mdx#global-transaction-モード)を参照してください。どちらのパターンでも、各マイクロサービスは CRUD インターフェースと SQL インターフェースのどちらも使用でき、1 つのグローバルトランザクションに、異なるインターフェースを使用するブランチを含めることができます。
 
 アプリケーションコードはパターン間で変わりません。マイクロサービスはコミットプロトコルを相互に調整しません。共有クラスターパターンでは、単一の ScalarDB Cluster インスタンスがマイクロサービスに代わってそれを行い、分離クラスターパターンでは Transaction Coordinator がそれを行います。どちらの場合も、トランザクションを開始し、レコードを読み書きし、コミットするコードは両方のパターンで同じです。パターン間の違いは設定のみです。
 
@@ -143,10 +143,15 @@ ScalarDB Cluster インスタンスをマイクロサービス間で共有する
 
 ## 制限事項
 
-ScalarDB は、CRUD、SQL、Spring Data JDBC などのいくつかの API を提供します。現在、Microservice Transaction API は CRUD インターフェースでのみサポートされています。SQL インターフェースと Spring Data JDBC インターフェースは、まだ Microservice Transaction API をサポートしていません。
+Microservice Transaction API には、以下の制限事項があります。
+
+- Microservice Transaction API は、ScalarDB Cluster の Java クライアントの CRUD インターフェースと SQL インターフェース (JDBC を含む) でのみ使用できます。Spring Data JDBC for ScalarDB と ScalarDB Cluster .NET Client SDK は、Microservice Transaction API をサポートしていません。ScalarDB Cluster .NET Client SDK と Spring Framework での Microservice Transaction API は、将来のリリースでサポートする予定です。
+- Transaction Coordinator は、[グループコミット](../consensus-commit.mdx#グループコミット)をサポートしていません。Transaction Coordinator でのグループコミットは、将来のリリースでサポートする予定です。
+- リモートレプリケーションは、Transaction Coordinator が調整するトランザクションの参加者として機能する ScalarDB Cluster ノードをサポートしていません。参加者として機能するノードでのリモートレプリケーションは、将来のリリースでサポートする予定です。詳細については、[Microservice Transaction API での制限事項](./remote-replication.mdx#microservice-transaction-api-での制限事項)を参照してください。
 
 ## 参照
 
 - [ScalarDB Cluster Java API ガイド](./api-guide.mdx)
+- [ScalarDB SQL API ガイド](../scalardb-sql/sql-api-guide.mdx)
 - [Transaction Coordinator の設定](./scalardb-cluster-configurations.mdx#transaction-coordinator-の設定)
 - [Microservice Transaction API を使用してマイクロサービストランザクションをサポートするアプリケーションを作成する](../scalardb-samples/microservice-transaction-sample-with-cluster/README.mdx)

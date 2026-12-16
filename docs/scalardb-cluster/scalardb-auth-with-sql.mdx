@@ -297,12 +297,35 @@ BranchTransaction branch = transactionManager.beginBranch(globalTransaction.getI
 
 #### For a transaction by using the SQL interface
 
-Pass the attributes to the `begin()` or `beginReadOnly()` method on `SqlSession`, or specify the keys in the `WITH` clause of the `BEGIN` or `START TRANSACTION` statement. All statements in the transaction authenticate as the specified user.
+Pass the attributes to the `begin()` or `beginReadOnly()` method on `SqlSession`, or specify the keys in the `WITH` clause of the `BEGIN` or `START TRANSACTION` statement. In [Transaction mode](../scalardb-sql/sql-api-guide.mdx#execute-transactions), all statements in the transaction authenticate as the specified user.
 
 ```sql
 BEGIN WITH 'auth-type' = 'userpass'
   AND 'auth-userpass-username' = 'user1'
   AND 'auth-userpass-password' = 'password1';
+```
+
+#### For a global transaction by using the SQL interface
+
+In [Global Transaction mode](../scalardb-sql/sql-api-guide.mdx#global-transaction-mode), pass the attributes to the `begin()` or `beginReadOnly()` method on `SqlSession`, or specify the keys in the `WITH` clause of the `BEGIN` or `START TRANSACTION` statement, in the same way as for a transaction in Transaction mode. The specified credentials are used to begin, commit, and roll back the global transaction. They are also used for the statements in the branch that the same session begins, because that branch inherits the attributes that the global transaction was begun with. To use different credentials for that branch, specify all of the auth attributes when beginning the branch, because the inherited attributes are overridden key by key.
+
+A branch that another session begins by specifying the transaction ID does not inherit those credentials. To specify the credentials for such a branch, pass the attributes to the `beginBranch()` method on `SqlSession`, or specify the keys in the `WITH` clause of the `BEGIN BRANCH` statement. The specified credentials are used for the statements in that branch. If you don't specify them, the default credentials are used instead: the credentials set for the current thread by a credential holder or, if no such credentials are set, the credentials set in the client configuration properties. Omitting the auth attributes is not treated as an error if default credentials are set.
+
+This behavior differs from the primitive interface, in which a branch does not inherit the credentials that were specified when beginning the global transaction, even if the same process begins the branch.
+
+In the following example, the process that begins the global transaction specifies the credentials of `user1`, and its own branch inherits them. Another process specifies the credentials of `user2` when beginning its branch:
+
+```sql
+-- In the process that begins the global transaction
+BEGIN WITH 'auth-type' = 'userpass'
+  AND 'auth-userpass-username' = 'user1'
+  AND 'auth-userpass-password' = 'password1';
+BEGIN BRANCH; -- Runs as user1.
+
+-- In another process
+BEGIN BRANCH '<TRANSACTION_ID>' WITH 'auth-type' = 'userpass'
+  AND 'auth-userpass-username' = 'user2'
+  AND 'auth-userpass-password' = 'password2';
 ```
 
 #### For an operation executed directly on the transaction manager

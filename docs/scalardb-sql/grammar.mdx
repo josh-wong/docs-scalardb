@@ -41,9 +41,8 @@ displayed_sidebar: docsEnglish
   - [USE](#use)
   - [BEGIN](#begin)
   - [START TRANSACTION](#start-transaction)
-  - [JOIN](#join)
-  - [PREPARE](#prepare)
-  - [VALIDATE](#validate)
+  - [BEGIN BRANCH](#begin-branch)
+  - [END BRANCH](#end-branch)
   - [COMMIT](#commit)
   - [ROLLBACK](#rollback)
   - [ABORT](#abort)
@@ -51,8 +50,6 @@ displayed_sidebar: docsEnglish
   - [SHOW NAMESPACES](#show-namespaces)
   - [SHOW TABLES](#show-tables)
   - [DESCRIBE](#describe)
-  - [SUSPEND](#suspend)
-  - [RESUME](#resume)
   - [SHOW USERS](#show-users)
   - [SHOW GRANTS](#show-grants)
   - [SHOW ROLES](#show-roles)
@@ -2869,6 +2866,8 @@ UseStatement statement = StatementBuilder.use("ns").build();
 
 The `BEGIN` command begins a transaction.
 
+In Global Transaction mode, the `BEGIN` command begins a global transaction. For details, see [Global Transaction mode](sql-api-guide.mdx#global-transaction-mode).
+
 This command returns the following column:
 
 - `transactionId`: `TEXT` - a transaction ID associated with the transaction you have begun
@@ -2888,6 +2887,7 @@ operation_attribute: <operation attribute name>=<operation attribute value>
 - If you omit the `READ ONLY` or `READ WRITE` option, the transaction will be started as a read-write transaction by default.
 - You can specify transaction-scoped operation attributes by using the `WITH` clause. The specified attributes are merged into every operation issued within the transaction. For details on operation attributes, see [Operation attributes](../api-guide.mdx#operation-attributes).
 - When authentication and authorization are enabled in ScalarDB Cluster, you can pass authentication credentials for the transaction by specifying the auth attributes in the `WITH` clause. For details, see [Passing credentials as operation attributes](../scalardb-cluster/scalardb-auth-with-sql.mdx#passing-credentials-as-operation-attributes).
+- In Global Transaction mode, `READ ONLY` and `READ WRITE` are specified for the global transaction as a whole. You cannot begin only a branch in read-only mode.
 
 #### Examples
 
@@ -2927,6 +2927,8 @@ BeginStatement statement4 =
 
 The `START TRANSACTION` command starts a transaction. This command is an alias of `BEGIN`.
 
+In Global Transaction mode, the `START TRANSACTION` command starts a global transaction. For details, see [Global Transaction mode](sql-api-guide.mdx#global-transaction-mode).
+
 This command returns the following column:
 
 - `transactionId`: `TEXT` - the transaction ID associated with the transaction you have started
@@ -2946,6 +2948,7 @@ operation_attribute: <operation attribute name>=<operation attribute value>
 - If you omit the `READ ONLY` or `READ WRITE` option, the transaction will be started as a read-write transaction by default.
 - You can specify transaction-scoped operation attributes by using the `WITH` clause. The specified attributes are merged into every operation issued within the transaction. For details on operation attributes, see [Operation attributes](../api-guide.mdx#operation-attributes).
 - When authentication and authorization are enabled in ScalarDB Cluster, you can pass authentication credentials for the transaction by specifying the auth attributes in the `WITH` clause. For details, see [Passing credentials as operation attributes](../scalardb-cluster/scalardb-auth-with-sql.mdx#passing-credentials-as-operation-attributes).
+- In Global Transaction mode, `READ ONLY` and `READ WRITE` are specified for the global transaction as a whole. You cannot begin only a branch in read-only mode.
 
 #### Examples
 
@@ -2981,91 +2984,110 @@ StartTransactionStatement statement4 =
         .build();
 ```
 
-### JOIN
+### BEGIN BRANCH
 
-:::warning Deprecation notice
+The `BEGIN BRANCH` command begins a branch of a global transaction in Global Transaction mode. In Transaction mode, the command is rejected.
 
-The `JOIN` command is deprecated as of ScalarDB 3.19 and will be removed in a future release.
+This command returns the following column:
 
-:::
-
-The `JOIN` command joins a transaction associated with the specified transaction ID.
+- `transactionId`: `TEXT` - the ID of the global transaction that the branch you have begun belongs to
 
 #### Grammar
 
 ```sql
-JOIN <transaction ID>
+BEGIN BRANCH [<transaction ID>] [WITH operation_attributes]
+
+operation_attributes: operation_attribute [AND operation_attribute] ...
+operation_attribute: <operation attribute name>=<operation attribute value>
 ```
+
+- If you specify `<transaction ID>`, the command begins a branch of the global transaction with that ID.
+- If you omit `<transaction ID>`, the command begins a branch of the global transaction that the current session began. You can omit it only in the session that began the global transaction.
+- You can specify `<transaction ID>` as a string literal or as a bind marker (positional `?` and named `:<name>`).
+- A session can hold only one branch at a time. While the current session holds a branch, the command is rejected.
+- You can specify operation attributes for the branch by using the `WITH` clause. A branch that you begin in the session that began the global transaction inherits the operation attributes that the global transaction was begun with, and the attributes that you specify override them key by key. A branch that you begin in another session does not inherit them. For details on operation attributes, see [Operation attributes](../api-guide.mdx#operation-attributes).
+- When authentication and authorization are enabled in ScalarDB Cluster, you can pass authentication credentials for the branch by specifying the auth attributes in the `WITH` clause. For details, see [For a global transaction by using the SQL interface](../scalardb-cluster/scalardb-auth-with-sql.mdx#for-a-global-transaction-by-using-the-sql-interface).
+
+For details about how to use branches, see [Execute a global transaction across processes](sql-api-guide.mdx#execute-a-global-transaction-across-processes).
 
 #### Examples
 
-An example of `JOIN` is as follows:
+Examples of `BEGIN BRANCH` are as follows:
 
 ```sql
--- Join a transaction
-JOIN 'id';
+-- Begin a branch of the global transaction that the current session began
+BEGIN BRANCH;
+
+-- Begin a branch of the global transaction with the specified ID
+BEGIN BRANCH 'id';
+
+-- With a positional bind marker
+BEGIN BRANCH ?;
+
+-- With operation attributes
+BEGIN BRANCH 'id' WITH 'attribute1' = 'value1';
 ```
 
-An example of building statement objects for `JOIN` is as follows:
+Examples of building statement objects for `BEGIN BRANCH` are as follows:
 
 ```java
-// Join a transaction
-JoinStatement statement = StatementBuilder.join("id").build();
+// Begin a branch of the global transaction that the current session began.
+BeginBranchStatement statement1 = StatementBuilder.beginBranch().build();
+
+// Begin a branch of the global transaction with the specified ID.
+BeginBranchStatement statement2 = StatementBuilder.beginBranch("id").build();
+
+// With a positional bind marker
+BeginBranchStatement statement3 = StatementBuilder.beginBranch(BindMarker.positional()).build();
+
+// With operation attributes
+BeginBranchStatement statement4 =
+    StatementBuilder.beginBranch("id")
+        .withAttribute("attribute1", "value1")
+        .build();
 ```
 
-### PREPARE
+### END BRANCH
 
-:::warning Deprecation notice
-
-The two-phase commit (2PC) interface is deprecated as of ScalarDB 3.19 and will be removed in a future release.
-
-:::
-
-The `PREPARE` command prepares the current transaction.
+The `END BRANCH` command ends the branch that the current session holds and declares the outcome of its work. The command does not commit the global transaction. This command is available only in Global Transaction mode.
 
 #### Grammar
 
 ```sql
-PREPARE
+END BRANCH [WITH SUCCESS | WITH FAILURE]
 ```
+
+- If you specify `WITH SUCCESS` or omit the `WITH` clause, the branch ends as a success.
+- If you specify `WITH FAILURE`, the branch ends as a failure.
+- If the work in the branch fails, execute the `ROLLBACK` command instead of `END BRANCH WITH FAILURE`. The `ROLLBACK` command ends the branch as a failure in the same way and, in the session that began the global transaction, also rolls back the global transaction. For details, see [Execute a global transaction across processes](sql-api-guide.mdx#execute-a-global-transaction-across-processes).
 
 #### Examples
 
-An example of building statement objects for `PREPARE` is as follows:
-
-```java
-// Prepare the current transaction
-PrepareStatement statement = StatementBuilder.prepare().build();
-```
-
-### VALIDATE
-
-:::warning Deprecation notice
-
-The two-phase commit (2PC) interface is deprecated as of ScalarDB 3.19 and will be removed in a future release.
-
-:::
-
-The `VALIDATE` command validates the current transaction.
-
-#### Grammar
+Examples of `END BRANCH` are as follows:
 
 ```sql
-VALIDATE
+-- End the branch as a success
+END BRANCH;
+
+-- End the branch as a failure
+END BRANCH WITH FAILURE;
 ```
 
-#### Examples
-
-An example of building statement objects for `VALIDATE` is as follows:
+Examples of building statement objects for `END BRANCH` are as follows:
 
 ```java
-// Validate the current transaction
-ValidateStatement statement = StatementBuilder.validate().build();
+// End the branch as a success.
+EndBranchStatement statement1 = StatementBuilder.endBranch(BranchStatus.SUCCESS).build();
+
+// End the branch as a failure.
+EndBranchStatement statement2 = StatementBuilder.endBranch(BranchStatus.FAILURE).build();
 ```
 
 ### COMMIT
 
 The `COMMIT` command commits the current transaction.
+
+In Global Transaction mode, the `COMMIT` command commits the global transaction that the current session began. The command does not end the session's own branch, so end the branch before committing. In a session that holds only a branch, the command is rejected. In a session that holds nothing, the command does nothing and does not return an error. This differs from Transaction mode, in which the command is rejected if no transaction is in progress. For details, see [How a session works in Global Transaction mode](sql-api-guide.mdx#how-a-session-works-in-global-transaction-mode).
 
 #### Grammar
 
@@ -3085,6 +3107,8 @@ CommitStatement statement = StatementBuilder.commit().build();
 ### ROLLBACK
 
 The `ROLLBACK` command rolls back the current transaction.
+
+In Global Transaction mode, the `ROLLBACK` command ends the branch that the current session holds as a failure, and then rolls back the global transaction if the current session began it. In a session that holds only a branch, the command does not discard the writes of the branch. They are discarded when the process that began the global transaction rolls it back. For details, see [How a session works in Global Transaction mode](sql-api-guide.mdx#how-a-session-works-in-global-transaction-mode).
 
 #### Grammar
 
@@ -3122,37 +3146,33 @@ AbortStatement statement = StatementBuilder.abort().build();
 
 ### SET MODE
 
-The `SET MODE` command switches the current transaction mode.
+The `SET MODE` command switches the current transaction mode. For details about each transaction mode, see [Execute transactions](sql-api-guide.mdx#execute-transactions).
 
 #### Grammar
 
 ```sql
 SET MODE transaction_mode
 
-transaction_mode: TRANSACTION | TWO_PHASE_COMMIT_TRANSACTION
+transaction_mode: TRANSACTION | GLOBAL_TRANSACTION
 ```
 
-:::warning Deprecation notice
-
-The `TWO_PHASE_COMMIT_TRANSACTION` transaction mode is deprecated as of ScalarDB 3.19 and will be removed in a future release.
-
-:::
+- You cannot switch the transaction mode while a transaction is in progress. In Global Transaction mode, this includes while the current session holds a global transaction or a branch.
 
 #### Examples
 
 An example of `SET MODE` is as follows:
 
 ```sql
--- Switch the current transaction mode to Two-phase Commit Transaction
-SET MODE TWO_PHASE_COMMIT_TRANSACTION;
+-- Switch the current transaction mode to Global Transaction
+SET MODE GLOBAL_TRANSACTION;
 ```
 
 An example of building statement objects for `SET MODE` is as follows:
 
 ```java
-// Switch the current transaction mode to Two-phase Commit Transaction
+// Switch the current transaction mode to Global Transaction
 SetModeStatement statement =
-    StatementBuilder.setMode(TransactionMode.TWO_PHASE_COMMIT_TRANSACTION).build();
+    StatementBuilder.setMode(TransactionMode.GLOBAL_TRANSACTION).build();
 ```
 
 ### SHOW NAMESPACES
@@ -3262,63 +3282,6 @@ DescribeStatement statement1 = StatementBuilder.describe("ns", "tbl").build();
 
 // Returns column metadata for "tbl"
 DescribeStatement statement2 = StatementBuilder.describe("tbl").build();
-```
-
-### SUSPEND
-
-:::warning Deprecation notice
-
-The `SUSPEND` command is deprecated as of ScalarDB 3.19 and will be removed in a future release.
-
-:::
-
-The `SUSPEND` command suspends the ongoing transaction in the current session.
-
-#### Grammar
-
-```sql
-SUSPEND
-```
-
-#### Examples
-
-Examples of building statement objects for `SUSPEND` is as follows:
-
-```java
-// Suspend the ongonig transaction in the current session
-SuspendStatement statement = StatementBuilder.suspend().build();
-```
-
-### RESUME
-
-:::warning Deprecation notice
-
-The `RESUME` command is deprecated as of ScalarDB 3.19 and will be removed in a future release.
-
-:::
-
-The `RESUME` command resumes the transaction associated with the specified transaction ID in the current session.
-
-#### Grammar
-
-```sql
-RESUME <transaction ID>
-```
-
-#### Examples
-
-An example of `RESUME` is as follows:
-
-```sql
--- Resume a transaction
-RESUME 'id';
-```
-
-An example of building statement objects for `RESUME` is as follows:
-
-```java
-// Resume a transaction
-ResumeStatement statement = StatementBuilder.resume("id").build();
 ```
 
 ### SHOW USERS

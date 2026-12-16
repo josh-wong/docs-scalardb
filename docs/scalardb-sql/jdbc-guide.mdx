@@ -77,6 +77,8 @@ In addition, the ScalarDB JDBC specific configurations are as follows:
 | scalar.db.sql.jdbc.default_read_only                                | The default read-only state for connections.                                | false   |
 | scalar.db.sql.jdbc.sql_session_factory_cache.expiration_time_millis | The expiration time in milliseconds for the cache of SQL session factories. | 10000   |
 
+In Global Transaction mode, `scalar.db.sql.jdbc.default_auto_commit` and `scalar.db.sql.jdbc.default_read_only` are ignored. For details, see [How a connection works in Global Transaction mode](#how-a-connection-works-in-global-transaction-mode).
+
 ## Data type mapping between ScalarDB and JDBC
 
 Since ScalarDB doesn't support all the data types defined in JDBC, the following explains the data type mapping between ScalarDB and JDBC.
@@ -235,6 +237,8 @@ If one or more statements in a batch fail, `executeBatch()` throws a `java.sql.B
 
 ## Handle SQLException
 
+This section describes exception handling in Transaction mode. For Global Transaction mode, see [Use Global Transaction mode](#use-global-transaction-mode).
+
 The exception handling is basically the same as ScalarDB SQL API as follows:
 
 ```java
@@ -269,7 +273,119 @@ try {
 }
 ```
 
-Please see also [ScalarDB SQL API Guide](sql-api-guide.mdx) for more details on exception handling.
+For more details on exception handling, see [Handle exceptions in Transaction mode](sql-api-guide.mdx#handle-exceptions-in-transaction-mode) in the ScalarDB SQL API Guide.
+
+## Use Global Transaction mode
+
+ScalarDB JDBC supports Global Transaction mode, in which a global transaction spans multiple processes, such as microservices, and each process executes its statements in its own branch of the global transaction. This section describes the behavior that is specific to ScalarDB JDBC in Global Transaction mode. For the concepts, the rules that your application must follow, and an example that retries a global transaction, see [Global Transaction mode](sql-api-guide.mdx#global-transaction-mode) in the ScalarDB SQL API Guide.
+
+### Set up data sources for Global Transaction mode
+
+To use Global Transaction mode, set [`scalar.db.sql.default_transaction_mode`](../scalardb-cluster/scalardb-cluster-configurations.mdx#sqldefault_transaction_mode) to `GLOBAL_TRANSACTION`. If your application uses both Transaction mode and Global Transaction mode, use one data source for each mode, and do not switch the mode of a connection by using the `SET MODE` command. Connection pools do not restore the mode of a connection when the connection is returned. If you switch the mode of a connection by executing `SET MODE GLOBAL_TRANSACTION` anyway, call `setAutoCommit(false)` first, because the command is rejected in auto-commit mode.
+
+For a data source in Global Transaction mode, configure the connection pool so that it rolls back a connection when the connection is returned:
+
+- **HikariCP:** Set `autoCommit` to `false`.
+- **DBCP2:** Set `autoCommitOnReturn` to `false` and `rollbackOnReturn` to `true`.
+- **Tomcat JDBC:** Set `defaultAutoCommit` to `false` and `rollbackOnReturn` to `true`.
+
+A connection in Global Transaction mode rejects `setAutoCommit(true)`. Without these settings, a connection pool might try to enable auto-commit when it sets up or returns a connection, and the attempt fails.
+
+### How a connection works in Global Transaction mode
+
+A connection in Global Transaction mode behaves as follows:
+
+- **Commit mode:** The connection is always in manual-commit mode. `getAutoCommit()` returns `false`, `setAutoCommit(true)` is rejected, and the `scalar.db.sql.jdbc.default_auto_commit` property is ignored. Even so, no transaction begins implicitly. A DML statement is rejected unless the connection holds a branch that you began by executing the `BEGIN BRANCH` command.
+- **Read-only mode:** `setReadOnly()` has no effect, and the `scalar.db.sql.jdbc.default_read_only` property is ignored. To begin a read-only global transaction, execute the `BEGIN READ ONLY` command.
+- **Committing and rolling back:** `Connection.commit()` and `Connection.rollback()` work in the same way as the `COMMIT` and `ROLLBACK` commands. For details, see [COMMIT](grammar.mdx#commit) and [ROLLBACK](grammar.mdx#rollback).
+- **Connection lifetime:** `Connection.close()` rolls back what the connection holds, in the same way as `Connection.rollback()`. Use the same connection from `BEGIN` until you commit the global transaction, including while you call other processes. If you return the connection to the connection pool before committing, the pool will roll back the global transaction. A later `commit()` on another connection does nothing and does not throw an exception, so it does not tell you that the global transaction was rolled back.
+
+### Execute a global transaction across processes
+
+The process that begins a global transaction executes the `BEGIN` command and gets the transaction ID from the `transactionId` column of the result. Execute the command by using `executeQuery()`. `executeUpdate()` returns `0` without the result, so you cannot get the transaction ID from it. The process then begins its own branch by executing the `BEGIN BRANCH` command without a transaction ID:
+
+```java
+try (Statement statement = connection.createStatement()) {
+  // Begin a global transaction, and get its ID.
+  String transactionId;
+  try (ResultSet resultSet = statement.executeQuery("BEGIN")) {
+    resultSet.next();
+    transactionId = resultSet.getString("transactionId");
+  }
+
+  try {
+    // Begin this process's own branch, execute DML statements in the branch, and then end the
+    // branch.
+    statement.execute("BEGIN BRANCH");
+    statement.executeUpdate("...");
+    statement.execute("END BRANCH");
+
+    // Pass the transaction ID to the other processes, for example, in RPC calls, and wait until
+    // their branches have executed their statements and have been ended.
+    callOtherProcesses(transactionId);
+
+    // Commit the global transaction as a whole.
+    connection.commit();
+  } catch (Exception e) {
+    // This example only cleans up after a failure. In your application, also retry the global
+    // transaction if the failure is retryable, as described in "Handle SQLException in Global
+    // Transaction mode."
+
+    // If the error code is 301, the status of the global transaction, whether it was committed or
+    // not, is unknown. Check whether it was committed before deciding how to proceed.
+
+    // End this process's own branch, declaring that its work failed, and roll back the global
+    // transaction. If the failure happened when committing, the global transaction has already
+    // ended, and this does nothing.
+    connection.rollback();
+    throw e;
+  }
+}
+```
+
+A process that participates in the global transaction begins a branch by executing the `BEGIN BRANCH` command with the transaction ID that it received. With `PreparedStatement`, you can bind the transaction ID to `BEGIN BRANCH ?`. The process executes only DML statements in the branch. Committing and rolling back the global transaction stay with the process that began it:
+
+```java
+try (PreparedStatement beginBranch = connection.prepareStatement("BEGIN BRANCH ?");
+    Statement statement = connection.createStatement()) {
+  // Begin a branch of the global transaction by using the transaction ID that was received.
+  beginBranch.setString(1, transactionId);
+  beginBranch.execute();
+
+  // Execute DML statements in the branch, and then end the branch.
+  statement.executeUpdate("...");
+  statement.execute("END BRANCH");
+} catch (SQLException e) {
+  // End the branch, declaring that its work failed. This does not discard the writes of the
+  // branch. They are discarded when the process that began the global transaction rolls it back.
+  connection.rollback();
+
+  // Report the failure to the process that began the global transaction as a retryable failure.
+  // This example treats every `SQLException` as retryable, in the same way as the example in
+  // "Handle SQLException." This process does not commit, so it does not receive the error code
+  // 301, which that example does not retry. ScalarDB does not pass exceptions between your
+  // processes, so how you report the failure depends on how your processes communicate. For
+  // example, in gRPC, you can report a retryable failure by using the `ABORTED` status code.
+  reportRetryableFailure(e);
+  return;
+}
+
+// Return to the caller, which commits or rolls back the global transaction.
+```
+
+Follow the rules in [Execute a global transaction across processes](sql-api-guide.mdx#execute-a-global-transaction-across-processes) in the ScalarDB SQL API Guide. For example, after a branch fails, do not begin a branch of the same global transaction again, even if the failure is retryable.
+
+### Handle SQLException in Global Transaction mode
+
+In Global Transaction mode, ScalarDB JDBC reports failures with the same error codes as in Transaction mode. The following error codes matter when you decide whether to retry a global transaction:
+
+- **`401`:** A transaction conflict occurred. You can retry the global transaction from the beginning.
+- **`9909`:** The global transaction was not found, for example, because it had already been rolled back when a branch of it began. You can retry the global transaction from the beginning.
+- **`301`:** The status of the global transaction, whether it was committed or not, is unknown. Only committing the global transaction returns this error code. Check whether the global transaction was committed before deciding whether to retry it.
+
+Only the process that began the global transaction retries it. That process can decide whether to retry by the error code, in the same way as the example in [Handle SQLException](#handle-sqlexception). A process that runs a branch rolls back the connection and reports the failure, as shown in the example in [Execute a global transaction across processes](#execute-a-global-transaction-across-processes). For an example of the retry loop, see [Handle exceptions in Global Transaction mode](sql-api-guide.mdx#handle-exceptions-in-global-transaction-mode) in the ScalarDB SQL API Guide.
+
+`executeBatch()` reports a failure as `BatchUpdateException`, which has the same error code as the original failure. Therefore, check the error code instead of the class of the exception.
 
 ## References
 

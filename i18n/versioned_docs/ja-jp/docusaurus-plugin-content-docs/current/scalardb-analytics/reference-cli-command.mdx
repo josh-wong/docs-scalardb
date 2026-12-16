@@ -92,7 +92,7 @@ scalardb-analytics-cli catalog delete --catalog <catalog-name> --cascade
 
 ## データソース操作
 
-このセクションでは、新しいデータソースの登録、すべてのデータソースの一覧表示、データソースの詳細表示、およびデータソースの削除方法について説明します。
+このセクションでは、新しいデータソースの登録、すべてのデータソースの一覧表示、データソースの詳細表示、およびデータソースの登録解除方法について説明します。
 
 ### 新しいデータソースを登録
 
@@ -182,34 +182,34 @@ scalardb-analytics-cli data-source describe --data-source-id <data-source-uuid>
 
 `<data-source-uuid>` を表示したいデータソースの UUID に置き換えてください。
 
-### データソースを削除
+### データソースの登録を解除
 
-カタログからデータソースを削除します。データソースに名前空間が含まれている場合、`--cascade` オプションを使用してすべてのコンテンツを削除しない限り、操作は失敗します。
+カタログからデータソースの登録を解除します。データソースに名前空間が含まれている場合、`--cascade` オプションを使用してすべてのコンテンツを削除しない限り、操作は失敗します。
 
 データソースは、カタログ内の名前または UUID で指定できます。
 
-空のデータソースを名前で削除する場合:
+空のデータソースの登録を名前で解除する場合:
 
 ```
-scalardb-analytics-cli data-source delete --catalog <catalog-name> --data-source <data-source-name>
+scalardb-analytics-cli data-source unregister --catalog <catalog-name> --data-source <data-source-name>
 ```
 
 以下を置き換えてください:
 - `<catalog-name>` をデータソースを含むカタログの名前
-- `<data-source-name>` を削除したいデータソースの名前
+- `<data-source-name>` を登録解除したいデータソースの名前
 
-データソースを ID で削除する場合:
-
-```
-scalardb-analytics-cli data-source delete --data-source-id <data-source-uuid>
-```
-
-`<data-source-uuid>` を削除したいデータソースの UUID に置き換えてください。
-
-データソースとそのすべてのコンテンツ (名前空間、テーブル、カラム) を削除する場合:
+データソースの登録を ID で解除する場合:
 
 ```
-scalardb-analytics-cli data-source delete --catalog <catalog-name> --data-source <data-source-name> --cascade
+scalardb-analytics-cli data-source unregister --data-source-id <data-source-uuid>
+```
+
+`<data-source-uuid>` を登録解除したいデータソースの UUID に置き換えてください。
+
+データソースの登録を解除し、そのすべてのコンテンツ (名前空間、テーブル、カラム) を削除する場合:
+
+```
+scalardb-analytics-cli data-source unregister --catalog <catalog-name> --data-source <data-source-name> --cascade
 ```
 
 ## 名前空間操作

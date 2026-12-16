@@ -126,7 +126,7 @@ ScalarDB Cluster では、次の一般的な設定が利用可能です。
 ##### `cluster.node.transaction_participant.enabled`
 
 - **フィールド:** `scalar.db.cluster.node.transaction_participant.enabled`
-- **説明:** ScalarDB Cluster ノードが Transaction Coordinator の主導するトランザクションの参加者として機能するかどうか。このプロパティを `true` に設定する場合は、`scalar.db.cluster.id` も設定する必要があります。Transaction Coordinator の詳細については、[Transaction Coordinator の設定](#transaction-coordinator-の設定)を参照してください。
+- **説明:** ScalarDB Cluster ノードが Transaction Coordinator の主導するトランザクションの参加者として機能するかどうか。このプロパティを `true` に設定する場合は、`scalar.db.cluster.id` も設定する必要があります。Transaction Coordinator の詳細については、[Transaction Coordinator の設定](#transaction-coordinator-の設定)を参照してください。リモートレプリケーションは、参加者として機能するノードをサポートしていません。このプロパティと [`scalar.db.replication.log_writer.enabled`](./remote-replication.mdx#log_writerenabled) の両方を `true` に設定すると、ノードは起動に失敗します。参加者として機能するノードでのリモートレプリケーションは、将来のリリースでサポートする予定です。詳細については、[Microservice Transaction API での制限事項](./remote-replication.mdx#microservice-transaction-api-での制限事項)を参照してください。
 - **デフォルト値:** `false`
 
 ##### `transaction.enabled`
@@ -232,7 +232,7 @@ Consensus Commit トランザクションマネージャーでは、次のパフ
 ##### `coordinator.group_commit.enabled`
 
 - **フィールド:** `scalar.db.consensus_commit.coordinator.group_commit.enabled`
-- **説明:** トランザクション状態のコミットがバッチモードで実行されるかどうか。この機能は、2フェーズコミットインターフェースでは使用できません。
+- **説明:** トランザクション状態のコミットがバッチモードで実行されるかどうか。分離クラスターパターンで Microservice Transaction API を使用するトランザクションを主導する ScalarDB Cluster の Transaction Coordinator は、グループコミットをサポートしていません。Transaction Coordinator でこのプロパティを `true` に設定すると、Transaction Coordinator は起動に失敗します。Transaction Coordinator でのグループコミットは、将来のリリースでサポートする予定です。Transaction Coordinator の詳細については、[Transaction Coordinator の設定](#transaction-coordinator-の設定)を参照してください。
 - **デフォルト値:** `false`
 
 ##### `coordinator.group_commit.slot_capacity`
@@ -940,18 +940,6 @@ ScalarDB Cluster SQL の設定は以下の通りです。
 - **フィールド:** `scalar.db.sql.statement_cache.size`
 - **説明:** キャッシュされたステートメントの最大数。
 - **デフォルト値:** `100`
-
-##### `sql.default_transaction_mode`
-
-- **フィールド:** `scalar.db.sql.default_transaction_mode`
-- **説明:** デフォルトのトランザクションモード。`TRANSACTION` または `TWO_PHASE_COMMIT_TRANSACTION` を設定できます。
-- **デフォルト値:** `TRANSACTION`
-
-:::warning 非推奨の通知
-
-`TWO_PHASE_COMMIT_TRANSACTION` トランザクションモードは ScalarDB 3.19 以降非推奨となり、将来のリリースで削除される予定です。
-
-:::
 
 ##### `sql.default_namespace_name`
 
@@ -1839,13 +1827,13 @@ ScalarDB Cluster で使用できる追加の設定は以下の通りです。
 ##### `active_transaction_management.expiration_time_millis`
 
 - **フィールド:** `scalar.db.active_transaction_management.expiration_time_millis`
-- **説明:** ScalarDB は進行中のトランザクションを管理しており、トランザクション ID を使用して再開できます。このプロセスは、リソースリークを防ぐために、長時間アイドル状態のトランザクションを期限切れにします。この設定は、このトランザクション管理機能の有効期限をミリ秒単位で指定します。トランザクションのアイドル時間は、そのトランザクションに対して操作が実行されるたびにリセットされるため、処理を継続しているトランザクションは期限切れになりません。トランザクションが期限切れになると、ScalarDB はそのトランザクションをロールバックし、`resume()` メソッドを使用してトランザクションを再開しようとすると `TransactionNotFoundException` がスローされます。
+- **説明:** ScalarDB Cluster ノードは進行中のトランザクションを管理しています。このプロセスは、リソースリークを防ぐために、長時間アイドル状態のトランザクションを期限切れにします。この設定は、このトランザクション管理機能の有効期限をミリ秒単位で指定します。トランザクションのアイドル時間は、そのトランザクションに対して操作が実行されるたびにリセットされるため、処理を継続しているトランザクションは期限切れになりません。トランザクションが期限切れになると、ノードはそのトランザクションをロールバックし、そのトランザクションに対する以降の操作は失敗します。参加者として機能するノードは、Transaction Coordinator の主導するトランザクションが期限切れになると、そのトランザクションをロールバックせずに解放し、トランザクションが残したレコードは[遅延リカバリ](../consensus-commit.mdx#遅延リカバリ)によって回復されます。
 - **デフォルト値:** `60000` (60秒)
 
 ##### `active_transaction_management.max_active_transactions`
 
 - **フィールド:** `scalar.db.active_transaction_management.max_active_transactions`
-- **説明:** ScalarDB が再開のために管理する進行中のトランザクションの最大数を指定します。進行中のトランザクション数がこの値を超えると、ScalarDB はアイドル状態または最も使用頻度が低いトランザクションを優先して、管理しているトランザクションの1つを回収します。ScalarDB は回収したトランザクションを、期限切れのトランザクションと同じ方法でロールバックします。この制限は、有効期限が無効になっている場合を含め、`scalar.db.active_transaction_management.expiration_time_millis` の設定に関係なく適用されます。この制限を無効にするには、`0` または負の値を指定してください。
+- **説明:** ScalarDB Cluster ノードが管理する進行中のトランザクションの最大数を指定します。参加者として機能するノードは、この最大数を、ノード自身のトランザクションと、Transaction Coordinator の主導するトランザクションに別々に適用します。進行中のトランザクション数がこの値を超えると、ノードはアイドル状態または最も使用頻度が低いトランザクションを優先して、管理しているトランザクションの1つを回収します。ノードは回収したトランザクションを、期限切れのトランザクションと同じ方法で処理します。この制限は、有効期限が無効になっている場合を含め、`scalar.db.active_transaction_management.expiration_time_millis` の設定に関係なく適用されます。この制限を無効にするには、`0` または負の値を指定してください。
 - **デフォルト値:** `10000`
 
 ##### `consensus_commit.include_metadata.enabled`
@@ -1892,7 +1880,7 @@ Transaction Coordinator を使用するデプロイメントパターンの詳�
 
 :::warning
 
-- Transaction Coordinator の設定だけでは不十分です。[ノード設定](#ノード設定)で説明されているように `scalar.db.cluster.node.transaction_participant.enabled` と `scalar.db.cluster.id` を設定することで参加者として機能する ScalarDB Cluster ノードの設定、および[Transaction Coordinator 接続設定](#transaction-coordinator-接続設定)で説明されているようにトランザクション制御を Transaction Coordinator に送信するアプリケーションの設定も必要です。
+- Transaction Coordinator の設定だけでは不十分です。[ノード設定](#ノード設定)で説明されているように `scalar.db.cluster.node.transaction_participant.enabled` と `scalar.db.cluster.id` を設定することで参加者として機能する ScalarDB Cluster ノードの設定、および[Transaction Coordinator 接続設定](#transaction-coordinator-接続設定) (プリミティブインターフェースの場合) または[SQL インターフェースの Transaction Coordinator 接続設定](#sql-インターフェースの-transaction-coordinator-接続設定) (SQL インターフェースの場合) で説明されているようにトランザクション制御を Transaction Coordinator に送信するアプリケーションの設定も必要です。
 - Transaction Coordinator の設定は `scalar.db.cluster.transaction_coordinator.` プレフィックス下にあり、ScalarDB Cluster ノードの `scalar.db.cluster.node.` プレフィックスとは異なります。`standalone_mode.enabled` など、両方のプレフィックス下に存在するプロパティ名があり、それらは互換性がありません。
 
 :::
@@ -1908,14 +1896,16 @@ Transaction Coordinator はクライアントを認証せず、独自の認証�
 以下のセクションで説明する Transaction Coordinator 固有の設定に加えて、Transaction Coordinator は ScalarDB Cluster と同じ方法で設定される以下の設定を使用します。
 
 - **[`scalar.db.transaction_manager`](#transaction_manager):** ScalarDB のトランザクションマネージャー。Transaction Coordinator はコーディネーターロールをサポートするトランザクションマネージャーを必要とするため、デフォルト値である `consensus-commit` を維持する必要があります。`single-crud-operation` は使用できません。
+- **[`scalar.db.consensus_commit.coordinator.group_commit.enabled`](#coordinatorgroup_commitenabled):** グループコミットが有効かどうか。Transaction Coordinator はグループコミットをサポートしていないため、デフォルト値である `false` を維持する必要があります。このプロパティを `true` に設定すると、Transaction Coordinator は起動に失敗します。Transaction Coordinator でのグループコミットは、将来のリリースでサポートする予定です。
 - **[`scalar.db.consensus_commit.coordinator.namespace`](#coordinatornamespace):** Transaction Coordinator が管理する Coordinator テーブルの名前空間名。
 - **[`scalar.db.consensus_commit.coordinator.write_omission_on_read_only.enabled`](#coordinatorwrite_omission_on_read_onlyenabled):** Transaction Coordinator が読み取り専用トランザクションの Coordinator 状態の書き込みを省略するかどうか。
 - **[`scalar.db.cluster.membership.*`](#ノード設定):** Transaction Coordinator ノードが独自のクラスターを形成するために使用するメンバーシップ設定。
 - **[`scalar.db.cluster.grpc.deadline_duration_millis`](#clustergrpcdeadline_duration_millis):** gRPC の期限期間 (ミリ秒単位)。Transaction Coordinator ノード間の通信および対象クラスターとの通信に適用されます。
 - **[`scalar.db.cluster.tls.*`](#ワイヤ暗号化設定):** TLS が有効かどうかや CA ルート証明書などのワイヤ暗号化設定。Transaction Coordinator のサーバー証明書と秘密鍵は、[Transaction Coordinator ワイヤ暗号化設定](#transaction-coordinator-ワイヤ暗号化設定)で説明されているように別途設定します。
 - **[`scalar.db.metadata.cache_expiration_time_secs`](#metadatacache_expiration_time_secs):** メタデータキャッシュの有効期限 (秒単位)。
-- **[`scalar.db.active_transaction_management.*`](#その他の-scalardb-cluster-設定):** Transaction Coordinator が管理する進行中のトランザクションの有効期限と最大数。
+- **[`scalar.db.active_transaction_management.*`](#その他の-scalardb-cluster-設定):** Transaction Coordinator が管理する進行中のトランザクションの有効期限と最大数。Transaction Coordinator では、有効期限はトランザクションの寿命の上限ではなく、参加者がトランザクションをまだ保持しているかを確認する間隔です。そのため、Transaction Coordinator は、いずれかの参加者が保持している間はトランザクションを回収しません。ただし、進行中のトランザクションの数が最大数を超えた場合は、参加者が保持しているトランザクションも回収します。
 - **[`scalar.db.scan_fetch_size`](#scan_fetch_size):** Transaction Coordinator が対象クラスターでスキャン操作を実行する際に、1 回のバッチでフェッチするレコード数。
+- **[`scalar.db.sql.enabled`](#sqlenabled):** Transaction Coordinator が SQL インターフェースを使用するグローバルトランザクションを受け付けるかどうか。アプリケーションが Global Transaction モードで SQL インターフェースを使用する場合は、このプロパティを `true` に設定してください。
 - **[ストレージ設定](#ストレージ関連の設定) (`scalar.db.storage` や `scalar.db.contact_points` など):** Coordinator テーブルを保持するストレージ。Transaction Coordinator には独自のストレージ設定があり、対象クラスターのストレージ設定とは独立しています。
 
 ### 対象クラスター設定
@@ -2152,8 +2142,7 @@ scalar.db.contact_points=direct-kubernetes:ns/scalardb-cluster
 
 :::warning
 
-* `piggyback_begin` が有効な場合、実際の開始操作が実行されるまで `DistributedTransaction.getId()` メソッドを呼び出すと `IllegalStateException` が発生します。
-* `piggyback_begin` または `write_buffering` が有効な場合、`DistributedTransactionManager.resume()` および `DistributedTransactionManager.join()` メソッドを呼び出すと常に `IllegalStateException` が発生します。
+`piggyback_begin` が有効な場合、実際の開始操作が実行されるまで `DistributedTransaction.getId()` メソッドを呼び出すと `IllegalStateException` が発生します。
 
 :::
 
@@ -2322,14 +2311,8 @@ Spring Data JDBC for ScalarDB の設定方法の詳細については、[設定]
 #### `sql.default_transaction_mode`
 
 - **フィールド:** `scalar.db.sql.default_transaction_mode`
-- **説明:** デフォルトのトランザクションモード。`TRANSACTION` または `TWO_PHASE_COMMIT_TRANSACTION` を設定できます。
+- **説明:** デフォルトのトランザクションモード。`TRANSACTION` または `GLOBAL_TRANSACTION` を設定できます。トランザクションモードの詳細については、ScalarDB SQL API ガイドの[トランザクションの実行](../scalardb-sql/sql-api-guide.mdx#トランザクションの実行)を参照してください。
 - **デフォルト値:** `TRANSACTION`
-
-:::warning 非推奨の通知
-
-`TWO_PHASE_COMMIT_TRANSACTION` トランザクションモードは ScalarDB 3.19 以降非推奨となり、将来のリリースで削除される予定です。
-
-:::
 
 #### `sql.default_namespace_name`
 
@@ -2369,8 +2352,47 @@ Spring Data JDBC for ScalarDB の設定方法の詳細については、[設定]
 
 :::warning
 
-* `piggyback_begin` が有効な場合、実際の開始操作が実行されるまで `SqlSession.getTransactionId()` は `Optional.empty()` を返します。
-* `piggyback_begin` または `write_buffering` が有効な場合、`SqlSession.resume()` および `SqlSession.join()` メソッドを呼び出すと常に `IllegalStateException` が発生します。
+`piggyback_begin` が有効な場合、実際の開始操作が実行されるまで `SqlSession.getTransactionId()` は `Optional.empty()` を返します。
+
+:::
+
+#### SQL インターフェースの Transaction Coordinator 接続設定
+
+以下は、SQL インターフェースを使用する場合に Transaction Coordinator に接続するための設定です。これらの設定は、Global Transaction モードにのみ適用されます。Transaction モードでは、これらの設定にかかわらず、トランザクションはアプリケーションが接続している ScalarDB Cluster 内で実行されます。Global Transaction モードの詳細については、ScalarDB SQL API ガイドの[Global Transaction モード](../scalardb-sql/sql-api-guide.mdx#global-transaction-モード)を参照してください。Transaction Coordinator の詳細については、[Transaction Coordinator の設定](#transaction-coordinator-の設定)を参照してください。
+
+##### `cluster.id`
+
+- **フィールド:** `scalar.db.cluster.id`
+- **説明:** アプリケーションが `scalar.db.sql.cluster_mode.contact_points` を使用して接続する ScalarDB Cluster の ID。Transaction Coordinator はこれをアプリケーションのブランチが属する参加者の ID として使用します。このプロパティは、`scalar.db.sql.cluster_mode.transaction_coordinator.enabled` が `true` に設定されている場合に必要です。値は、対応する ScalarDB Cluster ノードの `scalar.db.cluster.id` プロパティで指定された値と同じである必要があります。
+- **デフォルト値:** empty
+
+##### `sql.cluster_mode.transaction_coordinator.enabled`
+
+- **フィールド:** `scalar.db.sql.cluster_mode.transaction_coordinator.enabled`
+- **説明:** グローバルトランザクションを Transaction Coordinator が調整するかどうか。このプロパティを `false` に設定すると、グローバルトランザクションはアプリケーションが接続している単一の ScalarDB Cluster 内で実行されます。このプロパティを `true` に設定すると、Transaction Coordinator が対象クラスター間でグローバルトランザクションの2フェーズコミットを主導します。
+- **デフォルト値:** `false`
+
+##### `sql.cluster_mode.transaction_coordinator.contact_points`
+
+- **フィールド:** `scalar.db.sql.cluster_mode.transaction_coordinator.contact_points`
+- **説明:** Transaction Coordinator のコンタクトポイント。このプロパティは、`scalar.db.sql.cluster_mode.transaction_coordinator.enabled` が `true` に設定されている場合に必要です。`indirect` クライアントモードを使用する場合は、`indirect:<LOAD_BALANCER_IP_ADDRESS_OR_HOST_NAME>` 形式で Transaction Coordinator ノードの前にあるロードバランサーの IP アドレスまたはホスト名を指定します。`direct-kubernetes` クライアントモードを使用する場合は、`direct-kubernetes:<NAMESPACE_NAME>/<ENDPOINT_NAME>` または `direct-kubernetes:<ENDPOINT_NAME>` 形式で、メンバーシップ情報を取得するための [endpoint resource](https://kubernetes.io/docs/concepts/services-networking/service/#endpoints) の名前空間名 (オプション) と名前を指定します。名前空間名を指定しない場合、Java Client SDK は `default` 名前空間を使用します。
+- **デフォルト値:** empty
+
+##### `sql.cluster_mode.transaction_coordinator.contact_port`
+
+- **フィールド:** `scalar.db.sql.cluster_mode.transaction_coordinator.contact_port`
+- **説明:** Transaction Coordinator のコンタクトポイントのポート番号。このデフォルト値は ScalarDB Cluster ノードのポート番号である `scalar.db.sql.cluster_mode.contact_port` のデフォルト値とは異なることに注意してください。
+- **デフォルト値:** `60055`
+
+##### `sql.cluster_mode.transaction_coordinator.<PROPERTY_NAME>`
+
+`enabled`、`contact_points`、`contact_port` 以外に、`scalar.db.sql.cluster_mode.transaction_coordinator.<PROPERTY_NAME>` を使用して、Transaction Coordinator への接続の `scalar.db.cluster.` プロパティを上書きできます。`<PROPERTY_NAME>` は `scalar.db.cluster.` に続くプロパティ名の部分です。このプロパティは Transaction Coordinator への接続のみに適用され、クラスターへの接続には適用されません。指定しない場合、対応する `scalar.db.cluster.` プロパティの値が使用されます。
+
+たとえば、Transaction Coordinator がクラスターとは異なる認証局 (CA) によって署名されたサーバー証明書を提示する場合、`scalar.db.cluster.tls.ca_root_cert_path` を上書きする `scalar.db.sql.cluster_mode.transaction_coordinator.tls.ca_root_cert_path` を使用して、Transaction Coordinator への接続のみの CA ルート証明書を指定できます。
+
+:::note
+
+プリミティブインターフェースとは異なり、`scalar.db.sql.cluster_mode.transaction_coordinator.enabled` が `true` に設定されている場合でも、`scalar.db.sql.cluster_mode.contact_points` は必要です。アプリケーションは、`scalar.db.sql.cluster_mode.contact_points` で指定した ScalarDB Cluster でブランチを実行します。
 
 :::
 

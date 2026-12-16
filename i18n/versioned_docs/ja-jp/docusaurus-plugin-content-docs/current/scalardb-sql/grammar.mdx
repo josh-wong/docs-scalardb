@@ -66,9 +66,8 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
   - [USE](#use)
   - [BEGIN](#begin)
   - [START TRANSACTION](#start-transaction)
-  - [JOIN](#join)
-  - [PREPARE](#prepare)
-  - [VALIDATE](#validate)
+  - [BEGIN BRANCH](#begin-branch)
+  - [END BRANCH](#end-branch)
   - [COMMIT](#commit)
   - [ROLLBACK](#rollback)
   - [ABORT](#abort)
@@ -76,8 +75,6 @@ import TranslationBanner from '/src/components/_translation-ja-jp.mdx';
   - [SHOW NAMESPACES](#show-namespaces)
   - [SHOW TABLES](#show-tables)
   - [DESCRIBE](#describe)
-  - [SUSPEND](#suspend)
-  - [RESUME](#resume)
   - [SHOW USERS](#show-users)
   - [SHOW GRANTS](#show-grants)
   - [SHOW ROLES](#show-roles)
@@ -3751,6 +3748,8 @@ UseStatement statement = StatementBuilder.use("ns").build();
 
 `BEGIN` コマンドはトランザクションを開始します。
 
+Global Transaction モードでは、`BEGIN` コマンドはグローバルトランザクションを開始します。詳細については、[Global Transaction モード](sql-api-guide.mdx#global-transaction-モード)を参照してください。
+
 このコマンドは次の列を返します:
 
 - `transactionId`: `TEXT` - 開始したトランザクションに関連付けられたトランザクション ID
@@ -3773,6 +3772,7 @@ abac_write_tag: ABAC_WRITE_TAG <abac write tag> FOR [POLICY] <abac policy name>
 - `READ ONLY` または `READ WRITE` オプションを省略すると、デフォルトで読み取り書き込みトランザクションとして開始されます。
 - `WITH` 句を使用してトランザクションスコープのオペレーション属性と ABAC タグを指定できます。指定された属性とタグは、トランザクション内で発行されるすべての操作にマージされます。オペレーション属性の詳細については、[オペレーション属性](../api-guide.mdx#オペレーション属性)を参照してください。ABAC タグの詳細については、[属性ベースアクセス制御 (ABAC)](../scalardb-cluster/authorize-with-abac.mdx)を参照してください。
 - ScalarDB Cluster で認証と認可が有効になっている場合、`WITH` 句で auth 属性を指定することで、トランザクションの認証クレデンシャルを渡すことができます。詳細については、[オペレーション属性としてクレデンシャルを渡す](../scalardb-cluster/scalardb-auth-with-sql.mdx#オペレーション属性としてクレデンシャルを渡す)を参照してください。
+- Global Transaction モードでは、`READ ONLY` と `READ WRITE` はグローバルトランザクション全体に対して指定するもので、ブランチだけを読み取り専用モードで開始することはできません。
 
 #### 例
 
@@ -3833,6 +3833,8 @@ BeginStatement statement6 =
 
 `START TRANSACTION` コマンドはトランザクションを開始します。このコマンドは `BEGIN` の別名です。
 
+Global Transaction モードでは、`START TRANSACTION` コマンドはグローバルトランザクションを開始します。詳細については、[Global Transaction モード](sql-api-guide.mdx#global-transaction-モード)を参照してください。
+
 このコマンドは次の列を返します:
 
 - `transactionId`: `TEXT` - 開始したトランザクションに関連付けられたトランザクション ID
@@ -3855,6 +3857,7 @@ abac_write_tag: ABAC_WRITE_TAG <abac write tag> FOR [POLICY] <abac policy name>
 - `READ ONLY` または `READ WRITE` オプションを省略すると、デフォルトで読み取り書き込みトランザクションとして開始されます。
 - `WITH` 句を使用してトランザクションスコープのオペレーション属性と ABAC タグを指定できます。指定された属性とタグは、トランザクション内で発行されるすべての操作にマージされます。オペレーション属性の詳細については、[オペレーション属性](../api-guide.mdx#オペレーション属性)を参照してください。ABAC タグの詳細については、[属性ベースアクセス制御 (ABAC)](../scalardb-cluster/authorize-with-abac.mdx)を参照してください。
 - ScalarDB Cluster で認証と認可が有効になっている場合、`WITH` 句で auth 属性を指定することで、トランザクションの認証クレデンシャルを渡すことができます。詳細については、[オペレーション属性としてクレデンシャルを渡す](../scalardb-cluster/scalardb-auth-with-sql.mdx#オペレーション属性としてクレデンシャルを渡す)を参照してください。
+- Global Transaction モードでは、`READ ONLY` と `READ WRITE` はグローバルトランザクション全体に対して指定するもので、ブランチだけを読み取り専用モードで開始することはできません。
 
 #### 例
 
@@ -3911,91 +3914,110 @@ StartTransactionStatement statement6 =
         .build();
 ```
 
-### JOIN
+### BEGIN BRANCH
 
-:::warning 非推奨の通知
+`BEGIN BRANCH` コマンドは、Global Transaction モードで、グローバルトランザクションのブランチを開始します。Transaction モードでは、このコマンドは拒否されます。
 
-`JOIN` コマンドは ScalarDB 3.19 以降非推奨となり、将来のリリースで削除される予定です。
+このコマンドは次の列を返します:
 
-:::
-
-`JOIN` コマンドは、指定されたトランザクション ID に関連付けられたトランザクションを結合します。
+- `transactionId`: `TEXT` - 開始したブランチが属するグローバルトランザクションの ID
 
 #### 文法
 
 ```sql
-JOIN <transaction ID>
+BEGIN BRANCH [<transaction ID>] [WITH operation_attributes]
+
+operation_attributes: operation_attribute [AND operation_attribute] ...
+operation_attribute: <operation attribute name>=<operation attribute value>
 ```
+
+- `<transaction ID>` を指定すると、その ID のグローバルトランザクションのブランチを開始します。
+- `<transaction ID>` を省略すると、現在のセッションが開始したグローバルトランザクションのブランチを開始します。`<transaction ID>` を省略できるのは、グローバルトランザクションを開始したセッションだけです。
+- `<transaction ID>` には、文字列リテラルまたはバインドマーカー (位置指定 `?` および名前指定 `:<name>`) を指定できます。
+- セッションが同時に保持できるブランチは1つだけです。現在のセッションがブランチを保持している間は、このコマンドは拒否されます。
+- `WITH` 句を使用して、ブランチのオペレーション属性を指定できます。グローバルトランザクションを開始したセッションで開始するブランチは、グローバルトランザクションの開始時のオペレーション属性を引き継ぎ、指定した属性はそれらをキーごとに上書きします。別のセッションで開始するブランチは、それらを引き継ぎません。オペレーション属性の詳細については、[オペレーション属性](../api-guide.mdx#オペレーション属性)を参照してください。
+- ScalarDB Cluster で認証と認可が有効になっている場合、`WITH` 句で auth 属性を指定することで、ブランチの認証クレデンシャルを渡すことができます。詳細については、[SQL インターフェースを使用したグローバルトランザクションの場合](../scalardb-cluster/scalardb-auth-with-sql.mdx#sql-インターフェースを使用したグローバルトランザクションの場合)を参照してください。
+
+ブランチの使用方法の詳細については、[複数のプロセスにまたがるグローバルトランザクションの実行](sql-api-guide.mdx#複数のプロセスにまたがるグローバルトランザクションの実行)を参照してください。
 
 #### 例
 
-`JOIN` の例は次のとおりです。
+`BEGIN BRANCH` の例は次のとおりです。
 
 ```sql
--- Join a transaction
-JOIN 'id';
+-- Begin a branch of the global transaction that the current session began
+BEGIN BRANCH;
+
+-- Begin a branch of the global transaction with the specified ID
+BEGIN BRANCH 'id';
+
+-- With a positional bind marker
+BEGIN BRANCH ?;
+
+-- With operation attributes
+BEGIN BRANCH 'id' WITH 'attribute1' = 'value1';
 ```
 
-`JOIN` のステートメントオブジェクトを構築する例は次のとおりです。
+`BEGIN BRANCH` のステートメントオブジェクトを構築する例は次のとおりです。
 
 ```java
-// Join a transaction
-JoinStatement statement = StatementBuilder.join("id").build();
+// Begin a branch of the global transaction that the current session began.
+BeginBranchStatement statement1 = StatementBuilder.beginBranch().build();
+
+// Begin a branch of the global transaction with the specified ID.
+BeginBranchStatement statement2 = StatementBuilder.beginBranch("id").build();
+
+// With a positional bind marker
+BeginBranchStatement statement3 = StatementBuilder.beginBranch(BindMarker.positional()).build();
+
+// With operation attributes
+BeginBranchStatement statement4 =
+    StatementBuilder.beginBranch("id")
+        .withAttribute("attribute1", "value1")
+        .build();
 ```
 
-### PREPARE
+### END BRANCH
 
-:::warning 非推奨の通知
-
-2フェーズコミット (2PC) インターフェースは ScalarDB 3.19 以降非推奨となり、将来のリリースで削除される予定です。
-
-:::
-
-`PREPARE` コマンドは現在のトランザクションを準備します。
+`END BRANCH` コマンドは、現在のセッションが保持しているブランチを終了し、その作業の結果を宣言します。このコマンドはグローバルトランザクションをコミットしません。このコマンドは、Global Transaction モードでのみ使用できます。
 
 #### 文法
 
 ```sql
-PREPARE
+END BRANCH [WITH SUCCESS | WITH FAILURE]
 ```
+
+- `WITH SUCCESS` を指定するか、`WITH` 句を省略すると、ブランチは成功として終了します。
+- `WITH FAILURE` を指定すると、ブランチは失敗として終了します。
+- ブランチの作業が失敗した場合は、`END BRANCH WITH FAILURE` ではなく `ROLLBACK` コマンドを実行してください。`ROLLBACK` コマンドは同じようにブランチを失敗として終了し、グローバルトランザクションを開始したセッションでは、グローバルトランザクションもロールバックします。詳細については、[複数のプロセスにまたがるグローバルトランザクションの実行](sql-api-guide.mdx#複数のプロセスにまたがるグローバルトランザクションの実行)を参照してください。
 
 #### 例
 
-`PREPARE` のステートメントオブジェクトを構築する例は次のとおりです。
-
-```java
-// Prepare the current transaction
-PrepareStatement statement = StatementBuilder.prepare().build();
-```
-
-### VALIDATE
-
-:::warning 非推奨の通知
-
-2フェーズコミット (2PC) インターフェースは ScalarDB 3.19 以降非推奨となり、将来のリリースで削除される予定です。
-
-:::
-
-`VALIDATE` コマンドは現在のトランザクションを検証します。
-
-#### 文法
+`END BRANCH` の例は次のとおりです。
 
 ```sql
-VALIDATE
+-- End the branch as a success
+END BRANCH;
+
+-- End the branch as a failure
+END BRANCH WITH FAILURE;
 ```
 
-#### 例
-
-`VALIDATE` のステートメントオブジェクトを構築する例は次のとおりです。
+`END BRANCH` のステートメントオブジェクトを構築する例は次のとおりです。
 
 ```java
-// Validate the current transaction
-ValidateStatement statement = StatementBuilder.validate().build();
+// End the branch as a success.
+EndBranchStatement statement1 = StatementBuilder.endBranch(BranchStatus.SUCCESS).build();
+
+// End the branch as a failure.
+EndBranchStatement statement2 = StatementBuilder.endBranch(BranchStatus.FAILURE).build();
 ```
 
 ### COMMIT
 
 `COMMIT` コマンドは現在のトランザクションをコミットします。
+
+Global Transaction モードでは、`COMMIT` コマンドは、現在のセッションが開始したグローバルトランザクションをコミットします。このコマンドはセッション自身のブランチを終了しないため、コミットする前にブランチを終了してください。ブランチだけを保持しているセッションでは、このコマンドは拒否されます。何も保持していないセッションでは、このコマンドは何もせず、エラーも返しません。これは Transaction モードとは異なります。Transaction モードでは、進行中のトランザクションがない場合、このコマンドは拒否されます。詳細については、[Global Transaction モードでのセッションの動作](sql-api-guide.mdx#global-transaction-モードでのセッションの動作)を参照してください。
 
 #### 文法
 
@@ -4015,6 +4037,8 @@ CommitStatement statement = StatementBuilder.commit().build();
 ### ROLLBACK
 
 `ROLLBACK` コマンドは現在のトランザクションをロールバックします。
+
+Global Transaction モードでは、`ROLLBACK` コマンドは、現在のセッションが保持しているブランチを失敗として終了し、現在のセッションがグローバルトランザクションを開始した場合は、グローバルトランザクションもロールバックします。ブランチだけを保持しているセッションでは、このコマンドはブランチの書き込みを破棄しません。それらの書き込みは、グローバルトランザクションを開始したプロセスがグローバルトランザクションをロールバックするときに破棄されます。詳細については、[Global Transaction モードでのセッションの動作](sql-api-guide.mdx#global-transaction-モードでのセッションの動作)を参照してください。
 
 #### 文法
 
@@ -4052,37 +4076,33 @@ AbortStatement statement = StatementBuilder.abort().build();
 
 ### SET MODE
 
-`SET MODE` コマンドは、現在のトランザクションモードを切り替えます。
+`SET MODE` コマンドは、現在のトランザクションモードを切り替えます。各トランザクションモードの詳細については、[トランザクションの実行](sql-api-guide.mdx#トランザクションの実行)を参照してください。
 
 #### 文法
 
 ```sql
 SET MODE transaction_mode
 
-transaction_mode: TRANSACTION | TWO_PHASE_COMMIT_TRANSACTION
+transaction_mode: TRANSACTION | GLOBAL_TRANSACTION
 ```
 
-:::warning 非推奨の通知
-
-`TWO_PHASE_COMMIT_TRANSACTION` トランザクションモードは ScalarDB 3.19 以降非推奨となり、将来のリリースで削除される予定です。
-
-:::
+- トランザクションの進行中は、トランザクションモードを切り替えることはできません。Global Transaction モードでは、現在のセッションがグローバルトランザクションまたはブランチを保持している間も同様です。
 
 #### 例
 
 `SET MODE` の例は次のとおりです。
 
 ```sql
--- Switch the current transaction mode to Two-phase Commit Transaction
-SET MODE TWO_PHASE_COMMIT_TRANSACTION;
+-- Switch the current transaction mode to Global Transaction
+SET MODE GLOBAL_TRANSACTION;
 ```
 
 `SET MODE` のステートメントオブジェクトを構築する例は次のとおりです。
 
 ```java
-// Switch the current transaction mode to Two-phase Commit Transaction
+// Switch the current transaction mode to Global Transaction
 SetModeStatement statement =
-    StatementBuilder.setMode(TransactionMode.TWO_PHASE_COMMIT_TRANSACTION).build();
+    StatementBuilder.setMode(TransactionMode.GLOBAL_TRANSACTION).build();
 ```
 
 ### SHOW NAMESPACES
@@ -4186,63 +4206,6 @@ DescribeStatement statement1 = StatementBuilder.describe("ns", "tbl").build();
 
 // Returns column metadata for "tbl"
 DescribeStatement statement2 = StatementBuilder.describe("tbl").build();
-```
-
-### SUSPEND
-
-:::warning 非推奨の通知
-
-`SUSPEND` コマンドは ScalarDB 3.19 以降非推奨となり、将来のリリースで削除される予定です。
-
-:::
-
-`SUSPEND` コマンドは、現在のセッションで進行中のトランザクションを一時停止します。
-
-#### 文法
-
-```sql
-SUSPEND
-```
-
-#### 例
-
-`SUSPEND` のステートメントオブジェクトを構築する例は次のとおりです。
-
-```java
-// Suspend the ongonig transaction in the current session
-SuspendStatement statement = StatementBuilder.suspend().build();
-```
-
-### RESUME
-
-:::warning 非推奨の通知
-
-`RESUME` コマンドは ScalarDB 3.19 以降非推奨となり、将来のリリースで削除される予定です。
-
-:::
-
-`RESUME` コマンドは、現在のセッションで指定されたトランザクション ID に関連付けられたトランザクションを再開します。
-
-#### 文法
-
-```sql
-RESUME <transaction ID>
-```
-
-#### 例
-
-`RESUME` の例は次のとおりです。
-
-```sql
--- Resume a transaction
-RESUME 'id';
-```
-
-`RESUME` のステートメントオブジェクトを構築する例は次のとおりです。
-
-```java
-// Resume a transaction
-ResumeStatement statement = StatementBuilder.resume("id").build();
 ```
 
 ### SHOW USERS

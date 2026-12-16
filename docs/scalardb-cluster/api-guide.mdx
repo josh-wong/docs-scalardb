@@ -11,7 +11,7 @@ import JavadocLink from '/src/theme/JavadocLink.js';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-The ScalarDB Cluster Java API is composed of the Administrative API and Transaction API, which are part of ScalarDB Core, as well as additional APIs specific to ScalarDB Cluster, such as the Microservice Transaction API. This guide explains what kinds of APIs exist, how to use them, and related topics like how to handle exceptions.
+The ScalarDB Cluster Java API is composed of the Administrative API and Standard Transaction API, which are part of ScalarDB Core, as well as additional APIs specific to ScalarDB Cluster, such as the Microservice Transaction API. This guide explains what kinds of APIs exist, how to use them, and related topics like how to handle exceptions.
 
 ## Administrative API
 
@@ -442,7 +442,7 @@ When using Consensus Commit, after upgrading to ScalarDB 3.16.5, 3.17.3, or 3.18
 
 ### Specify operations for the Coordinator table
 
-The Coordinator table is used by the [Transaction API](#transaction-api) to track the statuses of transactions.
+The Coordinator table is used by the [Transaction API](#standard-transaction-api) to track the statuses of transactions.
 
 When using a transaction manager, you must create the Coordinator table to execute transactions. In addition to creating the table, you can truncate and drop the Coordinator table.
 
@@ -949,9 +949,11 @@ admin.revokeRoleFromUser("user1", "analyst");
 
 For details about handling failures from these APIs, see [Authentication and authorization exceptions](#authentication-and-authorization-exceptions).
 
-## Transaction API
+## Standard Transaction API
 
-This section explains how to execute transactional operations by using the Transaction API in ScalarDB.
+This section explains how to execute transactional operations by using the Standard Transaction API in ScalarDB.
+
+With the Standard Transaction API, you execute a transaction through the transaction object that the `begin()` or `start()` method returns, and you cannot continue the transaction from another process or service. The Standard Transaction API is available in all editions, including the Community edition. To execute a transaction that spans multiple processes, use the [Microservice Transaction API](#microservice-transaction-api).
 
 ### Get a `DistributedTransactionManager` instance
 
@@ -1110,60 +1112,6 @@ DistributedTransaction transaction = transactionManager.startReadOnly("<TRANSACT
 ```
 
 For the list of available attributes, see [Operation attributes](#operation-attributes).
-
-#### Join a transaction
-
-:::warning Deprecation notice
-
-The `join()` method is deprecated as of ScalarDB 3.19 and will be removed in a future release.
-
-:::
-
-Joining a transaction is for a stateful application where a transaction spans multiple client requests. In such a scenario, the application can start a transaction during the first client request. Then, in subsequent client requests, the application can join the ongoing transaction by using the `join()` method.
-
-You can join an ongoing transaction that has already begun by specifying the transaction ID as follows:
-
-```java
-// Join a transaction.
-DistributedTransaction transaction = transactionManager.join("<TRANSACTION_ID>");
-```
-
-:::note
-
-To get the transaction ID with `getId()`, you can specify the following:
-
-```java
-tx.getId();
-```
-
-:::
-
-#### Resume a transaction
-
-:::warning Deprecation notice
-
-The `resume()` method is deprecated as of ScalarDB 3.19 and will be removed in a future release.
-
-:::
-
-Resuming a transaction is for a stateful application where a transaction spans multiple client requests. In such a scenario, the application can start a transaction during the first client request. Then, in subsequent client requests, the application can resume the ongoing transaction by using the `resume()` method.
-
-You can resume an ongoing transaction that you have already begun by specifying a transaction ID as follows:
-
-```java
-// Resume a transaction.
-DistributedTransaction transaction = transactionManager.resume("<TRANSACTION_ID>");
-```
-
-:::note
-
-To get the transaction ID with `getId()`, you can specify the following:
-
-```java
-tx.getId();
-```
-
-:::
 
 #### Implement CRUD operations
 
@@ -2113,6 +2061,8 @@ Or, you can abort a transaction as follows:
 transaction.abort();
 ```
 
+A commit ends the transaction whatever its outcome, including when it throws an exception. You don't need to roll back after a failed commit, and calling `rollback()` or `abort()` after a commit does nothing.
+
 For details about how to handle exceptions in ScalarDB, see [How to handle exceptions](#how-to-handle-exceptions).
 
 ### Execute transactions without beginning or starting a transaction
@@ -2667,11 +2617,15 @@ Or, you can abort a global transaction as follows:
 globalTransaction.abort();
 ```
 
+A commit ends the global transaction whatever its outcome, including when it throws an exception. You don't need to roll back after a failed commit, and calling `rollback()` or `abort()` after a commit does nothing.
+
 For details about how to handle exceptions in ScalarDB, see [How to handle exceptions](#how-to-handle-exceptions).
 
 ### Execute a global transaction across processes
 
-This subsection shows how the pieces fit together when a global transaction spans two processes.
+This subsection shows how the steps in [Execute global transactions](#execute-global-transactions) fit together when a global transaction spans two processes.
+
+The examples in this subsection focus on how the two processes work together, so the first process does not retry the global transaction. For an example that retries it, see [Microservice Transaction API example](#microservice-transaction-api-example).
 
 The first process begins the global transaction, works on its own branch, passes the transaction ID to the second process, and then commits the transaction:
 
@@ -2699,8 +2653,11 @@ try {
   globalTransaction.commit();
 } catch (UnknownTransactionStatusException e) {
   // The status of the global transaction, whether it was committed or not, is unknown. Check
-  // whether it was committed before deciding how to proceed, and do not roll it back blindly.
+  // whether it was committed before deciding how to proceed, and do not retry it blindly.
 } catch (Exception e) {
+  // This example only cleans up after a failure. In your application, also retry the global
+  // transaction if the failure is retryable, as described in "How to handle exceptions."
+
   // End this process's own branch, declaring that its work failed.
   if (branch != null) {
     try {
@@ -2724,34 +2681,49 @@ try {
 The second process begins a branch by using the transaction ID that it received, and executes only CRUD operations. Committing and rolling back stay with the first process:
 
 ```java
-// In a method that declares throws TransactionException (or wider).
 TransactionFactory transactionFactory = TransactionFactory.create("<CONFIGURATION_FILE_PATH>");
 GlobalTransactionManager transactionManager = transactionFactory.getGlobalTransactionManager();
 
-// Begin a branch of the global transaction by using the transaction ID that was received.
-BranchTransaction branch = transactionManager.beginBranch(transactionId);
-
+BranchTransaction branch = null;
 try {
+  // Begin a branch of the global transaction by using the transaction ID that was received.
+  branch = transactionManager.beginBranch(transactionId);
+
   // Execute CRUD operations in the branch, and then end the branch.
   Optional<Result> result = branch.get(...);
   branch.insert(...);
   branch.end(BranchTransaction.Status.SUCCESS);
 } catch (Exception e) {
   // End the branch, declaring that its work failed.
-  try {
-    branch.end(BranchTransaction.Status.FAILURE);
-  } catch (CrudException ex) {
-    // Ending the branch failed. The process that began the global transaction rolls it back, so
-    // you don't need to do anything further. You can simply log the occurrence here.
+  if (branch != null) {
+    try {
+      branch.end(BranchTransaction.Status.FAILURE);
+    } catch (CrudException ex) {
+      // Ending the branch failed. The process that began the global transaction rolls it back, so
+      // you don't need to do anything further. You can simply log the occurrence here.
+    }
   }
 
-  throw e;
+  // Report the failure to the process that began the global transaction, together with whether
+  // the failure is retryable. This example treats `TransactionException`, except for
+  // `UnsatisfiedConditionException`, as retryable, in the same way as the sample code in "How to
+  // handle exceptions." ScalarDB does not pass exceptions between your processes, so how you
+  // report the failure depends on how your processes communicate. For example, in gRPC, you can
+  // report a retryable failure by using the `ABORTED` status code.
+  boolean retryable =
+      e instanceof TransactionException && !(e instanceof UnsatisfiedConditionException);
+  reportFailure(e, retryable);
+  return;
 }
 
 // Return to the caller, which commits or rolls back the global transaction.
 ```
 
-If a CRUD operation in the branch fails, end the branch with `BranchTransaction.Status.FAILURE` and let the exception propagate to the process that began the global transaction so that it can roll the transaction back.
+If a branch fails, follow these rules:
+
+- **The process that runs a branch does not retry the branch.** If the branch fails, end the branch with `BranchTransaction.Status.FAILURE` and report the failure to the process that began the global transaction. After the failure, do not begin a branch of the same global transaction again, even if the failure is retryable; the writes of the failed attempt remain in the global transaction, so retrying the branch could apply them twice. This also applies to retries that your code does not perform itself; do not let a generic retry mechanism, such as the retry policy of an RPC client or a service mesh, or a retry library, send the request that runs a branch again.
+- **Report whether the failure is retryable.** ScalarDB does not pass exceptions between your processes. Report the failure in a form that lets the process that began the global transaction tell a retryable failure, such as a conflict, from other failures, for example, by using an RPC status code. Choose a form that a generic retry mechanism does not retry automatically. For example, in gRPC, report a conflict with `ABORTED`, which tells the caller to retry at a higher level, instead of `UNAVAILABLE`, which retry policies often target.
+- **Only the process that began the global transaction retries it.** That process rolls back the global transaction and retries it from the beginning by beginning a new global transaction, in which every process runs its branch again.
 
 ## How to handle exceptions
 
@@ -2766,6 +2738,8 @@ If you don't handle exceptions properly, you may face anomalies or data inconsis
 ### Exceptions
 
 This section describes each exception that the APIs described in this guide can throw and what the exception indicates.
+
+In the Microservice Transaction API, retrying the transaction means that the process that began the global transaction retries it from the beginning by beginning a new global transaction. A process that only runs a branch does not retry. Instead, it reports the failure to the process that began the global transaction. For details, see [Execute a global transaction across processes](#execute-a-global-transaction-across-processes).
 
 #### `TransactionException` and `TransactionNotFoundException`
 
@@ -2809,14 +2783,14 @@ If you catch either exception, the transaction should eventually recover, so you
 
 #### Authentication and authorization exceptions
 
-When authentication and authorization are enabled, an operation can fail because the current user isn't authenticated or doesn't have the required privilege. The Administrative API, Transaction API, and Microservice Transaction API report such failures through the same four methods:
+When authentication and authorization are enabled, an operation can fail because the current user isn't authenticated or doesn't have the required privilege. The Administrative API, Standard Transaction API, and Microservice Transaction API report such failures through the same four methods:
 
 - `isAuthenticationError()` returns `true` if the current user isn't authenticated.
 - `isAuthorizationError()` returns `true` if the current user doesn't have the required privilege.
 - `isSuperuserRequired()` returns `true` if the operation requires superuser privileges.
 - `getRequiredPrivilege()` returns the privilege that the operation requires, if the failure was caused by a missing privilege.
 
-For the Administrative API, these methods are on `ExecutionException`. For the Transaction API and the Microservice Transaction API, they are on `TransactionException` and its subclasses. For example, if the current user doesn't have the `READ` privilege on a table, `get()` throws `CrudException` for which `isAuthorizationError()` returns `true`.
+For the Administrative API, these methods are on `ExecutionException`. For the Standard Transaction API and the Microservice Transaction API, they are on `TransactionException` and its subclasses. For example, if the current user doesn't have the `READ` privilege on a table, `get()` throws `CrudException` for which `isAuthorizationError()` returns `true`.
 
 For details about authentication and authorization status codes, see [Authentication and Authorization Error Codes](./scalardb-auth-status-codes.mdx).
 
@@ -2830,7 +2804,7 @@ In the following examples, the transaction is attempted three times maximum and 
 
 :::
 
-#### Transaction API example
+#### Standard Transaction API example
 
 The following sample code shows how to handle exceptions:
 
@@ -2912,6 +2886,8 @@ public class Sample {
 }
 ```
 
+As described in [Roll back or abort a transaction](#roll-back-or-abort-a-transaction), calling `rollback()` after a commit does nothing. For this reason, the example calls `rollback()` for every `TransactionException` other than `UnknownTransactionStatusException`, without checking whether the exception came from the commit.
+
 #### Microservice Transaction API example
 
 The following sample code shows how to handle exceptions when executing a global transaction. Because the outcome of the transaction is driven by the `GlobalTransaction` handle, the transaction is rolled back through that handle and not through a branch:
@@ -2923,7 +2899,7 @@ public class Sample {
     GlobalTransactionManager transactionManager = factory.getGlobalTransactionManager();
 
     int retryCount = 0;
-    TransactionException lastException = null;
+    Exception lastException = null;
 
     while (true) {
       if (retryCount++ > 0) {
@@ -2955,6 +2931,9 @@ public class Sample {
 
         // Commit the global transaction.
         globalTransaction.commit();
+
+        // The global transaction has been committed, so leave the retry loop.
+        return;
       } catch (UnsatisfiedConditionException e) {
         // You need to handle `UnsatisfiedConditionException` only if a mutation operation specifies a condition.
         // This exception indicates the condition for the mutation operation is not met.
@@ -3013,10 +2992,37 @@ public class Sample {
         }
 
         lastException = e;
+      } catch (RetryableFailureInOtherProcessException e) {
+        // `RetryableFailureInOtherProcessException` is not an exception that ScalarDB defines. It
+        // is an exception that your application defines, and `callOtherProcesses()` throws it when
+        // another process reports a retryable failure. In this case, you can retry the global
+        // transaction.
+
+        // End this process's own branch, declaring that its work failed.
+        if (branch != null) {
+          try {
+            branch.end(BranchTransaction.Status.FAILURE);
+          } catch (CrudException ex) {
+            // Ending the branch failed. The global transaction is rolled back below, so you don't
+            // need to do anything further. You can simply log the occurrence here.
+          }
+        }
+
+        if (globalTransaction != null) {
+          try {
+            globalTransaction.rollback();
+          } catch (RollbackException ex) {
+            // Rolling back the global transaction failed. The transaction should eventually recover,
+            // so you don't need to do anything further. You can simply log the occurrence here.
+          }
+        }
+
+        lastException = e;
       } catch (Exception e) {
-        // The call to the other processes can fail with an exception that ScalarDB does not define,
-        // such as an RPC failure. Retrying does not necessarily help in that case, so this sample
-        // code cleans up and propagates the exception instead.
+        // Other failures, such as an RPC failure, or a failure that another process did not report
+        // as retryable. This sample code cleans up and propagates the exception. Alternatively,
+        // because the global transaction is rolled back here, you can retry it from the beginning,
+        // which can help if the failure was transient. If you do so, limit the number of retries.
 
         // End this process's own branch, declaring that its work failed.
         if (branch != null) {
@@ -3043,6 +3049,8 @@ public class Sample {
   }
 }
 ```
+
+As described in [Roll back or abort a global transaction](#roll-back-or-abort-a-global-transaction), calling `rollback()` after a commit does nothing. For this reason, the example calls `rollback()` for every exception other than `UnknownTransactionStatusException`, without checking whether the exception came from the commit.
 
 :::note
 

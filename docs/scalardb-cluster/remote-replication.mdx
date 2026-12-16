@@ -147,18 +147,15 @@ The current public preview version has the following limitations, but they are g
 
 ### Architectural limitations
 
-:::warning Deprecation notice
-
-The two-phase commit (2PC) interface is deprecated as of ScalarDB 3.19 and will be removed in a future release.
-
-:::
-
 Remote replication has the following architectural limitations, which are inherently challenging to relax due to the architecture:
 
 - Only [transactions in read-only mode](../api-guide.mdx#begin-or-start-a-transaction-in-read-only-mode) with the [read-committed isolation level](../consensus-commit.mdx#isolation-levels) are permitted on backup sites until failover.
 - DDL operations are not replicated. Schema changes must be applied manually to both primary and backup sites.
-- You cannot use the two-phase commit interface if this feature is enabled.
 - There may be a slight performance impact on the primary site, depending on replication database specifications and configurations.
+
+### Limitations with the Microservice Transaction API
+
+In the separated-cluster pattern, ScalarDB Cluster nodes act as participants of the transactions that the Transaction Coordinator drives for the Microservice Transaction API. Remote replication does not support nodes that act as participants, that is, nodes on which [`scalar.db.cluster.node.transaction_participant.enabled`](./scalardb-cluster-configurations.mdx#clusternodetransaction_participantenabled) is set to `true`. If you set both this property and [`scalar.db.replication.log_writer.enabled`](#log_writerenabled) to `true` on a node, the node fails to start. Support for remote replication on nodes that act as participants is planned for a future release.
 
 ## Failure handling
 

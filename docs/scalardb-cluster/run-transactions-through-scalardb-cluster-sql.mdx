@@ -11,7 +11,7 @@ import TabItem from '@theme/TabItem';
 import StorageSetupTabs from '../components/_getting-started-setup-storage.mdx';
 import WarningLicenseKeyContact from '../components/_warning-license-key-contact.mdx';
 
-This guide explains how to configure your ScalarDB properties file and creating schemas to run transactions through a one-phase or a two-phase commit interface by using ScalarDB Cluster SQL.
+This guide explains how to configure your ScalarDB properties file and create schemas to run transactions by using ScalarDB Cluster SQL.
 
 <WarningLicenseKeyContact product="ScalarDB Cluster" />
 
@@ -87,30 +87,26 @@ ScalarDB Cluster Data Loader is a utility for importing and exporting data with 
 
 ## Run transactions
 
-You can run transactions by using a one-phase or a two-phase commit interface. Select your method for running transactions.
+You can run transactions in Transaction mode or Global Transaction mode. In Transaction mode, a transaction runs within one process. In Global Transaction mode, a global transaction spans multiple processes, such as microservices. Select your method for running transactions.
 
 <Tabs groupId="databases" queryString>
   <TabItem value="JDBC" label="JDBC" default>
-    <h3>One-phase commit interface</h3>
+    <h3>Transaction mode</h3>
 
-    For details about how to run transactions by using a one-phase commit interface, see the [ScalarDB SQL JDBC Guide](../scalardb-sql/jdbc-guide.mdx).
+    For details about how to run transactions in Transaction mode, see the [ScalarDB SQL JDBC Guide](../scalardb-sql/jdbc-guide.mdx).
 
-:::note
+    <h3>Global Transaction mode</h3>
 
-Support for the 2PC interface in JDBC is deprecated as of ScalarDB 3.19 and will be removed in a future release. Therefore, no additional documentation is planned for it.
-
-:::
+    For details about how to run transactions in Global Transaction mode, see [Use Global Transaction mode](../scalardb-sql/jdbc-guide.mdx#use-global-transaction-mode).
   </TabItem>
   <TabItem value="Java" label="Java">
-    <h3>One-phase commit interface</h3>
+    <h3>Transaction mode</h3>
 
-    For details about how to run transactions by using a one-phase commit interface, see the [ScalarDB SQL API Guide](../scalardb-sql/sql-api-guide.mdx).
+    For details about how to run transactions in Transaction mode, see [Execute transactions](../scalardb-sql/sql-api-guide.mdx#execute-transactions).
 
-:::note
+    <h3>Global Transaction mode</h3>
 
-Support for the 2PC interface in Java is deprecated as of ScalarDB 3.19 and will be removed in a future release. Therefore, no additional documentation is planned for it.
-
-:::
+    For details about how to run transactions in Global Transaction mode, see [Global Transaction mode](../scalardb-sql/sql-api-guide.mdx#global-transaction-mode).
 
     <h3>Learn more</h3>
 
@@ -119,25 +115,21 @@ Support for the 2PC interface in Java is deprecated as of ScalarDB 3.19 and will
     - [ScalarDB Cluster SQL gRPC API Guide](scalardb-cluster-sql-grpc-api-guide.mdx)
   </TabItem>
   <TabItem value="NET_LINQ" label=".NET (LINQ)">
-    <h3>One-phase or two-phase commit interface</h3>
+    <h3>Transaction mode</h3>
 
-:::warning Deprecation notice
+    For details about how to run transactions, see the [Getting Started with LINQ in the ScalarDB Cluster .NET Client SDK](../scalardb-cluster-dotnet-client-sdk/getting-started-with-linq.mdx#manage-transactions).
 
-The two-phase commit (2PC) interface is deprecated as of ScalarDB 3.19 and will be removed in a future release.
+    <h3>Global Transaction mode</h3>
 
-:::
-
-    For details about how to run transactions by using a one-phase or a two-phase commit interface, see the [Getting Started with LINQ in the ScalarDB Cluster .NET Client SDK](../scalardb-cluster-dotnet-client-sdk/getting-started-with-linq.mdx#manage-transactions).
+    The ScalarDB Cluster .NET Client SDK does not support Global Transaction mode, which uses the Microservice Transaction API. Support for the Microservice Transaction API in the ScalarDB Cluster .NET Client SDK is planned for a future release. For details, see [Limitations](deployment-patterns-for-microservices.mdx#limitations).
   </TabItem>
   <TabItem value="NET_SQL" label=".NET (SQL)">
-    <h3>One-phase commit interface</h3>
+    <h3>Transaction mode</h3>
 
-    For details about how to run transactions by using a one-phase commit interface, see the [Getting Started with Distributed SQL Transactions in the ScalarDB Cluster .NET Client SDK](../scalardb-cluster-dotnet-client-sdk/getting-started-with-distributed-sql-transactions.mdx).
+    For details about how to run transactions, see the [Getting Started with Distributed SQL Transactions in the ScalarDB Cluster .NET Client SDK](../scalardb-cluster-dotnet-client-sdk/getting-started-with-distributed-sql-transactions.mdx).
 
-:::note
+    <h3>Global Transaction mode</h3>
 
-Support for the 2PC interface in .NET (SQL) is deprecated as of ScalarDB 3.19 and will be removed in a future release. Therefore, no additional documentation is planned for it.
-
-:::
+    The ScalarDB Cluster .NET Client SDK does not support Global Transaction mode, which uses the Microservice Transaction API. Support for the Microservice Transaction API in the ScalarDB Cluster .NET Client SDK is planned for a future release. For details, see [Limitations](deployment-patterns-for-microservices.mdx#limitations).
   </TabItem>
 </Tabs>

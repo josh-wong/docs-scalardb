@@ -87,7 +87,7 @@ scalardb-analytics-cli catalog delete --catalog <catalog-name> --cascade
 
 ## Data source operations
 
-This section describes how to register a new data source, list all data sources, show data source details, and delete a data source.
+This section describes how to register a new data source, list all data sources, show data source details, and unregister a data source.
 
 ### Register a new data source
 
@@ -179,34 +179,34 @@ scalardb-analytics-cli data-source describe --data-source-id <data-source-uuid>
 
 Please replace `<data-source-uuid>` with the UUID of the data source you want to describe.
 
-### Delete a data source
+### Unregister a data source
 
-Remove a data source from a catalog. The operation fails if the data source contains namespaces unless you use the `--cascade` option to delete all contents.
+Unregister a data source from its catalog. The operation fails if the data source contains namespaces unless you use the `--cascade` option to delete all contents.
 
 You can specify the data source either by its name within a catalog or by its UUID.
 
-To delete an empty data source by name:
+To unregister an empty data source by name:
 
 ```
-scalardb-analytics-cli data-source delete --catalog <catalog-name> --data-source <data-source-name>
+scalardb-analytics-cli data-source unregister --catalog <catalog-name> --data-source <data-source-name>
 ```
 
 Please replace:
 - `<catalog-name>` with the name of the catalog containing the data source
-- `<data-source-name>` with the name of the data source you want to delete
+- `<data-source-name>` with the name of the data source you want to unregister
 
-To delete a data source by ID:
-
-```
-scalardb-analytics-cli data-source delete --data-source-id <data-source-uuid>
-```
-
-Please replace `<data-source-uuid>` with the UUID of the data source you want to delete.
-
-To delete a data source and all its contents (namespaces, tables, and columns):
+To unregister a data source by ID:
 
 ```
-scalardb-analytics-cli data-source delete --catalog <catalog-name> --data-source <data-source-name> --cascade
+scalardb-analytics-cli data-source unregister --data-source-id <data-source-uuid>
+```
+
+Please replace `<data-source-uuid>` with the UUID of the data source you want to unregister.
+
+To unregister a data source and delete all its contents (namespaces, tables, and columns):
+
+```
+scalardb-analytics-cli data-source unregister --catalog <catalog-name> --data-source <data-source-name> --cascade
 ```
 
 ## Namespace operations

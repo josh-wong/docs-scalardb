@@ -151,13 +151,13 @@ Customer Service には `prepare`、`validate`、`commit`、または `rollback`
 - Customer Service の `repayment` エンドポイントを通じて支払いを行います。
     - 顧客が支払った金額を減らします。
 
-`placeOrder`、`getOrder`、および `getOrders` はそれぞれ両方のサービスにまたがる1つのトランザクションとして実行されるため、MySQL と Cassandra にまたがります。`getCustomerInfo` と `repayment` は、直接呼び出されると Customer Service 内のみで実行されるため、代わりに通常の Transaction API を使用します。
+`placeOrder`、`getOrder`、および `getOrders` はそれぞれ両方のサービスにまたがる1つのトランザクションとして実行されるため、MySQL と Cassandra にまたがります。`getCustomerInfo` と `repayment` は、直接呼び出されると Customer Service 内のみで実行されるため、代わりに Standard Transaction API を使用します。
 
 ## Microservice Transaction API の仕組み
 
 このセクションでは API 自体について説明します。これは両方のデプロイパターンに適用されます。完全な API リファレンスについては、[ScalarDB Cluster Java API ガイド](../../scalardb-cluster/api-guide.mdx#microservice-transaction-api)を参照してください。
 
-この API はサービスにまたがるトランザクションにのみ使用してください。1つのサービス内に留まるトランザクションはプロセス間で調整するものがないため、代わりに通常の Transaction API (`DistributedTransactionManager`) を使用します。両方のマネージャーは同じ `TransactionFactory` と同じ設定ファイルから取得されます：
+この API はサービスにまたがるトランザクションにのみ使用してください。1つのサービス内に留まるトランザクションはプロセス間で調整するものがないため、代わりに Standard Transaction API (`DistributedTransactionManager`) を使用します。両方のマネージャーは同じ `TransactionFactory` と同じ設定ファイルから取得されます：
 
 ```java
 TransactionFactory factory = TransactionFactory.create("<CONFIGURATION_FILE_PATH>");
@@ -187,7 +187,7 @@ try {
 
   global.commit();
 } catch (UnknownTransactionStatusException e) {
-  // ... end the branch with FAILURE; do not roll back ...
+  // ... end the branch with FAILURE; do not retry ...
 } catch (Exception e) {
   // ... end the branch with FAILURE, then roll back ...
 }
@@ -209,7 +209,7 @@ BranchTransaction branch = globalTransactionManager.beginBranch(transactionId);
 branch.end(BranchTransaction.Status.SUCCESS);
 ```
 
-このサンプルでは、Customer Service はリクエストにトランザクション ID が含まれている場合に参加者として実行されます。それ以外の場合は作業がサービス内に留まるため、Microservice Transaction API ではなく Transaction API を通じて通常のトランザクションとして実行されます。`payment` エンドポイントは常に参加者です。`repayment` は決して参加者になりません。`getCustomerInfo` は呼び出し元によって、どちらにもなります。
+このサンプルでは、Customer Service はリクエストにトランザクション ID が含まれている場合に参加者として実行されます。それ以外の場合は作業がサービス内に留まるため、Microservice Transaction API ではなく Standard Transaction API を通じて通常のトランザクションとして実行されます。`payment` エンドポイントは常に参加者です。`repayment` は決して参加者になりません。`getCustomerInfo` は呼び出し元によって、どちらにもなります。
 
 ### ブランチの終了は必須
 
@@ -778,7 +778,7 @@ cd ..
 ./gradlew :client:run --args="GetCustomerInfo 1" -q
 ```
 
-`creditTotal` が `3000` に減ったことが確認できます。このトランザクションは Customer Service のみに関与するため、マイクロサービストランザクションとしてではなく、Transaction API を通じて通常のトランザクションとして実行されます。
+`creditTotal` が `3000` に減ったことが確認できます。このトランザクションは Customer Service のみに関与するため、マイクロサービストランザクションとしてではなく、Standard Transaction API を通じて通常のトランザクションとして実行されます。
 
 ## サンプルアプリケーションを停止する
 

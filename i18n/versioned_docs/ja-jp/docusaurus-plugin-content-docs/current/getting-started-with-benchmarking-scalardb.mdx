@@ -194,13 +194,9 @@ ScalarDB Core を使用する場合は、アプリケーションの ScalarDB �
 
 #### グループコミット
 
-グループコミットは、複数のトランザクションのコーディネーター書き込みを単一の操作にバッチ処理します。これは、コーディネーターテーブルがリモートにあるもしくは高レイテンシのストレージバックエンドにある場合に特に有益です。グループコミットは2フェーズコミットインターフェースと互換性がありません。
+グループコミットは、複数のトランザクションのコーディネーター書き込みを単一の操作にバッチ処理します。これは、コーディネーターテーブルがリモートにあるもしくは高レイテンシのストレージバックエンドにある場合に特に有益です。
 
-:::warning 非推奨のお知らせ
-
-2フェーズコミット (2PC) インターフェースは、ScalarDB 3.19 以降、非推奨となり、将来のリリースで削除される予定です。
-
-:::
+分離クラスターパターンで Microservice Transaction API を使用するトランザクションを調整する ScalarDB Cluster の Transaction Coordinator は、グループコミットをサポートしていません。Transaction Coordinator で `scalar.db.consensus_commit.coordinator.group_commit.enabled` を `true` に設定すると、Transaction Coordinator は起動に失敗します。Transaction Coordinator でのグループコミットは、将来のリリースでサポートする予定です。Transaction Coordinator の詳細については、[ScalarDB Cluster のデプロイパターン](./scalardb-cluster/deployment-patterns-for-microservices.mdx#scalardb-cluster-のデプロイパターン)を参照してください。
 
 | プロパティ | デフォルト | 説明 |
 |----------|---------|-------------|
@@ -221,8 +217,7 @@ ScalarDB Core を使用する場合は、アプリケーションの ScalarDB �
 
 :::warning
 
-* `piggyback_begin` が有効な場合、実際の開始操作が実行されるまで `DistributedTransaction.getId()` メソッドを呼び出すと `IllegalStateException` が発生します。
-* `piggyback_begin` または `write_buffering` が有効な場合、`DistributedTransactionManager.resume()` および `DistributedTransactionManager.join()` メソッドを呼び出すと常に `IllegalStateException` が発生します。
+`piggyback_begin` が有効な場合、実際の開始操作が実行されるまで `DistributedTransaction.getId()` メソッドを呼び出すと `IllegalStateException` が発生します。
 
 :::
 
@@ -235,8 +230,7 @@ SQL トランザクションでも同様の最適化が利用可能です。`pig
 
 :::warning
 
-* `piggyback_begin` が有効な場合、実際の開始操作が実行されるまで `SqlSession.getTransactionId()` は `Optional.empty()` を返します。
-* `piggyback_begin` または `write_buffering` が有効な場合、`SqlSession.resume()` および `SqlSession.join()` メソッドを呼び出すと常に `IllegalStateException` が発生します。
+`piggyback_begin` が有効な場合、実際の開始操作が実行されるまで `SqlSession.getTransactionId()` は `Optional.empty()` を返します。
 
 :::
 

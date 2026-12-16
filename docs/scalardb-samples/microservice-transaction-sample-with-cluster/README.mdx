@@ -148,13 +148,13 @@ The sample application supports the following types of transactions:
 - Make a payment through the `repayment` endpoint of the Customer Service.
     - Reduces the amount the customer has spent.
 
-`placeOrder`, `getOrder`, and `getOrders` each run as one transaction across both services, and therefore across MySQL and Cassandra. `getCustomerInfo` and `repayment` run within the Customer Service alone when called directly, so they use the ordinary Transaction API instead.
+`placeOrder`, `getOrder`, and `getOrders` each run as one transaction across both services, and therefore across MySQL and Cassandra. `getCustomerInfo` and `repayment` run within the Customer Service alone when called directly, so they use the Standard Transaction API instead.
 
 ## How the Microservice Transaction API works
 
 This section explains the API itself. It applies to both deployment patterns. For the full API reference, see [ScalarDB Cluster Java API Guide](../../scalardb-cluster/api-guide.mdx#microservice-transaction-api).
 
-Use this API only for transactions that span services. A transaction that stays within one service has nothing to coordinate across processes, so it uses the ordinary Transaction API (`DistributedTransactionManager`) instead. Both managers come from the same `TransactionFactory` and the same configuration file:
+Use this API only for transactions that span services. A transaction that stays within one service has nothing to coordinate across processes, so it uses the Standard Transaction API (`DistributedTransactionManager`) instead. Both managers come from the same `TransactionFactory` and the same configuration file:
 
 ```java
 TransactionFactory factory = TransactionFactory.create("<CONFIGURATION_FILE_PATH>");
@@ -184,7 +184,7 @@ try {
 
   global.commit();
 } catch (UnknownTransactionStatusException e) {
-  // ... end the branch with FAILURE; do not roll back ...
+  // ... end the branch with FAILURE; do not retry ...
 } catch (Exception e) {
   // ... end the branch with FAILURE, then roll back ...
 }
@@ -206,7 +206,7 @@ BranchTransaction branch = globalTransactionManager.beginBranch(transactionId);
 branch.end(BranchTransaction.Status.SUCCESS);
 ```
 
-In this sample, the Customer Service runs as a participant when the request carries a transaction ID. Otherwise its work stays within the service, so it runs as an ordinary transaction through the Transaction API rather than the Microservice Transaction API. The `payment` endpoint is always a participant; `repayment` never is; `getCustomerInfo` is either, depending on the caller.
+In this sample, the Customer Service runs as a participant when the request carries a transaction ID. Otherwise its work stays within the service, so it runs as an ordinary transaction through the Standard Transaction API rather than the Microservice Transaction API. The `payment` endpoint is always a participant; `repayment` never is; `getCustomerInfo` is either, depending on the caller.
 
 ### Ending a branch is mandatory
 
@@ -775,7 +775,7 @@ Then check the credit total again:
 ./gradlew :client:run --args="GetCustomerInfo 1" -q
 ```
 
-You should see that `creditTotal` has been reduced to `3000`. This transaction involves only the Customer Service, so it runs as an ordinary transaction through the Transaction API rather than as a microservice transaction.
+You should see that `creditTotal` has been reduced to `3000`. This transaction involves only the Customer Service, so it runs as an ordinary transaction through the Standard Transaction API rather than as a microservice transaction.
 
 ## Stop the sample application
 
