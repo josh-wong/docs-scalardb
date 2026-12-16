@@ -138,7 +138,11 @@ Since your application code is the same in every pattern, you can also change yo
 
 ## Limitations
 
-The Microservice Transaction API is available only in the Java client of ScalarDB Cluster, in the CRUD interface and the SQL interface, including JDBC. Spring Data JDBC for ScalarDB and the ScalarDB Cluster .NET Client SDK do not support the Microservice Transaction API. Support for the Microservice Transaction API in the ScalarDB Cluster .NET Client SDK and Spring Framework is planned for a future release.
+The Microservice Transaction API has the following limitations:
+
+- The Microservice Transaction API is available only in the Java client for ScalarDB Cluster, in the CRUD and SQL interfaces, including JDBC. Spring Data JDBC for ScalarDB and the ScalarDB Cluster .NET Client SDK do not support the Microservice Transaction API. Support for the Microservice Transaction API in the ScalarDB Cluster .NET Client SDK and Spring Framework is planned for a future release.
+- The Transaction Coordinator does not support [group commit](../consensus-commit.mdx#group-commit). Support for group commit in the Transaction Coordinator is planned for a future release.
+- Remote replication does not support ScalarDB Cluster nodes that act as participants of the transactions that the Transaction Coordinator drives. Support for remote replication on nodes that act as participants is planned for a future release. For details, see [Limitations with the Microservice Transaction API](./remote-replication.mdx#limitations-with-the-microservice-transaction-api).
 
 ## See also
 

@@ -190,13 +190,9 @@ Do not weaken the isolation level solely to improve benchmark throughput. If you
 
 #### Group commit
 
-Group commit batches multiple transactions' coordinator state writes into a single operation, which is particularly beneficial when the coordinator table resides in a remote or high-latency storage backend. Group commit is incompatible with the two-phase commit interface.
+Group commit batches multiple transactions' coordinator state writes into a single operation, which is particularly beneficial when the coordinator table resides in a remote or high-latency storage backend.
 
-:::warning Deprecation notice
-
-The two-phase commit (2PC) interface is deprecated as of ScalarDB 3.19 and will be removed in a future release.
-
-:::
+The Transaction Coordinator of ScalarDB Cluster, which drives transactions that use the Microservice Transaction API in the separated-cluster pattern, does not support group commit. If you set `scalar.db.consensus_commit.coordinator.group_commit.enabled` to `true` for the Transaction Coordinator, the Transaction Coordinator fails to start. Support for group commit in the Transaction Coordinator is planned for a future release. For details about the Transaction Coordinator, see [ScalarDB Cluster deployment patterns](./scalardb-cluster/deployment-patterns-for-microservices.mdx#scalardb-cluster-deployment-patterns).
 
 | Property | Default | Description |
 |----------|---------|-------------|
@@ -217,8 +213,7 @@ The following properties are specific to ScalarDB Cluster and reduce network rou
 
 :::warning
 
-* If `piggyback_begin` is enabled, you will get an `IllegalStateException` when calling the `DistributedTransaction.getId()` method until the actual begin operation is executed.
-* If `piggyback_begin` or `write_buffering` is enabled, you will always get an `IllegalStateException` when calling the `DistributedTransactionManager.resume()` and `DistributedTransactionManager.join()` methods.
+If `piggyback_begin` is enabled, you will get an `IllegalStateException` when calling the `DistributedTransaction.getId()` method until the actual begin operation is executed.
 
 :::
 
@@ -231,8 +226,7 @@ Similar optimizations are available for SQL transactions. The `piggyback_begin` 
 
 :::warning
 
-* If `piggyback_begin` is enabled, `SqlSession.getTransactionId()` returns `Optional.empty()` until the actual begin operation is executed.
-* If `piggyback_begin` or `write_buffering` is enabled, you will always get an `IllegalStateException` when calling the `SqlSession.resume()` and `SqlSession.join()` methods.
+If `piggyback_begin` is enabled, `SqlSession.getTransactionId()` returns `Optional.empty()` until the actual begin operation is executed.
 
 :::
 

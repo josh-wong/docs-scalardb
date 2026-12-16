@@ -120,7 +120,7 @@ The following performance-related configurations are available for the Consensus
 ### `coordinator.group_commit.enabled`
 
 - **Field:** `scalar.db.consensus_commit.coordinator.group_commit.enabled`
-- **Description:** Whether or not committing the transaction state is executed in batch mode. This feature can't be used with a two-phase commit interface.
+- **Description:** Whether or not committing the transaction state is executed in batch mode. The Transaction Coordinator of ScalarDB Cluster, which drives transactions that use the Microservice Transaction API in the separated-cluster pattern, does not support group commit. If you set this property to `true` for the Transaction Coordinator, the Transaction Coordinator fails to start. Support for group commit in the Transaction Coordinator is planned for a future release. For details about the Transaction Coordinator, see [ScalarDB Cluster deployment patterns](./scalardb-cluster/deployment-patterns-for-microservices.mdx#scalardb-cluster-deployment-patterns).
 - **Default value:** `false`
 
 ### `coordinator.group_commit.slot_capacity`
@@ -771,18 +771,6 @@ The following are additional configurations available for ScalarDB.
 - **Field:** `scalar.db.metadata.cache_expiration_time_secs`
 - **Description:** ScalarDB has a metadata cache to reduce the number of requests to the database. This setting specifies the expiration time of the cache in seconds. If you specify `-1`, the cache will never expire.
 - **Default value:** `60`
-
-### `active_transaction_management.expiration_time_millis`
-
-- **Field:** `scalar.db.active_transaction_management.expiration_time_millis`
-- **Description:** ScalarDB maintains in-progress transactions, which can be resumed by using a transaction ID. This process expires transactions that have been idle for an extended period to prevent resource leaks. This setting specifies the expiration time of this transaction management feature in milliseconds. The idle time of a transaction is reset each time an operation is performed on the transaction, so a transaction that keeps making progress does not expire. When a transaction expires, ScalarDB rolls back the transaction, and resuming the transaction by using the `resume()` method throws `TransactionNotFoundException`.
-- **Default value:** `-1` (no expiration)
-
-### `active_transaction_management.max_active_transactions`
-
-- **Field:** `scalar.db.active_transaction_management.max_active_transactions`
-- **Description:** Specifies the maximum number of in-progress transactions that ScalarDB maintains for resumption. When the number of in-progress transactions exceeds this value, ScalarDB reclaims one of the transactions that it maintains, giving preference to transactions that are idle or that are used the least. ScalarDB rolls back a reclaimed transaction in the same way as an expired transaction. This limit applies regardless of the `scalar.db.active_transaction_management.expiration_time_millis` setting, including when expiration is disabled. To disable this limit, specify `0` or a negative value.
-- **Default value:** `10000`
 
 ### `consensus_commit.include_metadata.enabled`
 
