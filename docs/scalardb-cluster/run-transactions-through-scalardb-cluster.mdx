@@ -12,7 +12,7 @@ import TabItem from '@theme/TabItem';
 import StorageSetupTabs from '../components/_getting-started-setup-storage.mdx';
 import WarningLicenseKeyContact from '../components/_warning-license-key-contact.mdx';
 
-This guide explains how to configure your ScalarDB properties file and create schemas to run transactions through a one-phase or a two-phase commit interface by using ScalarDB Cluster.
+This guide explains how to configure your ScalarDB properties file and create schemas to run transactions by using ScalarDB Cluster.
 
 <WarningLicenseKeyContact product="ScalarDB Cluster" />
 
@@ -88,39 +88,32 @@ ScalarDB Cluster Data Loader is a utility for importing and exporting data with 
 
 ## Run transactions
 
-You can run transactions by using a one-phase or a two-phase commit interface. Select your method for running transactions.
+You can run transactions by using the Standard Transaction API or the Microservice Transaction API. With the Microservice Transaction API, a global transaction spans multiple processes, such as microservices. Select your method for running transactions.
 
 <Tabs groupId="interfaces" queryString>
   <TabItem value="Java" label="Java" default>
-    <h3>One-phase commit interface</h3>
+    <h3>Standard Transaction API</h3>
 
-    For details about how to run transactions by using a one-phase commit interface, see the [ScalarDB Java API Guide](../api-guide.mdx#transaction-api).
+    For details about how to run transactions by using the Standard Transaction API, see the [ScalarDB Cluster Java API Guide](api-guide.mdx#standard-transaction-api).
 
 :::note
 
-To try running transactions by using a one-phase commit interface, see the following sample tutorials:
+To try running transactions by using the Standard Transaction API, see the following sample tutorials:
 
 - [Create a Sample Application That Supports Multi-Storage Transactions](../scalardb-samples/multi-storage-transaction-sample/README.mdx)
 - [Sample application of Spring Data JDBC for ScalarDB with Multi-storage Transactions](../scalardb-samples/spring-data-multi-storage-transaction-sample/README.mdx)
 
 :::
 
-    <h3>Two-phase commit interface</h3>
+    <h3>Microservice Transaction API</h3>
 
-:::warning Deprecation notice
-
-The two-phase commit (2PC) interface is deprecated as of ScalarDB 3.19 and will be removed in a future release.
-
-:::
-
-    For details about how to run transactions by using a two-phase commit interface, see [Transactions with a Two-Phase Commit Interface](../two-phase-commit-transactions.mdx).
+    For details about how to run transactions by using the Microservice Transaction API, see the [ScalarDB Cluster Java API Guide](api-guide.mdx#microservice-transaction-api).
 
 :::note
 
-To try running transactions by using a two-phase commit interface, see the following sample tutorials:
+To try running transactions by using the Microservice Transaction API, see the following sample tutorial:
 
-- [Create a Sample Application That Supports Microservice Transactions](../scalardb-samples/microservice-transaction-sample/README.mdx)
-- [Sample application of Spring Data JDBC for ScalarDB with Microservice Transactions](../scalardb-samples/spring-data-microservice-transaction-sample/README.mdx)
+- [Create an Application That Supports Microservice Transactions by Using the Microservice Transaction API](../scalardb-samples/microservice-transaction-sample-with-cluster/README.mdx)
 
 :::
 
@@ -131,18 +124,12 @@ To try running transactions by using a two-phase commit interface, see the follo
     - [ScalarDB Cluster gRPC API Guide](scalardb-cluster-grpc-api-guide.mdx)
   </TabItem>
   <TabItem value="NET" label=".NET">
-    <h3>One-phase commit interface</h3>
+    <h3>Standard Transaction API</h3>
 
-    For details about how to run transactions by using a one-phase commit interface, see the [Getting Started with Distributed Transactions in the ScalarDB Cluster .NET Client SDK](../scalardb-cluster-dotnet-client-sdk/getting-started-with-distributed-transactions.mdx).
+    For details about how to run transactions by using the Standard Transaction API, see the [Getting Started with Distributed Transactions in the ScalarDB Cluster .NET Client SDK](../scalardb-cluster-dotnet-client-sdk/getting-started-with-distributed-transactions.mdx).
 
-    <h3>Two-phase commit interface</h3>
+    <h3>Microservice Transaction API</h3>
 
-:::warning Deprecation notice
-
-The two-phase commit (2PC) interface is deprecated as of ScalarDB 3.19 and will be removed in a future release.
-
-:::
-
-    For details about how to run transactions by using a two-phase commit interface, see [Getting Started with Distributed Transactions with a Two-Phase Commit Interface in the ScalarDB Cluster .NET Client SDK](../scalardb-cluster-dotnet-client-sdk/getting-started-with-two-phase-commit-transactions.mdx).
+    The ScalarDB Cluster .NET Client SDK does not support the Microservice Transaction API. Support for the Microservice Transaction API in the ScalarDB Cluster .NET Client SDK is planned for a future release. For details, see [Limitations](deployment-patterns-for-microservices.mdx#limitations).
   </TabItem>
 </Tabs>

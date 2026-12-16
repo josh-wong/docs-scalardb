@@ -17,14 +17,21 @@ ScalarDB Analytics authenticates users by verifying their username and password 
 
 ScalarDB Analytics supports the following authentication backends:
 
-- **Internal:** Manages user credentials directly within ScalarDB Analytics. Users are registered by using the `user register` CLI command, and their passwords are stored (hashed) in the ScalarDB Analytics metadata database. This is the default backend.
-- **ScalarDB Cluster:** Delegates credential verification to an external ScalarDB Cluster instance. When a user logs in for the first time, ScalarDB Analytics automatically creates a corresponding user record (just-in-time provisioning). The `user register` and `user unregister` commands are not available with this backend because the user lifecycle is managed in ScalarDB Cluster.
+- **Internal:** Manages user credentials directly within ScalarDB Analytics. Users of this backend are created by using the CLI, and their passwords are stored (hashed) in the ScalarDB Analytics metadata database. This is the default backend.
+- **ScalarDB Cluster:** Delegates credential verification to an external ScalarDB Cluster instance. When a user logs in for the first time, ScalarDB Analytics automatically creates a corresponding user record (just-in-time provisioning). Because users and their passwords are managed in ScalarDB Cluster, you cannot create or delete them by using the ScalarDB Analytics CLI.
 
 You can configure the authentication backend by using the `scalar.db.analytics.server.auth.password.backend` server property. For details, see [Configurations](#configurations).
 
 ### Users
 
 A user is an entity that can authenticate with ScalarDB Analytics and perform operations based on assigned permissions. Users can log in to ScalarDB Analytics with a username and a password and execute operations if they have the required permissions.
+
+ScalarDB Analytics keeps a user separate from the credential that the user logs in with:
+
+- **Analytics user:** The user that permissions and roles are granted to. The `--user` (`-u`) option of the `user`, `role`, and `permission` commands takes the name of an Analytics user.
+- **Backend user:** A user in the authentication backend that has a username and a password. A user logs in with the username and the password of a backend user.
+
+To log in, an Analytics user must be linked to a backend user. When a backend user logs in, ScalarDB Analytics verifies the password against the authentication backend and then acts as the Analytics user linked to that backend user. A backend user can be linked to only one Analytics user, and an Analytics user can be linked to only one backend user in each authentication backend. The names of an Analytics user and its backend user can differ, but you can use the same name for both to keep them easy to match.
 
 Authentication and authorization support two types of users:
 
@@ -45,14 +52,61 @@ The server does not create any users at startup. Instead, when the user specifie
 
 ### User management
 
-When using the internal backend, you can register and unregister users by using the CLI:
+Only superusers can manage users. You manage Analytics users and the links between those users and the backend users by using the `user` commands. With the internal backend, you also manage backend users by using the `internal-backend` commands. Which commands you use depends on the authentication backend.
+
+#### User management with the internal backend
+
+To create an Analytics user and an internal backend user and link them in one operation, run the following command:
 
 ```console
-scalardb-analytics-cli user register -u alice -p
-scalardb-analytics-cli user unregister -u alice
+scalardb-analytics-cli user create -u alice --backend-user alice -p
 ```
 
-The following commands are available regardless of the authentication backend:
+The `-p` option prompts you for the password of the backend user. To read the password from standard input instead, use the `--password-stdin` option. The user can then log in with the backend username `alice` and that password.
+
+You can also create the two users separately and link them afterward:
+
+```console
+scalardb-analytics-cli internal-backend create -u alice -p
+scalardb-analytics-cli user create -u alice
+scalardb-analytics-cli user link -u alice --backend-user alice
+```
+
+To delete an Analytics user, run the following command:
+
+```console
+scalardb-analytics-cli user delete -u alice --cascade
+```
+
+Without the `--cascade` option, the `user delete` command fails if the Analytics user is still linked to a backend user, is assigned roles, or is granted permissions directly. With the `--cascade` option, the command also removes the link, the role assignments, and the permissions, and deletes the linked internal backend user. You can also specify the Analytics user by its ID by using the `-i` option instead of `-u`.
+
+To remove only the link, or to delete only the backend user, run one of the following commands:
+
+```console
+scalardb-analytics-cli user unlink -u alice --backend-user alice
+scalardb-analytics-cli internal-backend delete -u alice --cascade
+```
+
+The `internal-backend delete` command fails if the backend user is still linked to an Analytics user unless you specify the `--cascade` option, which removes the link before deleting the backend user. In both cases, the Analytics user remains but can't log in until it is linked to a backend user again.
+
+#### User management with the ScalarDB Cluster backend
+
+With the ScalarDB Cluster backend, you create users and set their passwords in ScalarDB Cluster. When a ScalarDB Cluster user logs in for the first time, ScalarDB Analytics creates an Analytics user with the same name and links it to the ScalarDB Cluster user. The `internal-backend` commands and the `--backend-user` option of the `user create` command are not available with this backend.
+
+To grant roles or permissions to a user before the user's first login, create the Analytics user and link it to the ScalarDB Cluster user in advance. If you create the Analytics user but don't link it before the first login, ScalarDB Analytics creates a separate Analytics user with the same name, and the roles and permissions that you granted in advance don't apply. To create and link the user, run the following commands:
+
+```console
+scalardb-analytics-cli user create -u alice
+scalardb-analytics-cli user link -u alice --backend-user alice --backend scalardb_cluster
+```
+
+The `--backend` option of the `user link` and `user unlink` commands specifies the authentication backend that the backend user belongs to. Its value is `internal` (the default) or `scalardb_cluster`. ScalarDB Analytics doesn't check whether the specified user exists in ScalarDB Cluster, so make sure that the name matches the ScalarDB Cluster username.
+
+The `user delete` command with the `--cascade` option deletes the Analytics user, its link, its role assignments, and its permissions, but doesn't delete the user in ScalarDB Cluster. If that user logs in again, ScalarDB Analytics creates a new Analytics user without any roles or permissions.
+
+#### Commands available with any authentication backend
+
+The following commands list Analytics users and show the details of an Analytics user, including its linked backend user and assigned roles:
 
 ```console
 scalardb-analytics-cli user list
@@ -78,8 +132,8 @@ SUPERADMIN is a built-in role that is automatically created when the server star
 You can manage roles by using the following CLI commands:
 
 ```console
-scalardb-analytics-cli role create -n analyst
-scalardb-analytics-cli role delete -n analyst
+scalardb-analytics-cli role create -r analyst
+scalardb-analytics-cli role delete -r analyst
 scalardb-analytics-cli role list
 scalardb-analytics-cli role grant -r analyst -u alice
 scalardb-analytics-cli role revoke -r analyst -u alice
@@ -200,7 +254,7 @@ When [ScalarDB authorization delegation](#scalardb-authorization-delegation) is 
 | List namespaces                 | Same as describe a namespace (results are filtered)                                                                                         |
 | Describe a table                | `TABLE_READ` on the table, `NAMESPACE_READ` on the parent namespace, `DATA_SOURCE_READ` or `DATA_SOURCE_ADMIN` on the parent data source, or `CATALOG_READ` or `CATALOG_ADMIN` on the parent catalog |
 | List tables                     | Same as describe a table (results are filtered)                                                                                             |
-| Register or unregister a user   | SUPERADMIN only                                                                                                                             |
+| Manage users                    | SUPERADMIN only                                                                                                                             |
 | Create, delete, or list roles   | SUPERADMIN only                                                                                                                             |
 | Grant or revoke a role          | SUPERADMIN only                                                                                                                             |
 | Grant or revoke a permission    | `CATALOG_ADMIN` on the target catalog, or SUPERADMIN                                                                                        |

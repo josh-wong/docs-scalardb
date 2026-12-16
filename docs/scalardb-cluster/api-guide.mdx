@@ -11,7 +11,7 @@ import JavadocLink from '/src/theme/JavadocLink.js';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-The ScalarDB Cluster Java API is composed of the Administrative API and Transaction API, which are part of ScalarDB Core, as well as additional APIs specific to ScalarDB Cluster, such as the Microservice Transaction API. This guide explains what kinds of APIs exist, how to use them, and related topics like how to handle exceptions.
+The ScalarDB Cluster Java API is composed of the Administrative API and Standard Transaction API, which are part of ScalarDB Core, as well as additional APIs specific to ScalarDB Cluster, such as the Microservice Transaction API. This guide explains what kinds of APIs exist, how to use them, and related topics like how to handle exceptions.
 
 ## Administrative API
 
@@ -442,7 +442,7 @@ When using Consensus Commit, after upgrading to ScalarDB 3.16.5, 3.17.3, or 3.18
 
 ### Specify operations for the Coordinator table
 
-The Coordinator table is used by the [Transaction API](#transaction-api) to track the statuses of transactions.
+The Coordinator table is used by the [Transaction API](#standard-transaction-api) to track the statuses of transactions.
 
 When using a transaction manager, you must create the Coordinator table to execute transactions. In addition to creating the table, you can truncate and drop the Coordinator table.
 
@@ -949,9 +949,11 @@ admin.revokeRoleFromUser("user1", "analyst");
 
 For details about handling failures from these APIs, see [Authentication and authorization exceptions](#authentication-and-authorization-exceptions).
 
-## Transaction API
+## Standard Transaction API
 
-This section explains how to execute transactional operations by using the Transaction API in ScalarDB.
+This section explains how to execute transactional operations by using the Standard Transaction API in ScalarDB.
+
+With the Standard Transaction API, you execute a transaction through the transaction object that the `begin()` or `start()` method returns, and you cannot continue the transaction from another process or service. The Standard Transaction API is available in all editions, including the Community edition. To execute a transaction that spans multiple processes, use the [Microservice Transaction API](#microservice-transaction-api).
 
 ### Get a `DistributedTransactionManager` instance
 
@@ -1110,60 +1112,6 @@ DistributedTransaction transaction = transactionManager.startReadOnly("<TRANSACT
 ```
 
 For the list of available attributes, see [Operation attributes](#operation-attributes).
-
-#### Join a transaction
-
-:::warning Deprecation notice
-
-The `join()` method is deprecated as of ScalarDB 3.19 and will be removed in a future release.
-
-:::
-
-Joining a transaction is for a stateful application where a transaction spans multiple client requests. In such a scenario, the application can start a transaction during the first client request. Then, in subsequent client requests, the application can join the ongoing transaction by using the `join()` method.
-
-You can join an ongoing transaction that has already begun by specifying the transaction ID as follows:
-
-```java
-// Join a transaction.
-DistributedTransaction transaction = transactionManager.join("<TRANSACTION_ID>");
-```
-
-:::note
-
-To get the transaction ID with `getId()`, you can specify the following:
-
-```java
-tx.getId();
-```
-
-:::
-
-#### Resume a transaction
-
-:::warning Deprecation notice
-
-The `resume()` method is deprecated as of ScalarDB 3.19 and will be removed in a future release.
-
-:::
-
-Resuming a transaction is for a stateful application where a transaction spans multiple client requests. In such a scenario, the application can start a transaction during the first client request. Then, in subsequent client requests, the application can resume the ongoing transaction by using the `resume()` method.
-
-You can resume an ongoing transaction that you have already begun by specifying a transaction ID as follows:
-
-```java
-// Resume a transaction.
-DistributedTransaction transaction = transactionManager.resume("<TRANSACTION_ID>");
-```
-
-:::note
-
-To get the transaction ID with `getId()`, you can specify the following:
-
-```java
-tx.getId();
-```
-
-:::
 
 #### Implement CRUD operations
 
@@ -2113,6 +2061,8 @@ Or, you can abort a transaction as follows:
 transaction.abort();
 ```
 
+A commit ends the transaction whatever its outcome, including when it throws an exception. You don't need to roll back after a failed commit, and calling `rollback()` or `abort()` after a commit does nothing.
+
 For details about how to handle exceptions in ScalarDB, see [How to handle exceptions](#how-to-handle-exceptions).
 
 ### Execute transactions without beginning or starting a transaction
@@ -2667,6 +2617,8 @@ Or, you can abort a global transaction as follows:
 globalTransaction.abort();
 ```
 
+A commit ends the global transaction whatever its outcome, including when it throws an exception. You don't need to roll back after a failed commit, and calling `rollback()` or `abort()` after a commit does nothing.
+
 For details about how to handle exceptions in ScalarDB, see [How to handle exceptions](#how-to-handle-exceptions).
 
 ### Execute a global transaction across processes
@@ -2701,7 +2653,7 @@ try {
   globalTransaction.commit();
 } catch (UnknownTransactionStatusException e) {
   // The status of the global transaction, whether it was committed or not, is unknown. Check
-  // whether it was committed before deciding how to proceed, and do not roll it back blindly.
+  // whether it was committed before deciding how to proceed, and do not retry it blindly.
 } catch (Exception e) {
   // This example only cleans up after a failure. In your application, also retry the global
   // transaction if the failure is retryable, as described in "How to handle exceptions."
@@ -2831,14 +2783,14 @@ If you catch either exception, the transaction should eventually recover, so you
 
 #### Authentication and authorization exceptions
 
-When authentication and authorization are enabled, an operation can fail because the current user isn't authenticated or doesn't have the required privilege. The Administrative API, Transaction API, and Microservice Transaction API report such failures through the same four methods:
+When authentication and authorization are enabled, an operation can fail because the current user isn't authenticated or doesn't have the required privilege. The Administrative API, Standard Transaction API, and Microservice Transaction API report such failures through the same four methods:
 
 - `isAuthenticationError()` returns `true` if the current user isn't authenticated.
 - `isAuthorizationError()` returns `true` if the current user doesn't have the required privilege.
 - `isSuperuserRequired()` returns `true` if the operation requires superuser privileges.
 - `getRequiredPrivilege()` returns the privilege that the operation requires, if the failure was caused by a missing privilege.
 
-For the Administrative API, these methods are on `ExecutionException`. For the Transaction API and the Microservice Transaction API, they are on `TransactionException` and its subclasses. For example, if the current user doesn't have the `READ` privilege on a table, `get()` throws `CrudException` for which `isAuthorizationError()` returns `true`.
+For the Administrative API, these methods are on `ExecutionException`. For the Standard Transaction API and the Microservice Transaction API, they are on `TransactionException` and its subclasses. For example, if the current user doesn't have the `READ` privilege on a table, `get()` throws `CrudException` for which `isAuthorizationError()` returns `true`.
 
 For details about authentication and authorization status codes, see [Authentication and Authorization Error Codes](./scalardb-auth-status-codes.mdx).
 
@@ -2852,7 +2804,7 @@ In the following examples, the transaction is attempted three times maximum and 
 
 :::
 
-#### Transaction API example
+#### Standard Transaction API example
 
 The following sample code shows how to handle exceptions:
 
@@ -2933,6 +2885,8 @@ public class Sample {
   }
 }
 ```
+
+As described in [Roll back or abort a transaction](#roll-back-or-abort-a-transaction), calling `rollback()` after a commit does nothing. For this reason, the example calls `rollback()` for every `TransactionException` other than `UnknownTransactionStatusException`, without checking whether the exception came from the commit.
 
 #### Microservice Transaction API example
 
@@ -3095,6 +3049,8 @@ public class Sample {
   }
 }
 ```
+
+As described in [Roll back or abort a global transaction](#roll-back-or-abort-a-global-transaction), calling `rollback()` after a commit does nothing. For this reason, the example calls `rollback()` for every exception other than `UnknownTransactionStatusException`, without checking whether the exception came from the commit.
 
 :::note
 

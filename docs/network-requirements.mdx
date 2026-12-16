@@ -162,12 +162,12 @@ If you're deploying the [Transaction Coordinator](scalardb-cluster/scalardb-clus
 
 You can change these default ports by setting the following properties:
 
-- `scalar.db.cluster.transaction_coordinator.port`: the Transaction API (default: `60055`)
+- `scalar.db.cluster.transaction_coordinator.port`: the Microservice Transaction API (default: `60055`)
 - `scalar.db.cluster.transaction_coordinator.prometheus_exporter_port`: metrics (default: `9080`)
 
 The Transaction Coordinator nodes communicate with each other by using the port specified by `scalar.db.cluster.transaction_coordinator.port`, which is the same port that clients use. Therefore, this port can't be restricted to communication between Transaction Coordinator nodes only.
 
-If you configure `scalar.db.cluster.transaction_coordinator.admin.port` to run the administrator service (`pause`, `unpause`, and `checkPaused`) on a dedicated port, that port must also be accessible. In this case, only the administrator service runs on that port, and `scalar.db.cluster.transaction_coordinator.port` must remain accessible for the Transaction API.
+If you configure `scalar.db.cluster.transaction_coordinator.admin.port` to run the administrator service (`pause`, `unpause`, and `checkPaused`) on a dedicated port, that port must also be accessible. In this case, only the administrator service runs on that port, and `scalar.db.cluster.transaction_coordinator.port` must remain accessible for the Microservice Transaction API.
 
 :::
 

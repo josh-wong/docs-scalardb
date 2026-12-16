@@ -403,7 +403,7 @@ await _myDbContext.Statements.RemoveAsync(statement);
 
 ## Manage transactions
 
-LINQ queries and `AddAsync`, `UpdateAsync`, and `RemoveAsync` methods can be executed without an explicitly started transaction. However, to execute multiple queries and methods as part of a single transaction, the transaction must be explicitly started and committed. `ScalarDbContext` supports both ordinary transactions and transactions with the two-phase commit interface in ScalarDB.
+LINQ queries and `AddAsync`, `UpdateAsync`, and `RemoveAsync` methods can be executed without an explicitly started transaction. However, to execute multiple queries and methods as part of a single transaction, the transaction must be explicitly started and committed.
 
 ### Begin a new transaction
 
@@ -421,21 +421,9 @@ await _myDbContext.BeginReadOnlyTransactionAsync();
 
 :::note
 
-Read-only transactions are processed more efficiently than read transactions begun without the read-only mode by assuming no write operations are issued within them. Therefore, attempting to perform write operations (`AddAsync`, `UpdateAsync`, or `RemoveAsync`) in a read-only transaction will result in an error. Read-only mode is not supported for transactions with the two-phase commit interface.
+Read-only transactions are processed more efficiently than read transactions begun without the read-only mode by assuming no write operations are issued within them. Therefore, attempting to perform write operations (`AddAsync`, `UpdateAsync`, or `RemoveAsync`) in a read-only transaction will result in an error.
 
 :::
-
-### Begin a new transaction with the two-phase commit interface
-
-:::warning Deprecation notice
-
-The two-phase commit (2PC) interface is deprecated as of ScalarDB 3.19 and will be removed in a future release.
-
-:::
-
-```c#
-await _myDbContext.BeginTwoPhaseCommitTransactionAsync();
-```
 
 ### Get the ID of a currently active transaction
 
@@ -443,80 +431,14 @@ await _myDbContext.BeginTwoPhaseCommitTransactionAsync();
 var transactionId = _myDbContext.CurrentTransactionId;
 ```
 
-### Join an existing transaction with the two-phase commit interface
-
-:::warning Deprecation notice
-
-The two-phase commit (2PC) interface is deprecated as of ScalarDB 3.19 and will be removed in a future release.
-
-:::
-
-```c#
-await _myDbContext.JoinTwoPhaseCommitTransactionAsync(transactionId);
-```
-
-### Resume an existing transaction
-
-:::warning Deprecation notice
-
-The `ResumeTransaction` method is deprecated as of ScalarDB 3.19 and will be removed in a future release.
-
-:::
-
-```c#
-await _myDbContext.ResumeTransaction(transactionId);
-```
-
-### Resume an existing transaction with the two-phase commit interface
-
-:::warning Deprecation notice
-
-The two-phase commit (2PC) interface is deprecated as of ScalarDB 3.19 and will be removed in a future release.
-
-:::
-
-```c#
-await _myDbContext.ResumeTwoPhaseCommitTransaction(transactionId);
-```
-
-:::note
-
-The `ResumeTransaction`/`ResumeTwoPhaseCommitTransaction` methods don't have asynchronous versions because they only initialize the transaction data in the `ScalarDbContext` inheriting object without querying the cluster. Because of this, resuming a transaction by using the wrong ID is possible.
-
-:::
-
-### Commit a transaction (ordinary or two-phase commit)
+### Commit a transaction
 
 ```c#
 await _myDbContext.CommitTransactionAsync();
 ```
 
-### Roll back a transaction (ordinary or two-phase commit)
+### Roll back a transaction
 
 ```c#
 await _myDbContext.RollbackTransactionAsync();
-```
-
-### Prepare a transaction with the two-phase commit interface for the commit
-
-:::warning Deprecation notice
-
-The two-phase commit (2PC) interface is deprecated as of ScalarDB 3.19 and will be removed in a future release.
-
-:::
-
-```c#
-await _myDbContext.PrepareTransactionAsync();
-```
-
-### Validate a transaction with the two-phase commit interface before the commit
-
-:::warning Deprecation notice
-
-The two-phase commit (2PC) interface is deprecated as of ScalarDB 3.19 and will be removed in a future release.
-
-:::
-
-```c#
-await _myDbContext.ValidateTransactionAsync();
 ```

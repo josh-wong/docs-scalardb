@@ -12,7 +12,7 @@ import JavadocLink from '/src/theme/JavadocLink.js';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-The ScalarDB Java API is mainly composed of the Administrative API and Transaction API. This guide briefly explains what kinds of APIs exist, how to use them, and related topics like how to handle exceptions.
+The ScalarDB Java API is mainly composed of the Administrative API and Standard Transaction API. This guide briefly explains what kinds of APIs exist, how to use them, and related topics like how to handle exceptions.
 
 ## Administrative API
 
@@ -448,7 +448,7 @@ When using Consensus Commit, after upgrading to ScalarDB 3.16.5, 3.17.3, or 3.18
 
 ### Specify operations for the Coordinator table
 
-The Coordinator table is used by the [Transaction API](#transaction-api) to track the statuses of transactions.
+The Coordinator table is used by the [Transaction API](#standard-transaction-api) to track the statuses of transactions.
 
 When using a transaction manager, you must create the Coordinator table to execute transactions. In addition to creating the table, you can truncate and drop the Coordinator table.
 
@@ -509,9 +509,11 @@ You can also enable *transaction metadata decoupling* by specifying the `transac
 
 :::
 
-## Transaction API
+## Standard Transaction API
 
-This section explains how to execute transactional operations by using the Transaction API in ScalarDB.
+This section explains how to execute transactional operations by using the Standard Transaction API in ScalarDB.
+
+With the Standard Transaction API, you execute a transaction through the transaction object that the `begin()` or `start()` method returns, and you cannot continue the transaction from another process or service. The Standard Transaction API is available in all editions, including the Community edition. To execute a transaction that spans multiple processes, use the [Microservice Transaction API](scalardb-cluster/api-guide.mdx#microservice-transaction-api), which ScalarDB Cluster provides.
 
 ### Get a `DistributedTransactionManager` instance
 
@@ -670,60 +672,6 @@ DistributedTransaction transaction = transactionManager.startReadOnly("<TRANSACT
 ```
 
 For the list of available attributes, see [Operation attributes](#operation-attributes).
-
-#### Join a transaction
-
-:::warning Deprecation notice
-
-The `join()` method is deprecated as of ScalarDB 3.19 and will be removed in a future release.
-
-:::
-
-Joining a transaction is for a stateful application where a transaction spans multiple client requests. In such a scenario, the application can start a transaction during the first client request. Then, in subsequent client requests, the application can join the ongoing transaction by using the `join()` method.
-
-You can join an ongoing transaction that has already begun by specifying the transaction ID as follows:
-
-```java
-// Join a transaction.
-DistributedTransaction transaction = transactionManager.join("<TRANSACTION_ID>");
-```
-
-:::note
-
-To get the transaction ID with `getId()`, you can specify the following:
-
-```java
-tx.getId();
-```
-
-:::
-
-#### Resume a transaction
-
-:::warning Deprecation notice
-
-The `resume()` method is deprecated as of ScalarDB 3.19 and will be removed in a future release.
-
-:::
-
-Resuming a transaction is for a stateful application where a transaction spans multiple client requests. In such a scenario, the application can start a transaction during the first client request. Then, in subsequent client requests, the application can resume the ongoing transaction by using the `resume()` method.
-
-You can resume an ongoing transaction that you have already begun by specifying a transaction ID as follows:
-
-```java
-// Resume a transaction.
-DistributedTransaction transaction = transactionManager.resume("<TRANSACTION_ID>");
-```
-
-:::note
-
-To get the transaction ID with `getId()`, you can specify the following:
-
-```java
-tx.getId();
-```
-
-:::
 
 #### Implement CRUD operations
 
@@ -1667,6 +1615,8 @@ Or, you can abort a transaction as follows:
 transaction.abort();
 ```
 
+A commit ends the transaction whatever its outcome, including when it throws an exception. You don't need to roll back after a failed commit, and calling `rollback()` or `abort()` after a commit does nothing.
+
 For details about how to handle exceptions in ScalarDB, see [How to handle exceptions](#how-to-handle-exceptions).
 
 ### Execute transactions without beginning or starting a transaction
@@ -2040,7 +1990,7 @@ In the following examples, the transaction is attempted three times maximum and 
 
 :::
 
-#### Transaction API example
+#### Standard Transaction API example
 
 The following sample code shows how to handle exceptions:
 
@@ -2121,3 +2071,5 @@ public class Sample {
   }
 }
 ```
+
+As described in [Roll back or abort a transaction](#roll-back-or-abort-a-transaction), calling `rollback()` after a commit does nothing. For this reason, the example calls `rollback()` for every `TransactionException` other than `UnknownTransactionStatusException`, without checking whether the exception came from the commit.
