@@ -87,7 +87,7 @@ In either pattern, you need to manage the Coordinator table in addition to the d
 
 ## How the patterns affect your application code
 
-To run a transaction that spans microservices, you use the Microservice Transaction API in both patterns. For details about the API, see [ScalarDB Cluster Java API Guide](./api-guide.mdx#microservice-transaction-api).
+To run a transaction that spans microservices, you use the Microservice Transaction API in both patterns. For details about the API, see [ScalarDB Cluster Java API Guide](./api-guide.mdx#microservice-transaction-api) for the CRUD interface and [Global Transaction mode](../scalardb-sql/sql-api-guide.mdx#global-transaction-mode) in the ScalarDB SQL API Guide for the SQL interface. In both patterns, each microservice can use either the CRUD interface or the SQL interface, and one global transaction can include branches that use different interfaces.
 
 Your application code does not change between the patterns. Your microservices do not coordinate the commit protocol among themselves: in the shared-cluster pattern, the single ScalarDB Cluster instance does that on their behalf, and in the separated-cluster pattern, the Transaction Coordinator does. Either way, the code that begins a transaction, reads and writes records, and commits is the same in both patterns. The difference between the patterns is in configuration only.
 
@@ -138,10 +138,11 @@ Since your application code is the same in every pattern, you can also change yo
 
 ## Limitations
 
-ScalarDB provides several APIs, such as CRUD, SQL, and Spring Data JDBC. Currently, the Microservice Transaction API is supported only in the CRUD interface. The SQL interface and the Spring Data JDBC interface do not support the Microservice Transaction API yet.
+The Microservice Transaction API is available only in the Java client of ScalarDB Cluster, in the CRUD interface and the SQL interface, including JDBC. Spring Data JDBC for ScalarDB and the ScalarDB Cluster .NET Client SDK do not support the Microservice Transaction API. Support for the Microservice Transaction API in the ScalarDB Cluster .NET Client SDK and Spring Framework is planned for a future release.
 
 ## See also
 
 - [ScalarDB Cluster Java API Guide](./api-guide.mdx)
+- [ScalarDB SQL API Guide](../scalardb-sql/sql-api-guide.mdx)
 - [Transaction Coordinator configurations](./scalardb-cluster-configurations.mdx#transaction-coordinator-configurations)
 - [Create an Application That Supports Microservice Transactions by Using the Microservice Transaction API](../scalardb-samples/microservice-transaction-sample-with-cluster/README.mdx)

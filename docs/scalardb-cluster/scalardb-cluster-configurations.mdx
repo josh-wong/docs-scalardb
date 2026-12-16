@@ -937,18 +937,6 @@ The configurations for ScalarDB Cluster SQL are as follows:
 - **Description:** Maximum number of cached statements.
 - **Default value:** `100`
 
-#### `sql.default_transaction_mode`
-
-- **Field:** `scalar.db.sql.default_transaction_mode`
-- **Description:** Default transaction mode. `TRANSACTION` or `TWO_PHASE_COMMIT_TRANSACTION` can be set.
-- **Default value:** `TRANSACTION`
-
-:::warning Deprecation notice
-
-The `TWO_PHASE_COMMIT_TRANSACTION` transaction mode is deprecated as of ScalarDB 3.19 and will be removed in a future release.
-
-:::
-
 #### `sql.default_namespace_name`
 
 - **Field:** `scalar.db.sql.default_namespace_name`
@@ -1850,7 +1838,7 @@ For details about the deployment pattern that uses the Transaction Coordinator, 
 
 :::warning
 
-- Configuring the Transaction Coordinator alone is not sufficient. You also need to configure the ScalarDB Cluster nodes that act as participants, by setting `scalar.db.cluster.node.transaction_participant.enabled` and `scalar.db.cluster.id` as described in [Node configurations](#node-configurations), and the applications that send transaction control to the Transaction Coordinator, as described in [Transaction Coordinator connection configurations](#transaction-coordinator-connection-configurations).
+- Configuring the Transaction Coordinator alone is not sufficient. You also need to configure the ScalarDB Cluster nodes that act as participants, by setting `scalar.db.cluster.node.transaction_participant.enabled` and `scalar.db.cluster.id` as described in [Node configurations](#node-configurations), and the applications that send transaction control to the Transaction Coordinator, as described in [Transaction Coordinator connection configurations](#transaction-coordinator-connection-configurations) for the primitive interface or [Transaction Coordinator connection configurations for the SQL interface](#transaction-coordinator-connection-configurations-for-the-sql-interface) for the SQL interface.
 - The Transaction Coordinator configurations are under the `scalar.db.cluster.transaction_coordinator.` prefix, which is different from the `scalar.db.cluster.node.` prefix for a ScalarDB Cluster node. Some property names exist under both prefixes, such as `standalone_mode.enabled`, and they are not interchangeable.
 
 :::
@@ -1874,6 +1862,7 @@ In addition to the Transaction Coordinator-specific configurations described in 
 - **[`scalar.db.metadata.cache_expiration_time_secs`](#metadatacache_expiration_time_secs):** Expiration time of the metadata cache in seconds.
 - **[`scalar.db.active_transaction_management.*`](#other-scalardb-cluster-configurations):** Expiration time and maximum number of the in-progress transactions that the Transaction Coordinator maintains.
 - **[`scalar.db.scan_fetch_size`](#scan_fetch_size):** Number of records to fetch in a single batch when the Transaction Coordinator runs scan operations on the target clusters.
+- **[`scalar.db.sql.enabled`](#sqlenabled):** Whether the Transaction Coordinator accepts global transactions that use the SQL interface. If your applications use the SQL interface in Global Transaction mode, set this property to `true`.
 - **[Storage configurations](#storage-related-configurations), such as `scalar.db.storage` and `scalar.db.contact_points`:** Storage that holds the Coordinator tables. The Transaction Coordinator has its own storage configurations, which are independent of the ones for the target clusters.
 
 ### Target cluster configurations
@@ -2280,14 +2269,8 @@ For details about how to configure Spring Data JDBC for ScalarDB, see [Configura
 #### `sql.default_transaction_mode`
 
 - **Field:** `scalar.db.sql.default_transaction_mode`
-- **Description:** Default transaction mode. `TRANSACTION` or `TWO_PHASE_COMMIT_TRANSACTION` can be set.
+- **Description:** Default transaction mode. `TRANSACTION` or `GLOBAL_TRANSACTION` can be set. For details about the transaction modes, see [Execute transactions](../scalardb-sql/sql-api-guide.mdx#execute-transactions) in the ScalarDB SQL API Guide.
 - **Default value:** `TRANSACTION`
-
-:::warning Deprecation notice
-
-The `TWO_PHASE_COMMIT_TRANSACTION` transaction mode is deprecated as of ScalarDB 3.19 and will be removed in a future release.
-
-:::
 
 #### `sql.default_namespace_name`
 
@@ -2327,8 +2310,47 @@ The `TWO_PHASE_COMMIT_TRANSACTION` transaction mode is deprecated as of ScalarDB
 
 :::warning
 
-* If `piggyback_begin` is enabled, `SqlSession.getTransactionId()` returns `Optional.empty()` until the actual begin operation is executed.
-* If `piggyback_begin` or `write_buffering` is enabled, you will always get an `IllegalStateException` when calling the `SqlSession.resume()` and `SqlSession.join()` methods.
+If `piggyback_begin` is enabled, `SqlSession.getTransactionId()` returns `Optional.empty()` until the actual begin operation is executed.
+
+:::
+
+#### Transaction Coordinator connection configurations for the SQL interface
+
+The following shows the configurations for connecting to the Transaction Coordinator when using the SQL interface. These configurations apply only to Global Transaction mode. In Transaction mode, a transaction runs within the ScalarDB Cluster that the application is connected to, regardless of these configurations. For details about Global Transaction mode, see [Global Transaction mode](../scalardb-sql/sql-api-guide.mdx#global-transaction-mode) in the ScalarDB SQL API Guide. For details about the Transaction Coordinator, see [Transaction Coordinator configurations](#transaction-coordinator-configurations).
+
+##### `cluster.id`
+
+- **Field:** `scalar.db.cluster.id`
+- **Description:** ID of the ScalarDB Cluster that the application connects to by using `scalar.db.sql.cluster_mode.contact_points`. The Transaction Coordinator uses it as the ID of the participant that the application's branches belong to. This property is required when `scalar.db.sql.cluster_mode.transaction_coordinator.enabled` is set to `true`. The value must be the same as the one specified in the `scalar.db.cluster.id` property of the corresponding ScalarDB Cluster nodes.
+- **Default value:** empty
+
+##### `sql.cluster_mode.transaction_coordinator.enabled`
+
+- **Field:** `scalar.db.sql.cluster_mode.transaction_coordinator.enabled`
+- **Description:** Whether global transactions are coordinated by the Transaction Coordinator. If you set this property to `false`, a global transaction runs within the single ScalarDB Cluster that the application is connected to. If you set this property to `true`, the Transaction Coordinator drives two-phase commit for a global transaction across the target clusters.
+- **Default value:** `false`
+
+##### `sql.cluster_mode.transaction_coordinator.contact_points`
+
+- **Field:** `scalar.db.sql.cluster_mode.transaction_coordinator.contact_points`
+- **Description:** Contact point of the Transaction Coordinator. This property is required when `scalar.db.sql.cluster_mode.transaction_coordinator.enabled` is set to `true`. If you use the `indirect` client mode, specify the IP address or the host name of the load balancer in front of the Transaction Coordinator nodes by using the format `indirect:<LOAD_BALANCER_IP_ADDRESS_OR_HOST_NAME>`. If you use the `direct-kubernetes` client mode, specify the namespace name (optional) and the name of the [endpoint resource](https://kubernetes.io/docs/concepts/services-networking/service/#endpoints) to get the membership information by using the format `direct-kubernetes:<NAMESPACE_NAME>/<ENDPOINT_NAME>` or just `direct-kubernetes:<ENDPOINT_NAME>`. If you don't specify the namespace name, the Java Client SDK will use the `default` namespace.
+- **Default value:** empty
+
+##### `sql.cluster_mode.transaction_coordinator.contact_port`
+
+- **Field:** `scalar.db.sql.cluster_mode.transaction_coordinator.contact_port`
+- **Description:** Port number for the contact point of the Transaction Coordinator. Note that the default value is different from the default value of `scalar.db.sql.cluster_mode.contact_port`, which is the port number of a ScalarDB Cluster node.
+- **Default value:** `60055`
+
+##### `sql.cluster_mode.transaction_coordinator.<PROPERTY_NAME>`
+
+Apart from `enabled`, `contact_points`, and `contact_port`, you can override any `scalar.db.cluster.` property for the connection to the Transaction Coordinator by using `scalar.db.sql.cluster_mode.transaction_coordinator.<PROPERTY_NAME>`, with `<PROPERTY_NAME>` being the part of the property name that follows `scalar.db.cluster.`. Such a property is applied to the connection to the Transaction Coordinator only, not to the connection to the cluster. If you don't specify it, the value of the corresponding `scalar.db.cluster.` property is used.
+
+For example, if the Transaction Coordinator presents a server certificate that is signed by a different certificate authority (CA) than the cluster, you can specify the CA root certificate for the Transaction Coordinator connection only by using `scalar.db.sql.cluster_mode.transaction_coordinator.tls.ca_root_cert_path`, which overrides `scalar.db.cluster.tls.ca_root_cert_path`.
+
+:::note
+
+Unlike in the primitive interface, `scalar.db.sql.cluster_mode.contact_points` is still required when `scalar.db.sql.cluster_mode.transaction_coordinator.enabled` is set to `true`. The application runs its branches on the ScalarDB Cluster that `scalar.db.sql.cluster_mode.contact_points` specifies.
 
 :::
 

@@ -47,11 +47,13 @@ Before explaining `SqlSessionFactory`, we start with the explanation for Connect
 
 ### Transaction mode
 
-Also, ScalarDB SQL offers two transaction modes: *Transaction* mode and *Two-phase Commit Transaction* mode.
-Transaction mode exposes only `commit` interface to users and runs two-phase commit behind the scene, while Two-phase Commit Transaction mode exposes two-phase commit style interfaces (`prepare` and `commit`) to users.
+ScalarDB SQL offers two transaction modes: *Transaction* mode and *Global Transaction* mode.
+In Transaction mode, which is the default, a transaction runs within one process. In Global Transaction mode, a global transaction spans multiple processes, such as microservices, and each process executes its statements in its own branch of the global transaction.
 
 You can specify the default transaction mode in your configuration file or when you build `SqlSessionFactory`.
 And you also can change it with the `setTransactionMode()` method of `SqlSession`.
+
+For details about how to execute transactions in each mode, see [Execute transactions](#execute-transactions).
 
 ### Build SqlSessionFactory
 
@@ -308,22 +310,26 @@ For more details, see the <JavadocLink packageName="scalardb-sql" path="com/scal
 
 ## Execute transactions
 
-In ScalarDB SQL, DML statements (`SELECT`, `INSERT`, `UPSERT`, `UPDATE`, and `DELETE`) always run within a transaction. The transaction can be one you started explicitly with `sqlSession.begin()` or one that ScalarDB manages automatically:
+In ScalarDB SQL, DML statements (`SELECT`, `INSERT`, `UPSERT`, `UPDATE`, and `DELETE`) always run within a transaction. How a transaction begins and ends depends on the transaction mode.
+
+DDL and DCL statements are not executed transactionally, so they are rejected while a transaction is in progress, and so is a batch that contains them. Execute DDL and DCL statements outside a transaction.
+
+This section describes how to execute transactions in each transaction mode.
+
+### Transaction mode
+
+Transaction mode is the default transaction mode. In this mode, a transaction runs within one process: a session begins a transaction, executes DML statements in it, and then commits or rolls it back.
+
+Because Transaction mode is the default, you don't need to specify it unless you have set [`scalar.db.sql.default_transaction_mode`](../scalardb-cluster/scalardb-cluster-configurations.mdx#sqldefault_transaction_mode) to `GLOBAL_TRANSACTION`. To switch a session to Transaction mode, call `sqlSession.setTransactionMode(TransactionMode.TRANSACTION)` or execute the `SET MODE TRANSACTION` statement.
+
+In Transaction mode, the transaction in which a DML statement runs can be one you started explicitly with `sqlSession.begin()` or one that ScalarDB manages automatically:
 
 - If a transaction is active (after `sqlSession.begin()`), both `sqlSession.execute(...)` and `sqlSession.executeBatch(...)` run their DML statements in that transaction.
 - If no transaction is active, each `sqlSession.execute(...)` call runs its DML statement in its own auto-managed transaction, and each `sqlSession.executeBatch(...)` call runs all DML statements in the batch atomically in a single auto-managed transaction.
 
-In addition to `begin()`, `SqlSession` provides other variants, such as `beginReadOnly()` for starting a read-only transaction and overloads that accept transaction attributes. For details, see the <JavadocLink packageName="scalardb-sql" path="com/scalar/db/sql" className="SqlSession" /> page of the Javadoc.
-
 To make multiple DML statements from separate `execute(...)` calls atomic, you must begin an explicit transaction before executing them. `executeBatch(...)` provides atomicity across the DML statements in its batch without requiring an explicit transaction.
 
-DDL and DCL statements are never transactional. Even when called within an explicit transaction or as part of a batch, they are executed immediately and do not participate in any transaction.
-
-This section describes how to execute an explicit transaction for each transaction mode: Transaction mode and Two-phase Commit Transaction mode.
-
-### Transaction Mode
-
-An example code for Transaction mode is as follows:
+The following example shows how to execute DML statements in an explicit transaction:
 
 ```java
 try {
@@ -352,6 +358,84 @@ try {
 }
 ```
 
+This example does not retry the transaction. For an example that retries it, see [Handle exceptions in Transaction mode](#handle-exceptions-in-transaction-mode).
+
+#### How a session works in Transaction mode
+
+In Transaction mode, a session holds a transaction from `begin()` until the transaction is committed or rolled back, and it holds only one transaction at a time. A session behaves as follows:
+
+- **Beginning a transaction:** In addition to `begin()`, `SqlSession` provides other variants, such as `beginReadOnly()` for beginning a read-only transaction and overloads that accept transaction attributes. While the session holds a transaction, beginning another transaction is rejected, so commit or roll back the transaction first.
+- **Committing and rolling back:** `commit()` and `rollback()` end the transaction that the session holds. In a session that holds no transaction, `commit()` is rejected, and `rollback()` does nothing. This differs from Global Transaction mode, in which `commit()` does nothing in a session that holds nothing.
+- **Session lifetime:** Unlike in Global Transaction mode, closing the session does not roll back the transaction that the session holds. Commit or roll back the transaction before closing the session.
+
+When authentication and authorization are enabled in ScalarDB Cluster, the credentials that you specify as attributes when beginning a transaction apply to all statements in the transaction. For a statement that you execute without beginning a transaction, specify the credentials in the `WITH` clause of the statement. For details, see [Passing credentials as operation attributes](../scalardb-cluster/scalardb-auth-with-sql.mdx#passing-credentials-as-operation-attributes).
+
+For more details, see the <JavadocLink packageName="scalardb-sql" path="com/scalar/db/sql" className="SqlSession" /> page of the Javadoc.
+
+#### Handle exceptions in Transaction mode
+
+The following example shows how to handle exceptions and retry the transaction in Transaction mode:
+
+```java
+public class Sample {
+  public static void main(String[] args) throws Exception {
+    try (SqlSessionFactory sqlSessionFactory =
+            SqlSessionFactory.builder().withPropertiesFile("<CONFIGURATION_FILE_PATH>").build();
+        SqlSession sqlSession = sqlSessionFactory.createSqlSession()) {
+      int retryCount = 0;
+      SqlException lastException = null;
+
+      while (true) {
+        if (retryCount++ > 0) {
+          // Attempt the transaction three times maximum.
+          if (retryCount > 3) {
+            // Throw the last exception if the number of retries exceeds the maximum.
+            throw lastException;
+          }
+
+          // Sleep 100 milliseconds before retrying the transaction.
+          TimeUnit.MILLISECONDS.sleep(100);
+        }
+
+        try {
+          // Begin a transaction.
+          sqlSession.begin();
+
+          // Execute DML statements in the transaction.
+          sqlSession.execute("...");
+
+          // Commit the transaction.
+          sqlSession.commit();
+
+          // The transaction has been committed, so leave the retry loop.
+          return;
+        } catch (UnknownTransactionStatusException e) {
+          // If you catch `UnknownTransactionStatusException` when committing the transaction, it
+          // indicates that the status of the transaction, whether it was successful or not, is
+          // unknown. In such a case, you need to check if the transaction is committed successfully
+          // or not and retry the transaction if it failed. How to identify a transaction status is
+          // delegated to users.
+          return;
+        } catch (SqlException e) {
+          // For other exceptions, you can retry the transaction.
+
+          // For `TransactionRetryableException`, you can basically retry the transaction. However,
+          // for the other exceptions, the transaction will still fail if the cause of the exception
+          // is non-transient. In such a case, you will exhaust the number of retries.
+
+          // Roll back the transaction.
+          sqlSession.rollback();
+
+          lastException = e;
+        }
+      }
+    }
+  }
+}
+```
+
+A commit ends the transaction whatever its outcome, including when it throws an exception. You don't need to roll back after a failed commit, and calling `rollback()` then does nothing. For this reason, the example calls `rollback()` for every `SqlException` other than `UnknownTransactionStatusException`, without checking whether the exception came from the commit.
+
 If you catch `UnknownTransactionStatusException`, it indicates that the status of the transaction, whether it has succeeded or not, is unknown.
 In such a case, you need to check if the transaction is committed successfully or not and retry it if it fails.
 How to identify a transaction status is delegated to users.
@@ -362,73 +446,207 @@ For `TransactionRetryableException`, you can basically retry the transaction.
 However, for the other exceptions, the transaction may still fail if the cause of the exception is nontransient. 
 For such a case, you need to limit the number of retries and give up retrying.
 
-### Two-phase Commit Transaction Mode
+### Global Transaction mode
 
-:::warning Deprecation notice
+Global Transaction mode is the transaction mode for using the Microservice Transaction API with ScalarDB SQL. In this mode, a global transaction spans multiple processes, such as microservices. The process that begins the global transaction passes the transaction ID to the other processes, and each process, including the one that began the global transaction, executes its DML statements in its own branch of the global transaction. Only the process that began the global transaction commits or rolls it back.
 
-The two-phase commit (2PC) interface is deprecated as of ScalarDB 3.19 and will be removed in a future release.
+Global Transaction mode is available when ScalarDB SQL connects to ScalarDB Cluster, in both the shared-cluster pattern and the separated-cluster pattern. For details about the patterns, see [ScalarDB Cluster Deployment Patterns for Microservices](../scalardb-cluster/deployment-patterns-for-microservices.mdx). In the separated-cluster pattern, your application also needs the configurations for connecting to the Transaction Coordinator. For details, see [Transaction Coordinator connection configurations for the SQL interface](../scalardb-cluster/scalardb-cluster-configurations.mdx#transaction-coordinator-connection-configurations-for-the-sql-interface).
 
-:::
+To use Global Transaction mode, set [`scalar.db.sql.default_transaction_mode`](../scalardb-cluster/scalardb-cluster-configurations.mdx#sqldefault_transaction_mode) to `GLOBAL_TRANSACTION` in your configuration file, call `sqlSession.setTransactionMode(TransactionMode.GLOBAL_TRANSACTION)`, or execute the `SET MODE GLOBAL_TRANSACTION` statement.
 
-Before reading this, please read [this document](../two-phase-commit-transactions.mdx) to learn the concept of Two-phase commit transactions.
+#### Execute a global transaction across processes
 
-To begin a transaction for a coordinator, you can do as follows:
+This subsection shows how the pieces fit together when a global transaction spans two processes. The examples in this subsection show only how the pieces fit together, so the first process does not retry the global transaction. For an example that retries it, see [Handle exceptions in Global Transaction mode](#handle-exceptions-in-global-transaction-mode).
+
+The first process begins the global transaction, works on its own branch, passes the transaction ID to the second process, and then commits the global transaction:
 
 ```java
+// Begin a global transaction, and get its ID.
 sqlSession.begin();
-```
-
-To retrieve the transaction ID that the coordinator hands to participants, use `getTransactionId()`:
-
-```java
 String transactionId =
     sqlSession
         .getTransactionId()
         .orElseThrow(() -> new IllegalStateException("transaction ID is not available"));
-```
 
-And to join a transaction for participants, you can do as follows:
-
-```java
-sqlSession.join(transactionId);
-```
-
-An example code of Two-phase Commit Transaction mode is as follows:
-
-```java
 try {
-  // Begin a transaction
-  sqlSession.begin();
-
-  // Execute statements (SELECT/INSERT/UPDATE/DELETE) in the transaction
+  // Begin this process's own branch, execute DML statements (SELECT/INSERT/UPSERT/UPDATE/DELETE)
+  // in the branch, and then end the branch.
+  sqlSession.beginBranch();
   ...
+  sqlSession.endBranch(BranchStatus.SUCCESS);
 
-  // Prepare the transaction
-  sqlSession.prepare();
+  // Pass the transaction ID to the second process, for example, in an RPC call, and wait until
+  // its branch has executed its statements and has been ended.
+  callSecondProcess(transactionId);
 
-  // Validate the transaction
-  sqlSession.validate();
-
-  // Commit the transaction
+  // Commit the global transaction as a whole.
   sqlSession.commit();
 } catch (UnknownTransactionStatusException e) {
-  // If you catch `UnknownTransactionStatusException` when committing the transaction, it
-  // indicates that the status of the transaction, whether it has succeeded or not, is unknown.
-  // In such a case, you need to check if the transaction is committed successfully or not and
-  // retry it if it failed. How to identify a transaction status is delegated to users
-} catch (SqlException e) {
-  // For other exceptions, you can retry the transaction
-    
-  // Rollback the transaction
-  sqlSession.rollback();
+  // The status of the global transaction, whether it was committed or not, is unknown. Check
+  // whether it was committed before deciding how to proceed.
+} catch (Exception e) {
+  // This example only cleans up after a failure. In your application, also retry the global
+  // transaction if the failure is retryable, as described in "Handle exceptions in Global
+  // Transaction mode."
 
-  // For `TransactionRetryableException`, you can basically retry the transaction. However, for
-  // the other exceptions, the transaction may still fail if the cause of the exception is
-  // nontransient. For that case, you need to limit the number of retries and give up retrying
+  // End this process's own branch, declaring that its work failed, and roll back the global
+  // transaction, which discards the writes of all its branches.
+  sqlSession.rollback();
 }
 ```
 
-The exception handling is the same as Transaction mode.
+The second process begins a branch by using the transaction ID that it received, and executes only DML statements. Committing and rolling back the global transaction stay with the first process:
+
+```java
+try {
+  // Begin a branch of the global transaction by using the transaction ID that was received.
+  sqlSession.beginBranch(transactionId);
+
+  // Execute DML statements in the branch, and then end the branch.
+  ...
+  sqlSession.endBranch(BranchStatus.SUCCESS);
+} catch (Exception e) {
+  // End the branch, declaring that its work failed. This does not discard the writes of the
+  // branch. They are discarded when the first process rolls back the global transaction.
+  sqlSession.rollback();
+
+  // Report the failure to the process that began the global transaction, together with whether
+  // the failure is retryable. This example treats `SqlException` as retryable, in the same way as
+  // the example in "Handle exceptions in Global Transaction mode." ScalarDB does not pass
+  // exceptions between your processes, so how you report the failure depends on how your
+  // processes communicate. For example, in gRPC, you can report a retryable failure by using the
+  // `ABORTED` status code.
+  boolean retryable = e instanceof SqlException;
+  reportFailure(e, retryable);
+  return;
+}
+
+// Return to the caller, which commits or rolls back the global transaction.
+```
+
+ScalarDB does not check the following rules, so make sure that your application follows them:
+
+- Commit the global transaction only after every branch has been ended with `BranchStatus.SUCCESS`. If a branch was ended with `BranchStatus.FAILURE`, roll back the global transaction instead.
+- Begin each branch only once.
+
+If a branch fails, follow these rules:
+
+- **The process that runs a branch does not retry the branch.** If the branch fails, call `rollback()` to end the branch as a failure, and report the failure to the process that began the global transaction. After the failure, do not begin a branch of the same global transaction again, even if the failure is retryable; the writes of the failed attempt remain in the global transaction, so retrying the branch could apply them twice. This also applies to retries that your code does not perform itself; do not let a generic retry mechanism, such as the retry policy of an RPC client or a service mesh, or a retry library, send the request that runs a branch again.
+- **Report whether the failure is retryable.** ScalarDB does not pass exceptions between your processes. Report the failure in a form that lets the process that began the global transaction tell a retryable failure, such as a conflict, from other failures, for example, by using an RPC status code. Choose a form that a generic retry mechanism does not retry automatically. For example, in gRPC, report a conflict with `ABORTED`, which tells the caller to retry at a higher level, instead of `UNAVAILABLE`, which retry policies often target.
+- **Only the process that began the global transaction retries it.** That process rolls back the global transaction and retries it from the beginning by beginning a new global transaction, in which every process runs its branch again.
+
+#### How a session works in Global Transaction mode
+
+In Global Transaction mode, a session holds a global transaction from `begin()` until the global transaction is committed or rolled back, and it holds a branch from `beginBranch()` until the branch is ended. The session that began a global transaction can also hold its own branch at the same time. A session behaves as follows:
+
+- **DML statements:** A DML statement runs in the branch that the session holds. It is rejected if the session holds no branch, because no transaction begins automatically.
+- **DDL and DCL statements:** They are rejected while the session holds a global transaction or a branch. Execute them before beginning a global transaction or a branch, or after the session holds nothing.
+- **Read-only mode:** To begin a read-only global transaction, use `beginReadOnly()`. Read-only mode is specified for the global transaction as a whole, and you cannot begin only a branch in read-only mode.
+- **Ending a branch:** `endBranch()` ends the branch that the session holds and declares the outcome of its work, but it does not commit the global transaction. Likewise, `commit()` does not end the session's own branch, so end the branch before committing.
+- **Committing and rolling back:** Only the session that began the global transaction can commit or roll it back. No other session can take it over by its ID, even if the session that began it is lost. In a session that holds only a branch, `commit()` is rejected, and `rollback()` ends the branch as a failure without discarding its writes.
+- **Session lifetime:** Use the same session from `begin()` until the global transaction is committed, including while you call other processes. Closing the session rolls back what it holds, in the same way as `rollback()`. In a session that holds nothing, `commit()` does nothing and does not throw an exception. Therefore, if the session that began a global transaction is closed and you then call `commit()` in another session, the global transaction has already been rolled back, and no exception tells you so.
+
+When authentication and authorization are enabled in ScalarDB Cluster, the credentials that you specify as attributes when beginning a global transaction also apply to the branch that the same session begins, because that branch inherits the attributes that the global transaction was begun with. A branch that another session begins by specifying the transaction ID does not inherit those credentials. Unless you specify auth attributes when beginning such a branch, it runs with the default credentials of the process that runs it. For details, see [For a global transaction by using the SQL interface](../scalardb-cluster/scalardb-auth-with-sql.mdx#for-a-global-transaction-by-using-the-sql-interface).
+
+For more details, see the <JavadocLink packageName="scalardb-sql" path="com/scalar/db/sql" className="SqlSession" /> page of the Javadoc.
+
+#### Handle exceptions in Global Transaction mode
+
+The following example shows how the process that begins a global transaction handles exceptions and retries the global transaction. The example assumes that the configuration file sets `scalar.db.sql.default_transaction_mode` to `GLOBAL_TRANSACTION`:
+
+```java
+public class Sample {
+  public static void main(String[] args) throws Exception {
+    try (SqlSessionFactory sqlSessionFactory =
+            SqlSessionFactory.builder().withPropertiesFile("<CONFIGURATION_FILE_PATH>").build();
+        SqlSession sqlSession = sqlSessionFactory.createSqlSession()) {
+      int retryCount = 0;
+      Exception lastException = null;
+
+      while (true) {
+        if (retryCount++ > 0) {
+          // Attempt the transaction three times maximum.
+          if (retryCount > 3) {
+            // Throw the last exception if the number of retries exceeds the maximum.
+            throw lastException;
+          }
+
+          // Sleep 100 milliseconds before retrying the transaction.
+          TimeUnit.MILLISECONDS.sleep(100);
+        }
+
+        try {
+          // Begin a global transaction, and get its ID.
+          sqlSession.begin();
+          String transactionId =
+              sqlSession
+                  .getTransactionId()
+                  .orElseThrow(() -> new IllegalStateException("transaction ID is not available"));
+
+          // Execute DML statements in this process's own branch, and then end the branch.
+          sqlSession.beginBranch();
+          sqlSession.execute("...");
+          sqlSession.endBranch(BranchStatus.SUCCESS);
+
+          // Let the other processes execute DML statements in their own branches and end them.
+          callOtherProcesses(transactionId);
+
+          // Commit the global transaction.
+          sqlSession.commit();
+
+          // The global transaction has been committed, so leave the retry loop.
+          return;
+        } catch (UnknownTransactionStatusException e) {
+          // If you catch `UnknownTransactionStatusException` when committing the global transaction,
+          // it indicates that the status of the transaction, whether it was successful or not, is
+          // unknown. In such a case, you need to check if the transaction is committed successfully
+          // or not and retry the transaction if it failed. How to identify a transaction status is
+          // delegated to users.
+          return;
+        } catch (SqlException e) {
+          // For other exceptions, you can retry the global transaction.
+
+          // For `TransactionRetryableException`, you can basically retry the transaction. However,
+          // for the other exceptions, the transaction will still fail if the cause of the exception
+          // is non-transient. In such a case, you will exhaust the number of retries.
+
+          // End this process's own branch, declaring that its work failed, and roll back the global
+          // transaction.
+          sqlSession.rollback();
+
+          lastException = e;
+        } catch (RetryableFailureInOtherProcessException e) {
+          // `RetryableFailureInOtherProcessException` is not an exception that ScalarDB defines. It
+          // is an exception that your application defines, and `callOtherProcesses()` throws it when
+          // another process reports a retryable failure. In this case, you can retry the global
+          // transaction.
+
+          // End this process's own branch, declaring that its work failed, and roll back the global
+          // transaction.
+          sqlSession.rollback();
+
+          lastException = e;
+        } catch (Exception e) {
+          // Other failures, such as an RPC failure, or a failure that another process did not report
+          // as retryable. This sample code cleans up and propagates the exception. Alternatively,
+          // because the global transaction is rolled back here, you can retry it from the beginning,
+          // which can help if the failure was transient. If you do so, limit the number of retries.
+
+          // End this process's own branch, declaring that its work failed, and roll back the global
+          // transaction.
+          sqlSession.rollback();
+
+          throw e;
+        }
+      }
+    }
+  }
+}
+```
+
+A commit ends the global transaction whatever its outcome, including when it throws an exception. You don't need to roll back after a failed commit, and calling `rollback()` then does nothing. For this reason, the example calls `rollback()` for every exception other than `UnknownTransactionStatusException`, without checking whether the exception came from the commit.
+
+If `commit()` throws `UnknownTransactionStatusException`, the status of the global transaction, whether it was committed or not, is unknown, and nothing is rolled back automatically. Check whether the global transaction was committed before deciding whether to retry it.
 
 ## Get Metadata
 
@@ -443,5 +661,4 @@ For more details, see the <JavadocLink packageName="scalardb-sql" path="com/scal
 ## References
 
 - [ScalarDB SQL Grammar](grammar.mdx)
-- [Two-phase Commit Transactions](../two-phase-commit-transactions.mdx)
 - [Javadoc for ScalarDB SQL](https://javadoc.io/doc/com.scalar-labs/scalardb-sql/3.20.1/index.html)
