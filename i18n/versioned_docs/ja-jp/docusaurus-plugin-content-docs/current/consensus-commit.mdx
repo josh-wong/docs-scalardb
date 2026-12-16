@@ -191,26 +191,6 @@ ScalarDB の Consensus Commit プロトコルは、[基盤となるデータベ�
 
 :::
 
-## インターフェース
-
-:::warning 非推奨のお知らせ
-
-2フェーズコミット (2PC) インターフェースは、ScalarDB 3.19 以降、非推奨となり、将来のリリースで削除される予定です。
-
-:::
-
-Consensus Commit プロトコルは、[1フェーズコミットインターフェースと2フェーズコミットインターフェース](scalardb-cluster/run-transactions-through-scalardb-cluster.mdx#トランザクションを実行する)の2つのインターフェースを提供します。
-
-1フェーズコミットインターフェースは、単一の `commit` メソッドのみを提供するシンプルなインターフェースで、アトミックコミットメントプロトコルのすべてのフェーズがこのメソッドで実行されます。一方、2フェーズコミットインターフェースは、`prepare`、`validate`、`commit` メソッドでプロトコルの各フェーズを公開します。
-
-:::note
-
-`prepare` メソッドはレコード準備フェーズ用で、`validate` メソッドはレコード検証フェーズ用です。
-
-:::
-
-ほとんどの場合、使いやすくエラー処理も容易であるため、1フェーズコミットインターフェースの使用をお勧めします。しかし、2フェーズコミットインターフェースは、ScalarDB からデータベースに直接アクセスせずに、複数のアプリケーションやサービス間でトランザクションを実行する場合に役立ちます。例えば、マイクロサービスのデータベースの一貫性を維持する場合などです。
-
 ## パフォーマンスの最適化
 
 Consensus Commit プロトコルは、いくつかのパフォーマンス最適化を採用しています。
@@ -304,7 +284,7 @@ Consensus Commit プロトコルを使用する ScalarDB は、下位のデー�
 
 ### グループコミットが有効な場合、カスタムトランザクション ID はそのまま使用できない
 
-グループコミット機能は、内部値を暗黙的に生成し、それをトランザクション ID の一部として使用します。したがって、ユーザーが `com.scalar.db.transaction.consensuscommit.ConsensusCommitManager.begin(String txId)` または `com.scalar.db.transaction.consensuscommit.TwoPhaseConsensusCommitManager.begin(String txId)` を介して手動で渡したカスタムトランザクション ID は、その後の API 呼び出しでそのまま使用することはできません。代わりに、`com.scalar.db.transaction.consensuscommit.ConsensusCommit.getId()` または `com.scalar.db.transaction.consensuscommit.TwoPhaseConsensusCommit.getId()` から返されたトランザクション ID を使用する必要があります。
+グループコミット機能は、内部値を暗黙的に生成し、それをトランザクション ID の一部として使用します。したがって、ユーザーが `com.scalar.db.transaction.consensuscommit.ConsensusCommitManager.begin(String txId)` を介して手動で渡したカスタムトランザクション ID は、その後の API 呼び出しでそのまま使用することはできません。代わりに、`com.scalar.db.transaction.consensuscommit.ConsensusCommit.getId()` から返されたトランザクション ID を使用する必要があります。
 
 ```java
 // This custom transaction ID needs to be used for ScalarDB transactions.
@@ -321,17 +301,9 @@ DistributedTransaction transaction = manager.begin(myTxId);
 logger.info("The transaction state: {}", manager.getState(transaction.getId()));
 ```
 
-### 2フェーズコミットインターフェースでのグループコミットの使用は禁止されている
+### Transaction Coordinator はグループコミットをサポートしていない
 
-:::warning 非推奨のお知らせ
-
-2フェーズコミット (2PC) インターフェースは、ScalarDB 3.19 以降、非推奨となり、将来のリリースで削除される予定です。
-
-:::
-
-グループコミット機能は、進行中のすべてのトランザクションをメモリ内で管理します。この機能が2フェーズコミットインターフェースで有効になっている場合、Coordinator テーブルへの参加者サービスの一貫性のない書き込みによって生じる競合 (グループ間で異なるトランザクション分散が含まれる場合があります) を防ぐために、情報は Coordinator サービスによってのみ維持される必要があります。
-
-この制限により、アプリケーション開発に関連する複雑さと柔軟性が損なわれます。したがって、グループコミット機能と2フェーズコミットインターフェースを組み合わせて使用することは現在禁止されています。
+分離クラスターパターンで Microservice Transaction API を使用するトランザクションを調整する ScalarDB Cluster の Transaction Coordinator は、グループコミットをサポートしていません。Transaction Coordinator で `scalar.db.consensus_commit.coordinator.group_commit.enabled` を `true` に設定すると、Transaction Coordinator は起動に失敗します。Transaction Coordinator でのグループコミットは、将来のリリースでサポートする予定です。Transaction Coordinator の詳細については、[ScalarDB Cluster のデプロイパターン](scalardb-cluster/deployment-patterns-for-microservices.mdx#scalardb-cluster-のデプロイパターン)を参照してください。
 
 ### スキーマの変更により、以前に記録された書き込みセットが無効になる可能性がある
 

@@ -143,7 +143,11 @@ ScalarDB Cluster インスタンスをマイクロサービス間で共有する
 
 ## 制限事項
 
-Microservice Transaction API は、ScalarDB Cluster の Java クライアントの CRUD インターフェースと SQL インターフェース (JDBC を含む) でのみ使用できます。Spring Data JDBC for ScalarDB と ScalarDB Cluster .NET Client SDK は、Microservice Transaction API をサポートしていません。ScalarDB Cluster .NET Client SDK と Spring Framework での Microservice Transaction API は、将来のリリースでサポートする予定です。
+Microservice Transaction API には、以下の制限事項があります。
+
+- Microservice Transaction API は、ScalarDB Cluster の Java クライアントの CRUD インターフェースと SQL インターフェース (JDBC を含む) でのみ使用できます。Spring Data JDBC for ScalarDB と ScalarDB Cluster .NET Client SDK は、Microservice Transaction API をサポートしていません。ScalarDB Cluster .NET Client SDK と Spring Framework での Microservice Transaction API は、将来のリリースでサポートする予定です。
+- Transaction Coordinator は、[グループコミット](../consensus-commit.mdx#グループコミット)をサポートしていません。Transaction Coordinator でのグループコミットは、将来のリリースでサポートする予定です。
+- リモートレプリケーションは、Transaction Coordinator が調整するトランザクションの参加者として機能する ScalarDB Cluster ノードをサポートしていません。参加者として機能するノードでのリモートレプリケーションは、将来のリリースでサポートする予定です。詳細については、[Microservice Transaction API での制限事項](./remote-replication.mdx#microservice-transaction-api-での制限事項)を参照してください。
 
 ## 参照
 

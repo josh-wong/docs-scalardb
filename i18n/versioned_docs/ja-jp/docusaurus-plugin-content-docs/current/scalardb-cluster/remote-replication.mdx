@@ -153,18 +153,15 @@ flowchart LR
 
 ### アーキテクチャ上の制限事項
 
-:::warning 非推奨のお知らせ
-
-2フェーズコミット (2PC) インターフェースは、ScalarDB 3.19 以降、非推奨となり、将来のリリースで削除される予定です。
-
-:::
-
 リモートレプリケーションには以下のアーキテクチャ上の制限があり、アーキテクチャの特性上、緩和することが本質的に困難です:
 
 - フェイルオーバーまでは、バックアップサイトでは [read-committed 分離レベル](../consensus-commit.mdx#分離レベル)での[読み取り専用トランザクション](../api-guide.mdx#読み取り専用モードでトランザクションを開始またはスタートする)のみが許可されます。
 - DDL 操作はレプリケートされません。スキーマ変更はプライマリサイトとバックアップサイトの両方に手動で適用する必要があります。
-- この機能が有効な場合、2フェーズコミットインターフェースは使用できません。
 - レプリケーションデータベースの仕様や設定によっては、プライマリサイトのパフォーマンスにわずかな影響がある可能性があります。
+
+### Microservice Transaction API での制限事項
+
+分離クラスターパターンでは、ScalarDB Cluster ノードが、Transaction Coordinator が Microservice Transaction API のために主導するトランザクションの参加者として機能します。リモートレプリケーションは、参加者として機能するノード、つまり、[`scalar.db.cluster.node.transaction_participant.enabled`](./scalardb-cluster-configurations.mdx#clusternodetransaction_participantenabled) が `true` に設定されたノードをサポートしていません。ノードでこのプロパティと [`scalar.db.replication.log_writer.enabled`](#log_writerenabled) の両方を `true` に設定すると、ノードは起動に失敗します。参加者として機能するノードでのリモートレプリケーションは、将来のリリースでサポートする予定です。
 
 ## 障害処理
 
