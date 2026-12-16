@@ -941,18 +941,6 @@ ScalarDB Cluster SQL の設定は以下の通りです。
 - **説明:** キャッシュされたステートメントの最大数。
 - **デフォルト値:** `100`
 
-##### `sql.default_transaction_mode`
-
-- **フィールド:** `scalar.db.sql.default_transaction_mode`
-- **説明:** デフォルトのトランザクションモード。`TRANSACTION` または `TWO_PHASE_COMMIT_TRANSACTION` を設定できます。
-- **デフォルト値:** `TRANSACTION`
-
-:::warning 非推奨の通知
-
-`TWO_PHASE_COMMIT_TRANSACTION` トランザクションモードは ScalarDB 3.19 以降非推奨となり、将来のリリースで削除される予定です。
-
-:::
-
 ##### `sql.default_namespace_name`
 
 - **フィールド:** `scalar.db.sql.default_namespace_name`
@@ -1892,7 +1880,7 @@ Transaction Coordinator を使用するデプロイメントパターンの詳�
 
 :::warning
 
-- Transaction Coordinator の設定だけでは不十分です。[ノード設定](#ノード設定)で説明されているように `scalar.db.cluster.node.transaction_participant.enabled` と `scalar.db.cluster.id` を設定することで参加者として機能する ScalarDB Cluster ノードの設定、および[Transaction Coordinator 接続設定](#transaction-coordinator-接続設定)で説明されているようにトランザクション制御を Transaction Coordinator に送信するアプリケーションの設定も必要です。
+- Transaction Coordinator の設定だけでは不十分です。[ノード設定](#ノード設定)で説明されているように `scalar.db.cluster.node.transaction_participant.enabled` と `scalar.db.cluster.id` を設定することで参加者として機能する ScalarDB Cluster ノードの設定、および[Transaction Coordinator 接続設定](#transaction-coordinator-接続設定) (プリミティブインターフェースの場合) または[SQL インターフェースの Transaction Coordinator 接続設定](#sql-インターフェースの-transaction-coordinator-接続設定) (SQL インターフェースの場合) で説明されているようにトランザクション制御を Transaction Coordinator に送信するアプリケーションの設定も必要です。
 - Transaction Coordinator の設定は `scalar.db.cluster.transaction_coordinator.` プレフィックス下にあり、ScalarDB Cluster ノードの `scalar.db.cluster.node.` プレフィックスとは異なります。`standalone_mode.enabled` など、両方のプレフィックス下に存在するプロパティ名があり、それらは互換性がありません。
 
 :::
@@ -1916,6 +1904,7 @@ Transaction Coordinator はクライアントを認証せず、独自の認証�
 - **[`scalar.db.metadata.cache_expiration_time_secs`](#metadatacache_expiration_time_secs):** メタデータキャッシュの有効期限 (秒単位)。
 - **[`scalar.db.active_transaction_management.*`](#その他の-scalardb-cluster-設定):** Transaction Coordinator が管理する進行中のトランザクションの有効期限と最大数。
 - **[`scalar.db.scan_fetch_size`](#scan_fetch_size):** Transaction Coordinator が対象クラスターでスキャン操作を実行する際に、1 回のバッチでフェッチするレコード数。
+- **[`scalar.db.sql.enabled`](#sqlenabled):** Transaction Coordinator が SQL インターフェースを使用するグローバルトランザクションを受け付けるかどうか。アプリケーションが Global Transaction モードで SQL インターフェースを使用する場合は、このプロパティを `true` に設定してください。
 - **[ストレージ設定](#ストレージ関連の設定) (`scalar.db.storage` や `scalar.db.contact_points` など):** Coordinator テーブルを保持するストレージ。Transaction Coordinator には独自のストレージ設定があり、対象クラスターのストレージ設定とは独立しています。
 
 ### 対象クラスター設定
@@ -2322,14 +2311,8 @@ Spring Data JDBC for ScalarDB の設定方法の詳細については、[設定]
 #### `sql.default_transaction_mode`
 
 - **フィールド:** `scalar.db.sql.default_transaction_mode`
-- **説明:** デフォルトのトランザクションモード。`TRANSACTION` または `TWO_PHASE_COMMIT_TRANSACTION` を設定できます。
+- **説明:** デフォルトのトランザクションモード。`TRANSACTION` または `GLOBAL_TRANSACTION` を設定できます。トランザクションモードの詳細については、ScalarDB SQL API ガイドの[トランザクションの実行](../scalardb-sql/sql-api-guide.mdx#トランザクションの実行)を参照してください。
 - **デフォルト値:** `TRANSACTION`
-
-:::warning 非推奨の通知
-
-`TWO_PHASE_COMMIT_TRANSACTION` トランザクションモードは ScalarDB 3.19 以降非推奨となり、将来のリリースで削除される予定です。
-
-:::
 
 #### `sql.default_namespace_name`
 
@@ -2369,8 +2352,47 @@ Spring Data JDBC for ScalarDB の設定方法の詳細については、[設定]
 
 :::warning
 
-* `piggyback_begin` が有効な場合、実際の開始操作が実行されるまで `SqlSession.getTransactionId()` は `Optional.empty()` を返します。
-* `piggyback_begin` または `write_buffering` が有効な場合、`SqlSession.resume()` および `SqlSession.join()` メソッドを呼び出すと常に `IllegalStateException` が発生します。
+`piggyback_begin` が有効な場合、実際の開始操作が実行されるまで `SqlSession.getTransactionId()` は `Optional.empty()` を返します。
+
+:::
+
+#### SQL インターフェースの Transaction Coordinator 接続設定
+
+以下は、SQL インターフェースを使用する場合に Transaction Coordinator に接続するための設定です。これらの設定は、Global Transaction モードにのみ適用されます。Transaction モードでは、これらの設定にかかわらず、トランザクションはアプリケーションが接続している ScalarDB Cluster 内で実行されます。Global Transaction モードの詳細については、ScalarDB SQL API ガイドの[Global Transaction モード](../scalardb-sql/sql-api-guide.mdx#global-transaction-モード)を参照してください。Transaction Coordinator の詳細については、[Transaction Coordinator の設定](#transaction-coordinator-の設定)を参照してください。
+
+##### `cluster.id`
+
+- **フィールド:** `scalar.db.cluster.id`
+- **説明:** アプリケーションが `scalar.db.sql.cluster_mode.contact_points` を使用して接続する ScalarDB Cluster の ID。Transaction Coordinator はこれをアプリケーションのブランチが属する参加者の ID として使用します。このプロパティは、`scalar.db.sql.cluster_mode.transaction_coordinator.enabled` が `true` に設定されている場合に必要です。値は、対応する ScalarDB Cluster ノードの `scalar.db.cluster.id` プロパティで指定された値と同じである必要があります。
+- **デフォルト値:** empty
+
+##### `sql.cluster_mode.transaction_coordinator.enabled`
+
+- **フィールド:** `scalar.db.sql.cluster_mode.transaction_coordinator.enabled`
+- **説明:** グローバルトランザクションを Transaction Coordinator が調整するかどうか。このプロパティを `false` に設定すると、グローバルトランザクションはアプリケーションが接続している単一の ScalarDB Cluster 内で実行されます。このプロパティを `true` に設定すると、Transaction Coordinator が対象クラスター間でグローバルトランザクションの2フェーズコミットを主導します。
+- **デフォルト値:** `false`
+
+##### `sql.cluster_mode.transaction_coordinator.contact_points`
+
+- **フィールド:** `scalar.db.sql.cluster_mode.transaction_coordinator.contact_points`
+- **説明:** Transaction Coordinator のコンタクトポイント。このプロパティは、`scalar.db.sql.cluster_mode.transaction_coordinator.enabled` が `true` に設定されている場合に必要です。`indirect` クライアントモードを使用する場合は、`indirect:<LOAD_BALANCER_IP_ADDRESS_OR_HOST_NAME>` 形式で Transaction Coordinator ノードの前にあるロードバランサーの IP アドレスまたはホスト名を指定します。`direct-kubernetes` クライアントモードを使用する場合は、`direct-kubernetes:<NAMESPACE_NAME>/<ENDPOINT_NAME>` または `direct-kubernetes:<ENDPOINT_NAME>` 形式で、メンバーシップ情報を取得するための [endpoint resource](https://kubernetes.io/docs/concepts/services-networking/service/#endpoints) の名前空間名 (オプション) と名前を指定します。名前空間名を指定しない場合、Java Client SDK は `default` 名前空間を使用します。
+- **デフォルト値:** empty
+
+##### `sql.cluster_mode.transaction_coordinator.contact_port`
+
+- **フィールド:** `scalar.db.sql.cluster_mode.transaction_coordinator.contact_port`
+- **説明:** Transaction Coordinator のコンタクトポイントのポート番号。このデフォルト値は ScalarDB Cluster ノードのポート番号である `scalar.db.sql.cluster_mode.contact_port` のデフォルト値とは異なることに注意してください。
+- **デフォルト値:** `60055`
+
+##### `sql.cluster_mode.transaction_coordinator.<PROPERTY_NAME>`
+
+`enabled`、`contact_points`、`contact_port` 以外に、`scalar.db.sql.cluster_mode.transaction_coordinator.<PROPERTY_NAME>` を使用して、Transaction Coordinator への接続の `scalar.db.cluster.` プロパティを上書きできます。`<PROPERTY_NAME>` は `scalar.db.cluster.` に続くプロパティ名の部分です。このプロパティは Transaction Coordinator への接続のみに適用され、クラスターへの接続には適用されません。指定しない場合、対応する `scalar.db.cluster.` プロパティの値が使用されます。
+
+たとえば、Transaction Coordinator がクラスターとは異なる認証局 (CA) によって署名されたサーバー証明書を提示する場合、`scalar.db.cluster.tls.ca_root_cert_path` を上書きする `scalar.db.sql.cluster_mode.transaction_coordinator.tls.ca_root_cert_path` を使用して、Transaction Coordinator への接続のみの CA ルート証明書を指定できます。
+
+:::note
+
+プリミティブインターフェースとは異なり、`scalar.db.sql.cluster_mode.transaction_coordinator.enabled` が `true` に設定されている場合でも、`scalar.db.sql.cluster_mode.contact_points` は必要です。アプリケーションは、`scalar.db.sql.cluster_mode.contact_points` で指定した ScalarDB Cluster でブランチを実行します。
 
 :::
 

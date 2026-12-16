@@ -49,13 +49,15 @@ ScalarDB SQL API では、`SqlSessionFactory` でインスタンス化された 
 
 ### トランザクションモード
 
-また、ScalarDB SQL には、*トランザクション* モードと*2フェーズコミットトランザクション*モードの2つのトランザクションモードがあります。
+ScalarDB SQL には、*Transaction* モードと *Global Transaction* モードの2つのトランザクションモードがあります。
 
-トランザクションモードでは、ユーザーには `commit` インターフェイスのみが公開され、バックグラウンドで2フェーズコミットが実行されます。一方、2フェーズコミットトランザクションモードでは、ユーザーに2フェーズコミットスタイルのインターフェイス (`prepare` と `commit`) が公開されます。
+デフォルトのモードである Transaction モードでは、トランザクションは1つのプロセス内で実行されます。Global Transaction モードでは、グローバルトランザクションがマイクロサービスなどの複数のプロセスにまたがり、各プロセスはグローバルトランザクションの自分のブランチでステートメントを実行します。
 
 デフォルトのトランザクションモードは、設定ファイルで指定するか、`SqlSessionFactory` をビルドするときに指定できます。
 
 また、`SqlSession` の `setTransactionMode()` メソッドを使用して変更することもできます。
+
+各モードでトランザクションを実行する方法の詳細については、[トランザクションの実行](#トランザクションの実行)を参照してください。
 
 ### SqlSessionFactory をビルドする
 
@@ -314,22 +316,26 @@ List<ResultSet> results =
 
 ## トランザクションの実行
 
-ScalarDB SQL では、DML ステートメント（`SELECT`、`INSERT`、`UPSERT`、`UPDATE`、および `DELETE`）は常にトランザクション内で実行されます。トランザクションは、`sqlSession.begin()` で明示的に開始したもの、または ScalarDB が自動的に管理するもののいずれかです：
+ScalarDB SQL では、DML ステートメント（`SELECT`、`INSERT`、`UPSERT`、`UPDATE`、および `DELETE`）は常にトランザクション内で実行されます。トランザクションの開始と終了の方法は、トランザクションモードによって異なります。
+
+DDL および DCL ステートメントはトランザクショナルに実行されないため、トランザクションの進行中は拒否されます。それらを含むバッチも同様に拒否されます。DDL および DCL ステートメントは、トランザクションの外で実行してください。
+
+このセクションでは、各トランザクションモードでトランザクションを実行する方法について説明します。
+
+### Transaction モード
+
+Transaction モードは、デフォルトのトランザクションモードです。このモードでは、トランザクションは1つのプロセス内で実行されます。セッションはトランザクションを開始し、その中で DML ステートメントを実行してから、トランザクションをコミットまたはロールバックします。
+
+Transaction モードはデフォルトのため、[`scalar.db.sql.default_transaction_mode`](../scalardb-cluster/scalardb-cluster-configurations.mdx#sqldefault_transaction_mode) を `GLOBAL_TRANSACTION` に設定していない限り、指定する必要はありません。セッションを Transaction モードに切り替えるには、`sqlSession.setTransactionMode(TransactionMode.TRANSACTION)` を呼び出すか、`SET MODE TRANSACTION` ステートメントを実行します。
+
+Transaction モードでは、DML ステートメントが実行されるトランザクションは、`sqlSession.begin()` で明示的に開始したもの、または ScalarDB が自動的に管理するもののいずれかです：
 
 - トランザクションがアクティブな場合（`sqlSession.begin()` の後）、`sqlSession.execute(...)` と `sqlSession.executeBatch(...)` の両方がそのトランザクションで DML ステートメントを実行します。
 - トランザクションがアクティブでない場合、各 `sqlSession.execute(...)` 呼び出しはその DML ステートメントを独自の自動管理トランザクションで実行し、各 `sqlSession.executeBatch(...)` 呼び出しはバッチ内のすべての DML ステートメントを単一の自動管理トランザクションでアトミックに実行します。
 
-`begin()` に加えて、`SqlSession` は読み取り専用トランザクションを開始するための `beginReadOnly()` や、トランザクション属性を受け入れるオーバーロードなど、他のバリアントも提供します。詳細については、Javadoc の <JavadocLink packageName="scalardb-sql" path="com/scalar/db/sql" className="SqlSession" /> ページを参照してください。
-
 別々の `execute(...)` 呼び出しからの複数の DML ステートメントをアトミックにするには、それらを実行する前に明示的なトランザクションを開始する必要があります。`executeBatch(...)` は、明示的なトランザクションを必要とせずに、そのバッチ内の DML ステートメント間でアトミシティを提供します。
 
-DDL および DCL ステートメントは決してトランザクショナルではありません。明示的なトランザクション内で呼び出された場合やバッチの一部として呼び出された場合でも、それらはすぐに実行され、いかなるトランザクションにも参加しません。
-
-このセクションでは、トランザクションモードと2フェーズコミットトランザクションモードの各トランザクションモードについて、明示的なトランザクションを実行する方法について説明します。
-
-### トランザクションモード
-
-トランザクションモードのサンプルコードは次のとおりです。
+次の例は、明示的なトランザクションで DML ステートメントを実行する方法を示しています:
 
 ```java
 try {
@@ -358,6 +364,84 @@ try {
 }
 ```
 
+この例では、トランザクションを再試行しません。再試行する例については、[Transaction モードでの例外の処理](#transaction-モードでの例外の処理)を参照してください。
+
+#### Transaction モードでのセッションの動作
+
+Transaction モードでは、セッションは、`begin()` からトランザクションがコミットまたはロールバックされるまでトランザクションを保持します。セッションが同時に保持できるトランザクションは1つだけです。セッションは次のように動作します:
+
+- **トランザクションの開始:** `begin()` に加えて、`SqlSession` は読み取り専用トランザクションを開始するための `beginReadOnly()` や、トランザクション属性を受け入れるオーバーロードなど、他のバリアントも提供します。セッションがトランザクションを保持している間は、別のトランザクションの開始は拒否されるため、先にトランザクションをコミットまたはロールバックしてください。
+- **コミットとロールバック:** `commit()` と `rollback()` は、セッションが保持しているトランザクションを終了します。トランザクションを保持していないセッションでは、`commit()` は拒否され、`rollback()` は何もしません。これは Global Transaction モードとは異なります。Global Transaction モードでは、何も保持していないセッションで `commit()` は何もしません。
+- **セッションの存続期間:** Global Transaction モードとは異なり、セッションを閉じても、セッションが保持しているトランザクションはロールバックされません。セッションを閉じる前に、トランザクションをコミットまたはロールバックしてください。
+
+ScalarDB Cluster で認証と認可が有効になっている場合、トランザクションの開始時に属性として指定したクレデンシャルは、トランザクション内のすべてのステートメントに適用されます。トランザクションを開始せずに実行するステートメントの場合は、ステートメントの `WITH` 句でクレデンシャルを指定します。詳細については、[オペレーション属性としてクレデンシャルを渡す](../scalardb-cluster/scalardb-auth-with-sql.mdx#オペレーション属性としてクレデンシャルを渡す)を参照してください。
+
+詳細については、Javadoc の <JavadocLink packageName="scalardb-sql" path="com/scalar/db/sql" className="SqlSession" /> ページを参照してください。
+
+#### Transaction モードでの例外の処理
+
+次の例は、Transaction モードで例外を処理し、トランザクションを再試行する方法を示しています:
+
+```java
+public class Sample {
+  public static void main(String[] args) throws Exception {
+    try (SqlSessionFactory sqlSessionFactory =
+            SqlSessionFactory.builder().withPropertiesFile("<CONFIGURATION_FILE_PATH>").build();
+        SqlSession sqlSession = sqlSessionFactory.createSqlSession()) {
+      int retryCount = 0;
+      SqlException lastException = null;
+
+      while (true) {
+        if (retryCount++ > 0) {
+          // Attempt the transaction three times maximum.
+          if (retryCount > 3) {
+            // Throw the last exception if the number of retries exceeds the maximum.
+            throw lastException;
+          }
+
+          // Sleep 100 milliseconds before retrying the transaction.
+          TimeUnit.MILLISECONDS.sleep(100);
+        }
+
+        try {
+          // Begin a transaction.
+          sqlSession.begin();
+
+          // Execute DML statements in the transaction.
+          sqlSession.execute("...");
+
+          // Commit the transaction.
+          sqlSession.commit();
+
+          // The transaction has been committed, so leave the retry loop.
+          return;
+        } catch (UnknownTransactionStatusException e) {
+          // If you catch `UnknownTransactionStatusException` when committing the transaction, it
+          // indicates that the status of the transaction, whether it was successful or not, is
+          // unknown. In such a case, you need to check if the transaction is committed successfully
+          // or not and retry the transaction if it failed. How to identify a transaction status is
+          // delegated to users.
+          return;
+        } catch (SqlException e) {
+          // For other exceptions, you can retry the transaction.
+
+          // For `TransactionRetryableException`, you can basically retry the transaction. However,
+          // for the other exceptions, the transaction will still fail if the cause of the exception
+          // is non-transient. In such a case, you will exhaust the number of retries.
+
+          // Roll back the transaction.
+          sqlSession.rollback();
+
+          lastException = e;
+        }
+      }
+    }
+  }
+}
+```
+
+コミットは、例外をスローした場合も含め、その結果にかかわらずトランザクションを終了します。失敗したコミットの後にロールバックする必要はなく、そのときに `rollback()` を呼び出しても何も起こりません。そのため、この例では、例外がコミットからスローされたかどうかを確認せずに、`UnknownTransactionStatusException` 以外のすべての `SqlException` で `rollback()` を呼び出しています。
+
 `UnknownTransactionStatusException` をキャッチした場合、トランザクションのステータス (成功したかどうか) が不明であることを示します。
 このような場合、トランザクションが正常にコミットされたかどうかを確認し、失敗した場合は再試行する必要があります。
 トランザクションステータスを識別する方法はユーザーに委任されています。
@@ -368,73 +452,207 @@ try {
 ただし、他の例外の場合、例外の原因が一時的でない場合は、トランザクションが失敗する可能性があります。
 このような場合は、再試行回数を制限し、再試行をあきらめる必要があります。
 
-### 2フェーズコミットトランザクションモード
+### Global Transaction モード
 
-:::warning 非推奨のお知らせ
+Global Transaction モードは、ScalarDB SQL で Microservice Transaction API を使用するためのトランザクションモードです。このモードでは、グローバルトランザクションがマイクロサービスなどの複数のプロセスにまたがります。グローバルトランザクションを開始するプロセスはトランザクション ID を他のプロセスに渡し、グローバルトランザクションを開始したプロセスを含む各プロセスは、グローバルトランザクションの自分のブランチで DML ステートメントを実行します。グローバルトランザクションをコミットまたはロールバックするのは、それを開始したプロセスだけです。
 
-2フェーズコミット (2PC) インターフェースは、ScalarDB 3.19 以降、非推奨となり、将来のリリースで削除される予定です。
+Global Transaction モードは、ScalarDB SQL が ScalarDB Cluster に接続する場合に、共有クラスターパターンと分離クラスターパターンのどちらでも使用できます。パターンの詳細については、[マイクロサービスにおける ScalarDB Cluster のデプロイパターン](../scalardb-cluster/deployment-patterns-for-microservices.mdx)を参照してください。分離クラスターパターンでは、アプリケーションに Transaction Coordinator に接続するための設定も必要です。詳細については、[SQL インターフェースの Transaction Coordinator 接続設定](../scalardb-cluster/scalardb-cluster-configurations.mdx#sql-インターフェースの-transaction-coordinator-接続設定)を参照してください。
 
-:::
+Global Transaction モードを使用するには、設定ファイルで [`scalar.db.sql.default_transaction_mode`](../scalardb-cluster/scalardb-cluster-configurations.mdx#sqldefault_transaction_mode) を `GLOBAL_TRANSACTION` に設定するか、`sqlSession.setTransactionMode(TransactionMode.GLOBAL_TRANSACTION)` を呼び出すか、`SET MODE GLOBAL_TRANSACTION` ステートメントを実行します。
 
-これを読む前に、[このドキュメント](../two-phase-commit-transactions.mdx) を読んで、2フェーズコミットトランザクションの概念を学んでください。
+#### 複数のプロセスにまたがるグローバルトランザクションの実行
 
-コーディネータのトランザクションを開始するには、次のようにします。
+このサブセクションでは、グローバルトランザクションが2つのプロセスにまたがる場合に各要素を組み合わせる方法を示します。このサブセクションの例は、各要素を組み合わせる方法だけを示しているため、最初のプロセスはグローバルトランザクションを再試行しません。再試行する例については、[Global Transaction モードでの例外の処理](#global-transaction-モードでの例外の処理)を参照してください。
+
+最初のプロセスはグローバルトランザクションを開始し、独自のブランチで作業を行い、トランザクション ID を2番目のプロセスに渡し、その後グローバルトランザクションをコミットします:
 
 ```java
+// Begin a global transaction, and get its ID.
 sqlSession.begin();
-```
-
-コーディネータが参加者に渡すトランザクション ID を取得するには、`getTransactionId()` を使用します：
-
-```java
 String transactionId =
     sqlSession
         .getTransactionId()
         .orElseThrow(() -> new IllegalStateException("transaction ID is not available"));
-```
 
-参加者のトランザクションに参加するには、次のようにします。
-
-```java
-sqlSession.join(transactionId);
-```
-
-2フェーズコミットトランザクションモードのコード例は次のとおりです。
-
-```java
 try {
-  // Begin a transaction
-  sqlSession.begin();
-
-  // Execute statements (SELECT/INSERT/UPDATE/DELETE) in the transaction
+  // Begin this process's own branch, execute DML statements (SELECT/INSERT/UPSERT/UPDATE/DELETE)
+  // in the branch, and then end the branch.
+  sqlSession.beginBranch();
   ...
+  sqlSession.endBranch(BranchStatus.SUCCESS);
 
-  // Prepare the transaction
-  sqlSession.prepare();
+  // Pass the transaction ID to the second process, for example, in an RPC call, and wait until
+  // its branch has executed its statements and has been ended.
+  callSecondProcess(transactionId);
 
-  // Validate the transaction
-  sqlSession.validate();
-
-  // Commit the transaction
+  // Commit the global transaction as a whole.
   sqlSession.commit();
 } catch (UnknownTransactionStatusException e) {
-  // If you catch `UnknownTransactionStatusException` when committing the transaction, it
-  // indicates that the status of the transaction, whether it has succeeded or not, is unknown.
-  // In such a case, you need to check if the transaction is committed successfully or not and
-  // retry it if it failed. How to identify a transaction status is delegated to users
-} catch (SqlException e) {
-  // For other exceptions, you can retry the transaction
+  // The status of the global transaction, whether it was committed or not, is unknown. Check
+  // whether it was committed before deciding how to proceed.
+} catch (Exception e) {
+  // This example only cleans up after a failure. In your application, also retry the global
+  // transaction if the failure is retryable, as described in "Handle exceptions in Global
+  // Transaction mode."
 
-  // Rollback the transaction
+  // End this process's own branch, declaring that its work failed, and roll back the global
+  // transaction, which discards the writes of all its branches.
   sqlSession.rollback();
-
-  // For `TransactionRetryableException`, you can basically retry the transaction. However, for
-  // the other exceptions, the transaction may still fail if the cause of the exception is
-  // nontransient. For that case, you need to limit the number of retries and give up retrying
 }
 ```
 
-例外処理はトランザクションモードと同じです。
+2番目のプロセスは、受信したトランザクション ID を使用してブランチを開始し、DML ステートメントのみを実行します。グローバルトランザクションのコミットとロールバックは最初のプロセスに委ねられます:
+
+```java
+try {
+  // Begin a branch of the global transaction by using the transaction ID that was received.
+  sqlSession.beginBranch(transactionId);
+
+  // Execute DML statements in the branch, and then end the branch.
+  ...
+  sqlSession.endBranch(BranchStatus.SUCCESS);
+} catch (Exception e) {
+  // End the branch, declaring that its work failed. This does not discard the writes of the
+  // branch. They are discarded when the first process rolls back the global transaction.
+  sqlSession.rollback();
+
+  // Report the failure to the process that began the global transaction, together with whether
+  // the failure is retryable. This example treats `SqlException` as retryable, in the same way as
+  // the example in "Handle exceptions in Global Transaction mode." ScalarDB does not pass
+  // exceptions between your processes, so how you report the failure depends on how your
+  // processes communicate. For example, in gRPC, you can report a retryable failure by using the
+  // `ABORTED` status code.
+  boolean retryable = e instanceof SqlException;
+  reportFailure(e, retryable);
+  return;
+}
+
+// Return to the caller, which commits or rolls back the global transaction.
+```
+
+ScalarDB は次のルールをチェックしないため、アプリケーションがこれらのルールに従うようにしてください:
+
+- グローバルトランザクションは、すべてのブランチが `BranchStatus.SUCCESS` で終了してからコミットしてください。`BranchStatus.FAILURE` で終了したブランチがある場合は、代わりにグローバルトランザクションをロールバックしてください。
+- 各ブランチは1回だけ開始してください。
+
+ブランチが失敗した場合は、次のルールに従ってください:
+
+- **ブランチを実行するプロセスは、ブランチを再試行しません。** ブランチが失敗した場合は、`rollback()` を呼び出してブランチを失敗として終了し、グローバルトランザクションを開始したプロセスに失敗を報告してください。失敗の後は、その失敗が再試行できるものであっても、同じグローバルトランザクションのブランチを再度開始しないでください。失敗した試行の書き込みはグローバルトランザクションに残っているため、ブランチを再試行すると、それらの書き込みが2回適用される可能性があります。これは、コードが自分では行わない再試行にも当てはまります。RPC クライアントやサービスメッシュの再試行ポリシー、再試行ライブラリなどの汎用的な再試行メカニズムによって、ブランチを実行するリクエストが再度送信されないようにしてください。
+- **失敗が再試行できるものかどうかを報告します。** ScalarDB は、プロセス間で例外を受け渡しません。グローバルトランザクションを開始したプロセスが、競合などの再試行できる失敗をその他の失敗と区別できる形式で、失敗を報告してください。たとえば、RPC のステータスコードを使用します。その際は、汎用的な再試行メカニズムが自動的に再試行しない形式を選択してください。たとえば gRPC では、競合を報告するときに、再試行ポリシーの対象になることが多い `UNAVAILABLE` ではなく、上位のレベルで再試行するよう呼び出し元に伝える `ABORTED` を使用します。
+- **グローバルトランザクションを再試行するのは、それを開始したプロセスだけです。** そのプロセスは、グローバルトランザクションをロールバックし、新しいグローバルトランザクションを開始して最初から再試行します。新しいグローバルトランザクションでは、すべてのプロセスが自分のブランチをもう一度実行します。
+
+#### Global Transaction モードでのセッションの動作
+
+Global Transaction モードでは、セッションは、`begin()` からグローバルトランザクションがコミットまたはロールバックされるまでグローバルトランザクションを保持し、`beginBranch()` からブランチが終了するまでブランチを保持します。グローバルトランザクションを開始したセッションは、同時に自分のブランチも保持できます。セッションは次のように動作します:
+
+- **DML ステートメント:** DML ステートメントは、セッションが保持しているブランチで実行されます。トランザクションは自動的には開始されないため、セッションがブランチを保持していない場合、DML ステートメントは拒否されます。
+- **DDL および DCL ステートメント:** セッションがグローバルトランザクションまたはブランチを保持している間は拒否されます。グローバルトランザクションまたはブランチを開始する前か、セッションが何も保持しなくなった後に実行してください。
+- **読み取り専用モード:** 読み取り専用のグローバルトランザクションを開始するには、`beginReadOnly()` を使用します。読み取り専用モードはグローバルトランザクション全体に対して指定するもので、ブランチだけを読み取り専用モードで開始することはできません。
+- **ブランチの終了:** `endBranch()` は、セッションが保持しているブランチを終了してその作業の結果を宣言しますが、グローバルトランザクションはコミットしません。同様に、`commit()` はセッション自身のブランチを終了しないため、コミットする前にブランチを終了してください。
+- **コミットとロールバック:** グローバルトランザクションをコミットまたはロールバックできるのは、それを開始したセッションだけです。それを開始したセッションが失われても、他のセッションがその ID を使用してグローバルトランザクションを引き継ぐことはできません。ブランチだけを保持しているセッションでは、`commit()` は拒否され、`rollback()` はブランチの書き込みを破棄せずに、ブランチを失敗として終了します。
+- **セッションの存続期間:** `begin()` からグローバルトランザクションがコミットされるまで、他のプロセスを呼び出している間も含めて、同じセッションを使用してください。セッションを閉じると、`rollback()` と同じように、セッションが保持しているものがロールバックされます。何も保持していないセッションでは、`commit()` は何もせず、例外もスローしません。そのため、グローバルトランザクションを開始したセッションが閉じられた後に別のセッションで `commit()` を呼び出すと、グローバルトランザクションはすでにロールバックされていますが、それを知らせる例外はスローされません。
+
+ScalarDB Cluster で認証と認可が有効になっている場合、グローバルトランザクションの開始時に属性として指定したクレデンシャルは、同じセッションが開始するブランチにも適用されます。そのブランチは、グローバルトランザクションの開始時の属性を引き継ぐためです。別のセッションがトランザクション ID を指定して開始するブランチは、それらのクレデンシャルを引き継ぎません。そのようなブランチは、開始時に auth 属性を指定しない限り、それを実行するプロセスのデフォルトのクレデンシャルで実行されます。詳細については、[SQL インターフェースを使用したグローバルトランザクションの場合](../scalardb-cluster/scalardb-auth-with-sql.mdx#sql-インターフェースを使用したグローバルトランザクションの場合)を参照してください。
+
+詳細については、Javadoc の <JavadocLink packageName="scalardb-sql" path="com/scalar/db/sql" className="SqlSession" /> ページを参照してください。
+
+#### Global Transaction モードでの例外の処理
+
+次の例は、グローバルトランザクションを開始するプロセスが例外を処理し、グローバルトランザクションを再試行する方法を示しています。この例では、設定ファイルで `scalar.db.sql.default_transaction_mode` が `GLOBAL_TRANSACTION` に設定されていることを前提としています:
+
+```java
+public class Sample {
+  public static void main(String[] args) throws Exception {
+    try (SqlSessionFactory sqlSessionFactory =
+            SqlSessionFactory.builder().withPropertiesFile("<CONFIGURATION_FILE_PATH>").build();
+        SqlSession sqlSession = sqlSessionFactory.createSqlSession()) {
+      int retryCount = 0;
+      Exception lastException = null;
+
+      while (true) {
+        if (retryCount++ > 0) {
+          // Attempt the transaction three times maximum.
+          if (retryCount > 3) {
+            // Throw the last exception if the number of retries exceeds the maximum.
+            throw lastException;
+          }
+
+          // Sleep 100 milliseconds before retrying the transaction.
+          TimeUnit.MILLISECONDS.sleep(100);
+        }
+
+        try {
+          // Begin a global transaction, and get its ID.
+          sqlSession.begin();
+          String transactionId =
+              sqlSession
+                  .getTransactionId()
+                  .orElseThrow(() -> new IllegalStateException("transaction ID is not available"));
+
+          // Execute DML statements in this process's own branch, and then end the branch.
+          sqlSession.beginBranch();
+          sqlSession.execute("...");
+          sqlSession.endBranch(BranchStatus.SUCCESS);
+
+          // Let the other processes execute DML statements in their own branches and end them.
+          callOtherProcesses(transactionId);
+
+          // Commit the global transaction.
+          sqlSession.commit();
+
+          // The global transaction has been committed, so leave the retry loop.
+          return;
+        } catch (UnknownTransactionStatusException e) {
+          // If you catch `UnknownTransactionStatusException` when committing the global transaction,
+          // it indicates that the status of the transaction, whether it was successful or not, is
+          // unknown. In such a case, you need to check if the transaction is committed successfully
+          // or not and retry the transaction if it failed. How to identify a transaction status is
+          // delegated to users.
+          return;
+        } catch (SqlException e) {
+          // For other exceptions, you can retry the global transaction.
+
+          // For `TransactionRetryableException`, you can basically retry the transaction. However,
+          // for the other exceptions, the transaction will still fail if the cause of the exception
+          // is non-transient. In such a case, you will exhaust the number of retries.
+
+          // End this process's own branch, declaring that its work failed, and roll back the global
+          // transaction.
+          sqlSession.rollback();
+
+          lastException = e;
+        } catch (RetryableFailureInOtherProcessException e) {
+          // `RetryableFailureInOtherProcessException` is not an exception that ScalarDB defines. It
+          // is an exception that your application defines, and `callOtherProcesses()` throws it when
+          // another process reports a retryable failure. In this case, you can retry the global
+          // transaction.
+
+          // End this process's own branch, declaring that its work failed, and roll back the global
+          // transaction.
+          sqlSession.rollback();
+
+          lastException = e;
+        } catch (Exception e) {
+          // Other failures, such as an RPC failure, or a failure that another process did not report
+          // as retryable. This sample code cleans up and propagates the exception. Alternatively,
+          // because the global transaction is rolled back here, you can retry it from the beginning,
+          // which can help if the failure was transient. If you do so, limit the number of retries.
+
+          // End this process's own branch, declaring that its work failed, and roll back the global
+          // transaction.
+          sqlSession.rollback();
+
+          throw e;
+        }
+      }
+    }
+  }
+}
+```
+
+コミットは、例外をスローした場合も含め、その結果にかかわらずグローバルトランザクションを終了します。失敗したコミットの後にロールバックする必要はなく、そのときに `rollback()` を呼び出しても何も起こりません。そのため、この例では、例外がコミットからスローされたかどうかを確認せずに、`UnknownTransactionStatusException` 以外のすべての例外で `rollback()` を呼び出しています。
+
+`commit()` が `UnknownTransactionStatusException` をスローした場合、グローバルトランザクションのステータス (コミットされたかどうか) は不明であり、何も自動的にはロールバックされません。グローバルトランザクションを再試行するかどうかを決める前に、それがコミットされたかどうかを確認してください。
 
 ## メタデータの取得
 
@@ -449,5 +667,4 @@ Metadata metadata = sqlSession.getMetadata();
 ## 参考文献
 
 - [ScalarDB SQL 文法](grammar.mdx)
-- [2フェーズコミットトランザクション](../two-phase-commit-transactions.mdx)
 - [Javadoc for ScalarDB SQL](https://javadoc.io/doc/com.scalar-labs/scalardb-sql/3.20.1/index.html)
