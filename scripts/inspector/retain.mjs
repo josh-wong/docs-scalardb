@@ -19,6 +19,10 @@ const keys = [publicKey(process.env.INSPECTOR_DEMO_PUBLIC_KEY)];
 const previous = process.env.INSPECTOR_DEMO_PREVIOUS_PUBLIC_KEY;
 if (previous) keys.push(publicKey(previous));
 const current = await readFile('signed-packs/index.json');
+// Fixed-width UTC stamps sort in time order, so they compare as strings.
+const stampPattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
+const currentIssuedAt = JSON.parse(current).issuedAt;
+if (!stampPattern.test(currentIssuedAt)) throw new Error('Invalid Inspector issue time');
 
 const endpoint = `repos/${process.env.GITHUB_REPOSITORY}/actions/artifacts`;
 const api = (...args) => execFileSync('gh', ['api', ...args], { maxBuffer: 8 * 1024 * 1024 });
@@ -34,8 +38,13 @@ async function retain(archive) {
   // Identical index bytes share a signature path. Keep the current signing key's signature.
   if (index.equals(current)) return;
 
+  // Inspector refuses an index issued before the last one it verified, or at the same second with other bytes.
+  // Stop here rather than publish an index that clients would refuse as replayed.
+  const { issuedAt, expiresAt, packs } = JSON.parse(index);
+  if (!stampPattern.test(issuedAt)) throw new Error('Invalid previous Inspector issue time');
+  if (issuedAt >= currentIssuedAt) throw new Error(`Inspector index issued at ${currentIssuedAt}, not after ${issuedAt}`);
+
   // Inspector accepts a one-day clock difference after the 14-day publication window.
-  const { expiresAt, packs } = JSON.parse(index);
   if (Date.parse(expiresAt) + day <= now) return;
   for (const { version, sha256, bytes } of packs) {
     if (!/^\d+\.\d+\.\d+$/.test(version) || !/^[a-f0-9]{64}$/.test(sha256)) throw new Error('Invalid pack path');

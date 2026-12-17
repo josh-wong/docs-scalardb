@@ -9,6 +9,7 @@ import { publish } from './publish.mjs';
 
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const day = 86400000;
+const stamp = ms => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
 
 test('Pages retains authenticated files across multiple deployments without replacing the current index', {
   skip: process.platform === 'win32' && 'The Pages runner uses POSIX zip and unzip tools',
@@ -30,9 +31,9 @@ test('Pages retains authenticated files across multiple deployments without repl
   await mkdir(join(previous, version), { recursive: true });
   await mkdir(join(previous, 'signatures'));
   await writeFile(join(previous, 'extra.html'), 'must not be published');
-  async function archive(id, expiresIn, corruption, signer = privateKey) {
+  async function archive(id, expiresIn, corruption, signer = privateKey, issuedAt = stamp(Date.now() + expiresIn - 14 * day)) {
     const index = Buffer.from(JSON.stringify({
-      expiresAt: new Date(Date.now() + expiresIn).toISOString(),
+      issuedAt, expiresAt: stamp(Date.now() + expiresIn),
       packs: [{ version, sha256, bytes: data.length }],
     }));
     const signature = sign(null, index, signer);
@@ -114,4 +115,50 @@ esac
   assert.match((await stage([artifact(4)])).stderr, /Invalid previous Inspector signature/);
   await archive(5, day, 'pack');
   assert.match((await stage([artifact(5)])).stderr, /Corrupt previous Inspector pack/);
+});
+
+test('Pages stops before publishing an index that is not issued after every earlier signed index', {
+  skip: process.platform === 'win32' && 'The Pages runner uses POSIX zip and unzip tools',
+}, async t => {
+  const cwd = await mkdtemp(join(tmpdir(), 'inspector-order-'));
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+  const issued = Date.parse('2026-12-16T12:13:14.500Z');
+  await publish(join(cwd, 'signed-packs'), privateKey, publicKey.export({ format: 'jwk' }).x, issued);
+  const current = JSON.parse(await readFile(join(cwd, 'signed-packs', 'index.json')));
+
+  // Retention runs at the real time, so keep the earlier indexes unexpired.
+  const expiresAt = stamp(Date.now() + 2 * day);
+  async function stagePrevious(issuedAt) {
+    const index = Buffer.from(JSON.stringify({ ...current, issuedAt, expiresAt, packs: [] }));
+    const path = `signatures/${digest(index)}.sig`;
+    const previous = join(cwd, 'previous');
+    await rm(previous, { recursive: true, force: true });
+    await mkdir(join(previous, 'signatures'), { recursive: true });
+    await writeFile(join(previous, 'index.json'), index);
+    await writeFile(join(previous, path), sign(null, index, privateKey));
+    await rm(join(cwd, '1.zip'), { force: true });
+    execFileSync('zip', ['-q', join(cwd, '1.zip'), 'index.json', path], { cwd: previous });
+    await writeFile(join(cwd, 'gh'), `#!/bin/sh
+case "$2" in
+  *'artifacts?name='*) echo '[{"artifacts":[{"id":1,"created_at":"${new Date().toISOString()}","workflow_run":{"head_branch":"main","head_repository_id":1,"repository_id":1}}]}]' ;;
+  */1/zip) cat 1.zip ;;
+  *) exit 1 ;;
+esac
+`, { mode: 0o755 });
+    return spawnSync(process.execPath, [join(import.meta.dirname, 'retain.mjs')], {
+      cwd, encoding: 'utf8', timeout: 10000,
+      env: {
+        PATH: cwd + ':' + process.env.PATH, GITHUB_REPOSITORY: 'demo/docs', CURRENT_ARTIFACT_ID: '10',
+        INSPECTOR_DEMO_PUBLIC_KEY: publicKey.export({ format: 'jwk' }).x,
+      },
+    });
+  }
+
+  const earlier = await stagePrevious('2026-12-16T12:13:13Z');
+  assert.equal(earlier.status, 0, earlier.stderr);
+  for (const issuedAt of ['2026-12-16T12:13:14Z', '2026-12-23T04:23:00Z']) {
+    assert.match((await stagePrevious(issuedAt)).stderr, /issued at 2026-12-16T12:13:14Z, not after/);
+  }
+  assert.match((await stagePrevious(undefined)).stderr, /Invalid previous Inspector issue time/);
 });
