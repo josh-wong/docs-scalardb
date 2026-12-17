@@ -20,6 +20,10 @@ group = signed['concurrency'].fetch('group')
 raise 'An unsigned deployment could cancel a signed one' if group == unsigned['concurrency']['group']
 raise 'A rejected restore could replace a pending deployment' if group == workflow('restore-from-tag')['concurrency']['group']
 raise 'Unsigned builds must not receive the signing key' if unsigned.key?('secrets')
+# YAML 1.1 reads the `on` key as true.
+schedules = deploy.fetch(true).fetch('schedule', []).map { |entry| entry.fetch('cron') }
+raise 'Signed indexes expire unless re-signed weekly' unless schedules.size == 1 && schedules.first.match?(/\A\d+ \d+ \* \* [0-6]\z/)
+raise 'A scheduled run must not rebuild the unsigned site' unless unsigned['if'].include?("github.event_name != 'schedule'")
 
 script = check.fetch('steps').find { |step| step['id'] == 'check' }.fetch('run')
 stub = <<~SH
