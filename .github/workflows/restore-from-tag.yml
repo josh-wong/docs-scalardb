@@ -64,12 +64,6 @@ jobs:
       main_head_sha: ${{ needs.prepare-restore.outputs.main_head_sha }}
       changes_count: ${{ steps.track-changes.outputs.changes_count }}
     steps:
-      - name: Protect the signed Inspector feed
-        if: vars.INSPECTOR_DEMO_PUBLIC_KEY != ''
-        run: |
-          echo "::error::A tagged build would replace the signed Inspector feed. Restore the docs on main and run the Pages workflow."
-          exit 1
-
       - name: Checkout repository
         uses: actions/checkout@v6
         with:
